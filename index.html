@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마지막 봉투</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <canvas id="rain" width="1600" height="900"></canvas>
+  <div id="hotspots"></div>
+
+  <div id="hud" hidden>
+    <div class="hud-left">
+      <div id="chap"></div>
+      <div id="loc"></div>
+    </div>
+    <div class="hud-right">
+      <button id="btn-notebook" type="button">수첩 <span id="clue-count">0</span></button>
+      <button id="btn-menu" type="button">타이틀</button>
+    </div>
+  </div>
+
+  <div id="dialog" hidden>
+    <div id="d-portrait"></div>
+    <div id="d-name"></div>
+    <div id="d-text"></div>
+    <div id="d-next">▼</div>
+  </div>
+
+  <div id="choices" hidden></div>
+  <div id="deduce" class="overlay" hidden></div>
+  <div id="notebook" class="overlay" hidden></div>
+  <div id="card" class="overlay" hidden></div>
+  <div id="toast"></div>
+
+  <div id="title" class="overlay">
+    <div class="title-inner">
+      <div class="title-envelope" aria-hidden="true">
+        <svg viewBox="0 0 120 80"><rect x="2" y="2" width="116" height="76" rx="4" fill="#efe4c8" stroke="#bfae86" stroke-width="2"/><path d="M2 4 L60 44 L118 4" fill="none" stroke="#bfae86" stroke-width="2"/><path d="M10 66 q6 -6 12 0 t12 0 t12 0" fill="none" stroke="#4a7fb0" stroke-width="3" stroke-linecap="round"/></svg>
+      </div>
+      <h1>마지막 봉투</h1>
+      <p class="title-sub">형사 수사 어드벤처 · 1부</p>
+      <div class="title-buttons">
+        <button id="btn-new" type="button" class="primary">새로 시작</button>
+        <button id="btn-continue" type="button" hidden>이어하기</button>
+      </div>
+      <p class="title-note">이 이야기에는 과거 성폭력 범죄 전력과 살인 사건 수사가 등장합니다.<br>폭력이나 시신은 직접 보여 주지 않으며, 현장의 흔적과 사람들의 말로 사건을 따라갑니다.</p>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
