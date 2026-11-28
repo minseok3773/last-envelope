@@ -1,9 +1,10 @@
 // Speakers. `look` draws a portrait; speakers without one show only a name tag.
+// `photo` (optional) shows that image instead of the drawn portrait.
 export const CHARACTERS = {
   // 순용: 40대, 근육질, 흰머리:검은머리 = 2:8
-  순용: { name: '순용', look: { skin: '#dfb592', hair: '#1c1b1a', salt: 0.2, style: 'crop', coat: '#6e5641', shirt: '#d8d0bf', bg: '#33302b', lines: true, big: true } },
+  순용: { name: '순용', photo: 'assets/portraits/sunyong.jpg', look: { skin: '#dfb592', hair: '#1c1b1a', salt: 0.2, style: 'crop', coat: '#6e5641', shirt: '#d8d0bf', bg: '#33302b', lines: true, big: true } },
   // 민석: 30대, 잔근육, 짧은 검은 머리
-  민석: { name: '민석', look: { skin: '#e6c19f', hair: '#151515', style: 'crop', coat: '#243149', shirt: '#cdd5dd', tie: '#5b2b2d', bg: '#25303d' } },
+  민석: { name: '민석', photo: 'assets/portraits/minseok.jpg', look: { skin: '#e6c19f', hair: '#151515', style: 'crop', coat: '#243149', shirt: '#cdd5dd', tie: '#5b2b2d', bg: '#25303d' } },
   팀장: { name: '차 팀장', look: { skin: '#dbb592', hair: '#8b8b8b', style: 'neat', coat: '#2a2a2f', shirt: '#e3e3e3', tie: '#1f3654', bg: '#2a2c33', lines: true } },
   감식: { name: '감식요원', look: { skin: '#e2bd99', suit: true, coat: '#e7eaec', bg: '#28323a' } },
   수사관: { name: '수사관', look: { skin: '#e3be9b', hair: '#1c1c1c', style: 'buzz', coat: '#3c4048', shirt: '#cfcfcf', bg: '#2b2f36' } },

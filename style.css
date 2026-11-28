@@ -81,7 +81,8 @@ button { font-family: inherit; }
 #dialog.narration #d-text { font-family: var(--serif); color: #dcd6c6; font-size: 31px; }
 #dialog.no-portrait { padding-left: 60px; }
 #d-portrait { position: absolute; left: 30px; bottom: 26px; width: 236px; height: 256px; }
-#d-portrait svg { width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+#d-portrait img { display: block; object-fit: cover; }
+#d-portrait svg, #d-portrait img { width: 100%; height: 100%; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
 #d-name {
   position: absolute; top: -26px; left: 296px; padding: 6px 22px; font-size: 25px; font-weight: 700;
   background: var(--cream); color: #1d1a14; border-radius: 4px;

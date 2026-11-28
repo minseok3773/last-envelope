@@ -96,7 +96,9 @@ function say(who, text) {
   name.textContent = ch ? ch.name : '';
   const p = $('#d-portrait');
   p.hidden = !(ch && ch.look);
-  p.innerHTML = ch && ch.look ? portrait(ch.look) : '';
+  p.innerHTML = !(ch && ch.look) ? ''
+    : ch.photo ? `<img src="${ch.photo}" alt="${ch.name}">`
+    : portrait(ch.look);
   const t = $('#d-text');
   const next = $('#d-next');
   next.hidden = true;
