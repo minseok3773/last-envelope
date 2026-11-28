@@ -1,7 +1,9 @@
 // Speakers. `look` draws a portrait; speakers without one show only a name tag.
 export const CHARACTERS = {
-  순용: { name: '순용', look: { skin: '#dfb592', hair: '#3a352f', grey: true, style: 'short', coat: '#6e5641', shirt: '#d8d0bf', bg: '#33302b', lines: true } },
-  민석: { name: '민석', look: { skin: '#e6c19f', hair: '#151515', style: 'side', coat: '#243149', shirt: '#cdd5dd', tie: '#5b2b2d', bg: '#25303d' } },
+  // 순용: 40대, 근육질, 흰머리:검은머리 = 2:8
+  순용: { name: '순용', look: { skin: '#dfb592', hair: '#1c1b1a', salt: 0.2, style: 'crop', coat: '#6e5641', shirt: '#d8d0bf', bg: '#33302b', lines: true, big: true } },
+  // 민석: 30대, 잔근육, 짧은 검은 머리
+  민석: { name: '민석', look: { skin: '#e6c19f', hair: '#151515', style: 'crop', coat: '#243149', shirt: '#cdd5dd', tie: '#5b2b2d', bg: '#25303d' } },
   팀장: { name: '차 팀장', look: { skin: '#dbb592', hair: '#8b8b8b', style: 'neat', coat: '#2a2a2f', shirt: '#e3e3e3', tie: '#1f3654', bg: '#2a2c33', lines: true } },
   감식: { name: '감식요원', look: { skin: '#e2bd99', suit: true, coat: '#e7eaec', bg: '#28323a' } },
   수사관: { name: '수사관', look: { skin: '#e3be9b', hair: '#1c1c1c', style: 'buzz', coat: '#3c4048', shirt: '#cfcfcf', bg: '#2b2f36' } },
@@ -23,7 +25,25 @@ export const CHARACTERS = {
   당직: { name: '당직 형사 (전화)' },
 };
 
+// Salt-and-pepper hair: grey strands clipped to the hair shape.
+// `salt` is the share of grey (0.2 means grey:black = 2:8).
 function hair(L) {
+  const shape = hairShape(L);
+  if (!L.salt) return shape;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const n = Math.round(L.salt * 300);
+  let strands = '';
+  for (let i = 0; i < n; i++) {
+    const x = 60 + rnd() * 120, y = 30 + rnd() * 100, a = (rnd() - 0.5) * 1.2;
+    const dx = Math.sin(a) * 7, dy = -Math.cos(a) * 7;
+    strands += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${dx.toFixed(1)} ${dy.toFixed(1)}"/>`;
+  }
+  return `${shape}<defs><clipPath id="hclip">${shape}</clipPath></defs>
+    <g clip-path="url(#hclip)" stroke="#b9b6b0" stroke-width="2.2" stroke-linecap="round" opacity=".9">${strands}</g>`;
+}
+
+function hairShape(L) {
   const c = L.hair;
   const grey = L.grey
     ? `<path d="M74 104 C 72 92, 76 82, 82 76" stroke="#a9a49b" stroke-width="6" fill="none"/><path d="M166 104 C 168 92, 164 82, 158 76" stroke="#a9a49b" stroke-width="6" fill="none"/>`
@@ -46,6 +66,8 @@ function hair(L) {
       return `<path d="M62 150 C 46 60, 110 38, 122 40 C 170 40, 196 70, 178 150 L 166 150 C 170 110, 160 84, 124 76 C 92 80, 70 104, 74 150 Z" fill="${c}"/>`;
     case 'bald':
       return `<path d="M68 118 C 64 96, 70 86, 78 82 L 82 120 Z M172 118 C 176 96, 170 86, 162 82 L 158 120 Z" fill="${c}"/>`;
+    case 'crop':
+      return `<path d="M68 104 C 60 36, 180 36, 172 104 C 168 88, 160 80, 150 78 C 136 70, 104 70, 90 78 C 80 80, 72 88, 68 104 Z" fill="${c}"/>${grey}`;
     case 'buzz':
       return `<path d="M72 100 C 66 30, 174 30, 168 100 C 154 74, 86 74, 72 100 Z" fill="${c}" opacity=".9"/>`;
     default:
@@ -81,8 +103,8 @@ export function portrait(L) {
        <path d="M96 178 L120 236 L144 178 Z" fill="${L.shirt}"/>${extra}
        ${L.tie ? `<path d="M114 186 L126 186 L131 238 L120 252 L109 238 Z" fill="${L.tie}"/>` : ''}
        <path d="M96 178 L78 200 L110 250 Z M144 178 L162 200 L130 250 Z" fill="#000" opacity=".18"/>
-       <rect x="104" y="150" width="32" height="34" fill="${L.skin}"/>
-       <rect x="104" y="150" width="32" height="12" fill="#000" opacity=".12"/>
+       <rect x="${L.big ? 98 : 104}" y="150" width="${L.big ? 44 : 32}" height="34" fill="${L.skin}"/>
+       <rect x="${L.big ? 98 : 104}" y="150" width="${L.big ? 44 : 32}" height="12" fill="#000" opacity=".12"/>
        ${face}${hair(L)}`;
   return `<svg viewBox="0 0 240 260" xmlns="http://www.w3.org/2000/svg">
     <defs><linearGradient id="pbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${L.bg}"/><stop offset="1" stop-color="#0e1013"/></linearGradient></defs>
