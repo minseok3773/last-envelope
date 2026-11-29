@@ -24,12 +24,24 @@ function floorLines(y0, color, vx = 800, vy = 470) {
   return s;
 }
 
+// Photo files for the case board. Anyone missing here gets a grey silhouette.
+const BOARD_PHOTOS = {
+  문태경: 'assets/board/v_moon.jpg',
+  고정완: 'assets/board/v_go.jpg',
+  장시우: 'assets/board/v_jang.jpg',
+  배규현: 'assets/board/v_bae.jpg',
+  조현식: 'assets/portraits/hyeonsik.jpg',
+};
+
 function photo(x, y, name, age) {
-  return `<g transform="translate(${x} ${y})">
-    <rect width="150" height="186" fill="#c9cdd0"/>
-    <rect x="8" y="8" width="134" height="140" fill="#8f979d"/>
+  const pic = BOARD_PHOTOS[name]
+    ? `<image href="${BOARD_PHOTOS[name]}" x="8" y="8" width="134" height="140" preserveAspectRatio="xMidYMin slice"/>`
+    : `<rect x="8" y="8" width="134" height="140" fill="#8f979d"/>
     <circle cx="75" cy="66" r="30" fill="#5c646a"/>
-    <path d="M24 148 C 30 106, 120 106, 126 148 Z" fill="#5c646a"/>
+    <path d="M24 148 C 30 106, 120 106, 126 148 Z" fill="#5c646a"/>`;
+  return `<g transform="translate(${x} ${y})">
+    <rect width="150" height="186" fill="#e9e9e4"/>
+    ${pic}
     <text x="75" y="172" font-size="18" text-anchor="middle" fill="#2b2b2b" font-family="Noto Sans KR, sans-serif">${name} ${age}</text>
     <circle cx="75" cy="-2" r="7" fill="#b63a3a"/>
   </g>`;
