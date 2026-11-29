@@ -35,6 +35,29 @@ function photo(x, y, name, age) {
   </g>`;
 }
 
+// What is pinned on the case board: victim photos, red strings, sticky notes,
+// and the quote card taped to the monitor. Same coordinates as the board in office.jpg.
+function boardItems(o) {
+  const people = [['문태경', 45], ['고정완', 48], ['장시우', 39], ['배규현', 51]].slice(0, o.photos || 0);
+  if (o.suspect) people.push(['조현식', 46]);
+  const n = people.length;
+  const step = n >= 4 ? 190 : 230;
+  const x0 = n >= 4 ? 330 : 360;
+  const photos = people.map(([nm, a], i) => photo(x0 + i * step, 200, nm, a)).join('')
+    + (o.suspect ? `<text x="${x0 + 3 * step + 120}" y="250" font-size="72" font-weight="700" fill="#b63a3a" font-family="Noto Sans KR, sans-serif">?</text>` : '');
+  const lines = o.lines && n >= 2
+    ? `<g stroke="#b63a3a" stroke-width="4" fill="none">${Array.from({ length: Math.min(n, o.suspect ? 3 : 4) - 1 }, (_, i) => {
+      const a = x0 + i * step + 150; const b = x0 + (i + 1) * step;
+      return `<path d="M${a} 300 Q ${(a + b) / 2} 360 ${b} 300"/>`;
+    }).join('')}</g>`
+    : '';
+  const notes = n >= 4 ? '' : `<g fill="#e8d36a"><rect x="1000" y="190" width="90" height="80" transform="rotate(4 1045 230)"/><rect x="980" y="400" width="100" height="80" transform="rotate(-5 1030 440)"/></g>
+    <g stroke="#3a3d40" stroke-width="3"><line x1="996" y1="220" x2="1070" y2="222"/><line x1="996" y1="240" x2="1050" y2="242"/><line x1="992" y1="430" x2="1062" y2="424"/></g>`;
+  const quote = o.quote ? `<g transform="rotate(-2 1260 520)"><rect x="1170" y="470" width="160" height="60" fill="#f4efe0"/><line x1="1182" y1="490" x2="1316" y2="490" stroke="#8a8478" stroke-width="3"/><line x1="1182" y1="508" x2="1290" y2="508" stroke="#8a8478" stroke-width="3"/></g>` : '';
+  const empty = n === 0 ? '<g stroke="#5a6064" stroke-width="3"><line x1="380" y1="240" x2="760" y2="240"/><line x1="380" y1="290" x2="700" y2="290"/></g>' : '';
+  return photos + lines + notes + empty + quote;
+}
+
 // A rendered picture (assets/bg/*.jpg, 1600x900) used as the whole background.
 const picture = (file) => svg(`<image href="assets/bg/${file}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>`);
 
@@ -154,7 +177,16 @@ export const BG = {
     vgrad('in', '#d3d9d4', '#a9b0ab') + vgrad('night', '#0f1a26', '#1d2a36') + vgrad('tile', '#bfc4be', '#8f958f') +
     glow('lamp', '#ffd68a', 0.5) + glow('tubeglow', '#ffffff', 0.18)),
 
+  // 수사실 / 수사본부: Blender 렌더(blender/office.blend) 위에 사건판 내용만 그려 얹는다.
   office: (o = {}) => {
+    const shade = o.night ? '<rect x="300" y="140" width="820" height="420" fill="#0b1118" opacity=".35"/>' : '';
+    return svg(`<image href="assets/bg/${o.night ? 'office_night.jpg' : 'office.jpg'}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
+      <g filter="url(#pin)">${boardItems(o)}</g>${shade}`,
+    '<filter id="pin" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity=".45"/></filter>');
+  },
+
+  // 렌더로 바꾸기 전의 SVG 그림. 예비용으로 남겨 둠.
+  officeSvg: (o = {}) => {
     const people = [['문태경', 45], ['고정완', 48], ['장시우', 39], ['배규현', 51]].slice(0, o.photos || 0);
     if (o.suspect) people.push(['조현식', 46]);
     const n = people.length;
