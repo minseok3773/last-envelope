@@ -35,6 +35,9 @@ function photo(x, y, name, age) {
   </g>`;
 }
 
+// A rendered picture (assets/bg/*.jpg, 1600x900) used as the whole background.
+const picture = (file) => svg(`<image href="assets/bg/${file}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>`);
+
 export const BG = {
   black: () => svg('<rect width="1600" height="900" fill="#000"/>'),
 
@@ -65,7 +68,11 @@ export const BG = {
     vgrad('sky', '#0d1a28', '#1d2b38') + vgrad('road', '#1a232c', '#070a0d') +
     `<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></linearGradient>`),
 
-  gym: () => svg(`
+  // 체육관 지하: Blender 렌더 (blender/gym_basement.blend)
+  gym: () => picture('gym.jpg'),
+
+  // 렌더로 바꾸기 전의 SVG 그림. 예비용으로 남겨 둠.
+  gymSvg: () => svg(`
     <rect width="1600" height="640" fill="url(#wall)"/>
     <rect y="0" width="1600" height="54" fill="#141a20"/>
     <g stroke="#3a444e" stroke-width="10"><line x1="0" y1="30" x2="1600" y2="30"/></g>
