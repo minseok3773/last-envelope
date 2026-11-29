@@ -5,7 +5,7 @@ export const CHARACTERS = {
   순용: { name: '순용', photo: 'assets/portraits/sunyong.jpg', look: { skin: '#dfb592', hair: '#1c1b1a', salt: 0.2, style: 'crop', coat: '#6e5641', shirt: '#d8d0bf', bg: '#33302b', lines: true, big: true } },
   // 민석: 30대, 잔근육, 짧은 검은 머리
   민석: { name: '민석', photo: 'assets/portraits/minseok.jpg', look: { skin: '#e6c19f', hair: '#151515', style: 'crop', coat: '#243149', shirt: '#cdd5dd', tie: '#5b2b2d', bg: '#25303d' } },
-  팀장: { name: '차 팀장', look: { skin: '#dbb592', hair: '#8b8b8b', style: 'neat', coat: '#2a2a2f', shirt: '#e3e3e3', tie: '#1f3654', bg: '#2a2c33', lines: true } },
+  팀장: { name: '차 팀장', photo: 'assets/portraits/timjang.jpg', look: { skin: '#dbb592', hair: '#8b8b8b', style: 'neat', coat: '#2a2a2f', shirt: '#e3e3e3', tie: '#1f3654', bg: '#2a2c33', lines: true } },
   감식: { name: '감식요원', look: { skin: '#e2bd99', suit: true, coat: '#e7eaec', bg: '#28323a' } },
   수사관: { name: '수사관', look: { skin: '#e3be9b', hair: '#1c1c1c', style: 'buzz', coat: '#3c4048', shirt: '#cfcfcf', bg: '#2b2f36' } },
   유경: { name: '한유경', look: { skin: '#e2bc98', hair: '#3b2f2a', grey: true, style: 'perm', coat: '#7a6a55', shirt: '#efe6d6', bg: '#3a3127', glasses: true, lines: true } },
