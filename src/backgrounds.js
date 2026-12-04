@@ -114,6 +114,13 @@ export const BG = {
   car: () => picture('car.jpg'),
   training: () => picture('training.jpg'),
   broker: () => picture('broker.jpg'),
+  store: () => picture('store.jpg'),
+  river: () => picture('river.jpg'),
+  restaurant: () => picture('restaurant.jpg'),
+  motel: () => picture('motel.jpg'),
+  bookstore: () => picture('bookstore.jpg'),
+  // 경찰서 면담실만 사진. 은하의집 면담실(warm)은 예전 그림을 그대로 쓴다.
+  interview: (o = {}) => (o.warm ? BG.interviewSvg(o) : picture('interview.jpg')),
 
   // 렌더로 바꾸기 전의 SVG 그림. 예비용으로 남겨 둠.
   gymSvg: () => svg(`
@@ -168,7 +175,7 @@ export const BG = {
     </g>`,
     vgrad('wall', '#2c3742', '#1a2129') + vgrad('floor', '#20262a', '#0b0e10') + glow('tubeglow', '#cfe3ea', 0.22)),
 
-  store: () => svg(`
+  storeSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#in)"/>
     ${tubes([300, 800, 1250], 40, '#f6f8f2')}
     <!-- window to the rainy street -->
@@ -253,7 +260,7 @@ export const BG = {
       vgrad('w', wall[0], wall[1]) + vgrad('desk', '#4a3a2e', '#241b15') + vgrad('screen', '#4c7ea3', '#24435a') + glow('tubeglow', '#d8e8ef', o.night ? 0.12 : 0.2));
   },
 
-  river: () => svg(`
+  riverSvg: () => svg(`
     <rect width="1600" height="560" fill="url(#sky)"/>
     <g fill="#727b80"><rect x="0" y="330" width="120" height="100"/><rect x="110" y="300" width="80" height="130"/><rect x="200" y="350" width="140" height="80"/>
       <rect x="980" y="310" width="90" height="120"/><rect x="1060" y="340" width="160" height="90"/><rect x="1230" y="290" width="100" height="140"/><rect x="1330" y="330" width="270" height="100"/></g>
@@ -292,7 +299,7 @@ export const BG = {
     </g>`,
     vgrad('sky', '#8a9399', '#c3c7c6') + vgrad('asphalt', '#45494c', '#1f2224')),
 
-  restaurant: () => svg(`
+  restaurantSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     ${Array.from({ length: 20 }, (_, i) => `<rect x="${i * 80}" y="0" width="4" height="560" fill="#2c1b11" opacity=".5"/>`).join('')}
     <g font-family="Noto Serif KR, serif" font-weight="700" fill="#f0e2c0" font-size="38">
@@ -323,7 +330,7 @@ export const BG = {
     <rect x="640" y="820" width="10" height="70" fill="#c8b48a" transform="rotate(-20 645 855)"/><rect x="660" y="820" width="10" height="70" fill="#c8b48a" transform="rotate(-16 665 855)"/>`,
     vgrad('w', '#5d3b26', '#2c1b12') + vgrad('table', '#6b4a33', '#3a271a') + glow('lampglow', '#ffcf86', 0.28) + glow('coal', '#ff8a3a', 0.85)),
 
-  motel: () => svg(`
+  motelSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     <g fill="#3a413b" opacity=".6"><rect x="520" y="120" width="90" height="60" rx="20"/><rect x="980" y="520" width="120" height="50" rx="18"/><rect x="1360" y="200" width="80" height="90" rx="24"/></g>
     <!-- stairs going up to the right -->
@@ -434,7 +441,7 @@ export const BG = {
     vgrad('w', '#e7ddc8', '#c9bba0')),
 
   // 정은별이 일하는 서점
-  bookstore: () => svg(`
+  bookstoreSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     <rect x="900" y="120" width="650" height="440" fill="url(#street)"/>
     <g fill="#5a6168" opacity=".7"><circle cx="1050" cy="400" r="16"/><rect x="1038" y="416" width="24" height="70" rx="8"/><circle cx="1320" cy="390" r="16"/><rect x="1308" y="406" width="24" height="76" rx="8"/></g>
@@ -485,7 +492,7 @@ export const BG = {
     vgrad('sky', '#4a4a64', '#b88a7a') + vgrad('ground', '#4a4a40', '#1d1e1a')),
 
   // 면담실 (경찰서 / 은하의집)
-  interview: (o = {}) => svg(`
+  interviewSvg: (o = {}) => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     ${tubes([680], 30, o.warm ? '#fff6e2' : '#e9f3f6')}
     ${o.warm

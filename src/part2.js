@@ -286,7 +286,7 @@ export const scenes2 = {
       ] },
     ],
     hotspots: [
-      { id: 'b_talk', label: '이야기 나누기', rect: [480, 540, 400, 90], hide: 'b_done', script: [
+      { id: 'b_talk', label: '이야기 나누기', rect: [1000, 480, 400, 240], hide: 'b_done', script: [
         ['순용', '그 사람이 죽었을 때, 어떤 생각이 드셨습니까?'],
         ['은별', '안도할 줄 알았죠.'],
         '정은별은 창밖의 도로를 잠시 보았다.',
@@ -314,10 +314,10 @@ export const scenes2 = {
         ] },
         { flag: 'b_done' },
       ] },
-      { id: 'b_window', label: '창밖', rect: [900, 120, 650, 440], script: [
+      { id: 'b_window', label: '창밖', rect: [960, 20, 420, 430], script: [
         '창밖으로 평범한 사람들이 지나간다. 그중 누구도 이 서점 안의 대화를 알지 못한다.',
       ] },
-      { id: 'b_shelf', label: '책장', rect: [60, 70, 700, 470], script: [
+      { id: 'b_shelf', label: '책장', rect: [400, 30, 480, 560], script: [
         '정은별이 직접 정리했다는 서가. 손글씨 추천 카드가 군데군데 꽂혀 있다.',
       ] },
     ],
