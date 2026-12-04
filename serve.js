@@ -14,6 +14,7 @@ const types = {
   '.jpg': 'image/jpeg',
   '.mp3': 'audio/mpeg',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 http.createServer((req, res) => {

@@ -23,11 +23,49 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- layout: keep the 1600x900 stage fitted to the window ---------- */
 function fit() {
-  const s = Math.min(innerWidth / 1600, innerHeight / 900);
+  // clientWidth/Height = the real screen, even if something overflows on a phone
+  const w = document.documentElement.clientWidth || innerWidth;
+  const h = document.documentElement.clientHeight || innerHeight;
+  const s = Math.min(w / 1600, h / 900);
   stage.style.transform = `translate(-50%, -50%) scale(${s})`;
 }
 addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 200));
+document.addEventListener('fullscreenchange', () => { setTimeout(fit, 100); updateFullBtn(); });
+document.addEventListener('webkitfullscreenchange', () => { setTimeout(fit, 100); updateFullBtn(); });
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 fit();
+
+/* ---------- mobile: fullscreen, landscape, home-screen app ---------- */
+const root = document.documentElement;
+const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+const isTouch = matchMedia('(pointer: coarse)').matches;
+const isStandalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+
+async function enterFullscreen() {
+  if (!canFull || fsElement()) return;
+  try {
+    if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
+    else root.webkitRequestFullscreen();
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
+  } catch {}
+}
+function exitFullscreen() {
+  if (!fsElement()) return;
+  (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+}
+// on phones and tablets, go fullscreen as soon as the player starts or continues
+function mobileFullscreen() { if (isTouch && !isStandalone) enterFullscreen(); }
+function updateFullBtn() {
+  const b = $('#btn-full');
+  b.hidden = !canFull || isStandalone;
+  b.textContent = fsElement() ? '창 모드' : '전체화면';
+}
+$('#btn-full').onclick = () => (fsElement() ? exitFullscreen() : enterFullscreen());
+updateFullBtn();
+$('#ios-hint').hidden = !(isIOS && !isStandalone && !canFull);
 
 /* ---------- save ---------- */
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} }
@@ -37,7 +75,7 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
 /* ---------- input ---------- */
 function doAdvance() { if (advance) { const a = advance; advance = null; a(); } }
 stage.addEventListener('click', (e) => {
-  if (e.target.closest('.panel, #hud, #choices, #title, .hotspot')) return;
+  if (e.target.closest('.panel, #hud, #choices, #title, #help, .hotspot')) return;
   doAdvance();
 });
 addEventListener('keydown', (e) => {
@@ -45,6 +83,7 @@ addEventListener('keydown', (e) => {
     if (advance) { e.preventDefault(); doAdvance(); }
   } else if (e.key === 'Escape') {
     $('#notebook').hidden = true;
+    if (!$('#help').hidden) closeHelp();
   }
 });
 
@@ -404,7 +443,32 @@ function showTitle() {
   $('#btn-continue').hidden = !(saved && saved.scene && STORY.scenes[saved.scene]);
 }
 
-$('#btn-new').onclick = () => {
+/* ---------- how to play ---------- */
+const HELP_KEY = 'last-envelope-help-seen';
+let afterHelp = null;
+function openHelp(then = null) {
+  afterHelp = then;
+  $('#help').hidden = false;
+  $('#btn-help-close').focus();
+}
+function closeHelp() {
+  $('#help').hidden = true;
+  try { localStorage.setItem(HELP_KEY, '1'); } catch {}
+  const then = afterHelp;
+  afterHelp = null;
+  if (then) then();
+}
+$('#btn-help').onclick = () => openHelp();
+$('#btn-help-hud').onclick = () => openHelp();
+$('#btn-help-close').onclick = closeHelp;
+$('#help').onclick = (e) => { if (e.target.id === 'help') closeHelp(); };
+
+function helpSeen() { try { return !!localStorage.getItem(HELP_KEY); } catch { return true; } }
+
+// First game on this device: show how to play before the story starts.
+$('#btn-new').onclick = () => (mobileFullscreen(), helpSeen() ? startNew() : openHelp(startNew));
+
+function startNew() {
   clearSave();
   state = freshState();
   updateClueCount();
@@ -413,6 +477,7 @@ $('#btn-new').onclick = () => {
   play([]);
 };
 $('#btn-continue').onclick = async () => {
+  mobileFullscreen();
   state = loadSave();
   updateClueCount();
   $('#title').hidden = true;
