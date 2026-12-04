@@ -106,6 +106,15 @@ export const BG = {
   // 체육관 지하: Blender 렌더 (blender/gym_basement.blend)
   gym: () => picture('gym.jpg'),
 
+  // 사용자가 만들어 준 배경 사진 (assets/bg/*.jpg). 예전 SVG 그림은 *Svg 이름으로 남겨 둠.
+  home: () => picture('home.jpg'),
+  printshop: () => picture('printshop.jpg'),
+  bookshop: () => picture('bookshop.jpg'),
+  eunha: () => picture('eunha.jpg'),
+  car: () => picture('car.jpg'),
+  training: () => picture('training.jpg'),
+  broker: () => picture('broker.jpg'),
+
   // 렌더로 바꾸기 전의 SVG 그림. 예비용으로 남겨 둠.
   gymSvg: () => svg(`
     <rect width="1600" height="640" fill="url(#wall)"/>
@@ -346,7 +355,7 @@ export const BG = {
     `<linearGradient id="beam" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fffbe6" stop-opacity=".34"/><stop offset="1" stop-color="#fffbe6" stop-opacity="0"/></linearGradient>`),
 
   // 문태경의 집 식탁
-  home: () => svg(`
+  homeSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     <rect x="160" y="150" width="360" height="310" fill="#9fb2bd"/>
     <rect x="160" y="150" width="360" height="310" fill="none" stroke="#e9e2d2" stroke-width="12"/>
@@ -368,7 +377,7 @@ export const BG = {
     vgrad('w', '#5a4a3c', '#2e251e') + vgrad('cloth', '#d9cdb5', '#a8987b')),
 
   // 작은 인쇄소
-  printshop: () => svg(`
+  printshopSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     ${tubes([300, 900], 40)}
     <rect x="120" y="360" width="500" height="360" rx="14" fill="#55605c"/>
@@ -384,7 +393,7 @@ export const BG = {
     vgrad('w', '#4b5551', '#272d2b') + glow('tubeglow', '#e8f0ea', 0.2)),
 
   // 여울 기록모임 책방 안쪽
-  bookshop: () => svg(`
+  bookshopSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     ${[0, 1].map((side) => [0, 1, 2, 3, 4].map((r) => {
       const x0 = side ? 1240 : 40;
@@ -405,7 +414,7 @@ export const BG = {
     vgrad('w', '#cdbb98', '#8f7a5c')),
 
   // 은하의집 프로그램실
-  eunha: () => svg(`
+  eunhaSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     <rect x="1050" y="140" width="400" height="330" fill="#cfe2ea"/>
     <rect x="1050" y="140" width="400" height="330" fill="none" stroke="#f4f1ea" stroke-width="14"/>
@@ -441,7 +450,7 @@ export const BG = {
     vgrad('w', '#d9ccb2', '#a89679') + vgrad('street', '#dfe6ea', '#b9c3c9')),
 
   // 수사 차량 안, 막힌 고가도로 아래
-  car: () => svg(`
+  carSvg: () => svg(`
     <rect width="1600" height="620" fill="url(#sky)"/>
     <g fill="#4a4048"><rect x="0" y="250" width="160" height="230"/><rect x="150" y="300" width="200" height="180"/><rect x="1260" y="240" width="160" height="240"/><rect x="1410" y="290" width="190" height="190"/></g>
     <rect x="0" y="200" width="1600" height="50" fill="#3a3238"/><rect x="300" y="250" width="40" height="230" fill="#3a3238"/><rect x="1180" y="250" width="40" height="230" fill="#3a3238"/>
@@ -458,7 +467,7 @@ export const BG = {
     vgrad('sky', '#7a5a6a', '#d9906a')),
 
   // 폐업한 연수원 옆 주차장
-  training: () => svg(`
+  trainingSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#sky)"/>
     <rect x="200" y="200" width="760" height="400" fill="#5e5a52"/>
     ${Array.from({ length: 12 }, (_, i) => `<rect x="${240 + (i % 6) * 120}" y="${240 + Math.floor(i / 6) * 150}" width="80" height="90" fill="${i % 5 === 2 ? '#1a1a1a' : '#3a4048'}" stroke="#77736a" stroke-width="4"/>`).join('')}
@@ -498,7 +507,7 @@ export const BG = {
     glow('tubeglow', o.warm ? '#fff3d6' : '#d8e8ef', 0.18)),
 
   // 건설장비 중개 사무실
-  broker: () => svg(`
+  brokerSvg: () => svg(`
     <rect width="1600" height="900" fill="url(#w)"/>
     ${tubes([500], 40)}
     <rect x="900" y="140" width="560" height="320" fill="url(#yard)"/>

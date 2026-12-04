@@ -33,7 +33,7 @@ export const scenes2 = {
       '문태경의 아내는 처음에는 봉투 색깔조차 기억하지 못했다.',
     ],
     hotspots: [
-      { id: 'h5_ask', label: '아내와 이야기하기', rect: [870, 640, 320, 140], hide: 'h5_described', script: [
+      { id: 'h5_ask', label: '아내와 이야기하기', rect: [735, 590, 260, 205], hide: 'h5_described', script: [
         { prompt: '어떻게 물어볼까?', choice: [
           { text: '봉투가 무슨 색이었는지 다시 한번 떠올려 보시겠어요?', retry: true, then: [
             ['아내1', '…모르겠어요. 정말 기억이 안 나요. 몇 번을 물어보셔도.'],
@@ -48,7 +48,7 @@ export const scenes2 = {
           ] },
         ] },
       ] },
-      { id: 'h5_samples', label: '봉투 견본 사진', rect: [870, 640, 320, 140], show: 'h5_described', hide: 'h5_picked', script: [
+      { id: 'h5_samples', label: '봉투 견본 사진', rect: [735, 590, 260, 205], show: 'h5_described', hide: 'h5_picked', script: [
         '민석은 휴대전화로 여러 종류의 편지봉투 사진을 보여 주었다.',
         { deduce: {
           q: '아내가 말한 봉투와 가장 가까운 것은?',
@@ -66,11 +66,11 @@ export const scenes2 = {
           ],
         } },
       ] },
-      { id: 'h5_award', label: '아이의 상장', rect: [520, 630, 200, 140], script: [
+      { id: 'h5_award', label: '아이의 상장', rect: [380, 150, 140, 100], script: [
         '아이 이름이 적힌 학원 상장. 그날 저녁, 이 옆에 크림색 봉투가 놓여 있었다.',
         ['민석', '아이 물건 옆에 놓인 봉투에 그렇게 화를 냈다면… 아이가 그 안을 볼까 봐 겁이 났던 거겠죠.'],
       ] },
-      { id: 'h5_clock', label: '벽시계', rect: [1240, 160, 120, 120], script: [
+      { id: 'h5_clock', label: '벽시계', rect: [1160, 235, 80, 145], script: [
         '째깍, 째깍. 남편이 없는 집에서 시계 소리만 유난히 크게 들린다.',
       ] },
     ],
@@ -88,14 +88,14 @@ export const scenes2 = {
       ['인쇄소', '봉투요? 저기 견본 많아요. 천천히 보세요.'],
     ],
     hotspots: [
-      { id: 'p_shelf', label: '봉투 견본 선반', rect: [1000, 160, 520, 400], script: [
+      { id: 'p_shelf', label: '봉투 견본 선반', rect: [1370, 60, 230, 345], script: [
         '누런 봉투, 흰 봉투, 둥근 덮개, 각진 덮개. 물결 그림이 들어간 견본만 해도 세 종류다.',
         ['민석', '이걸로는 범위를 좁힐 수가 없네요.'],
       ] },
-      { id: 'p_press', label: '인쇄기', rect: [120, 360, 500, 360], script: [
+      { id: 'p_press', label: '인쇄기', rect: [20, 270, 555, 540], script: [
         '오래된 인쇄기가 덜컹거리며 종이를 뱉어 낸다.',
       ] },
-      { id: 'p_owner', label: '주인에게 묻기', rect: [740, 470, 300, 110], hide: 'p_asked', script: [
+      { id: 'p_owner', label: '주인에게 묻기', rect: [610, 365, 250, 200], hide: 'p_asked', script: [
         '민석이 아내들이 말한 봉투의 특징을 설명했다.',
         { deduce: {
           q: '출처를 좁히려면 무엇을 물어야 할까?',
@@ -145,7 +145,7 @@ export const scenes2 = {
       ] },
     ],
     hotspots: [
-      { id: 'y_photo', label: '벽의 단체사진', rect: [600, 150, 400, 250], script: [
+      { id: 'y_photo', label: '벽의 단체사진', rect: [1330, 65, 140, 225], script: [
         '세월이 바랜 단체사진. 열댓 명이 좁은 강당에서 종이 봉투를 들고 서 있다.',
         ['유경', '처음 만든 분은 서정호 선생님입니다. 변호사는 아니고, 법원에서 오래 일하다 퇴직한 분이었어요. 몇 년 전에 돌아가셨죠.'],
         { clue: 'c_seo' },
@@ -154,7 +154,7 @@ export const scenes2 = {
         ['유경', '본인은 억울하다고 했고요. 그 뒤로 왕래가 끊겼습니다.'],
         { clue: 'c_jo' },
       ] },
-      { id: 'y_drawer', label: '잠긴 서랍', rect: [1060, 550, 340, 100], script: [
+      { id: 'y_drawer', label: '잠긴 서랍', rect: [1120, 365, 345, 70], script: [
         ['민석', '자료는 전부 여기 있습니까?'],
         ['유경', '지금 운영하는 자료는 여기 있습니다. 예전 종이 기록은 이전하면서 많이 정리했어요.'],
         ['유경', '일부는 작성자에게 돌려줬고, 일부는 폐기했습니다. 보관 여부가 확인되지 않은 것도 있어요.'],
@@ -162,7 +162,7 @@ export const scenes2 = {
         ['유경', '봉사자들이요. 당시 운영진도 있었고요. 오래된 일입니다.'],
         { clue: 'c_oldrecords' },
       ] },
-      { id: 'y_letters', label: '편지집 더미', rect: [190, 560, 240, 110], script: [
+      { id: 'y_letters', label: '편지집 더미', rect: [190, 595, 290, 170], script: [
         '물결 그림이 찍힌 크림색 봉투로 묶인 편지집. 표지에는 이름 대신 날짜만 적혀 있다.',
         ['유경', '낭독회 때 쓰는 공개 자료예요. 작성자가 공개에 동의한 글만 실었어요.'],
       ] },
@@ -197,13 +197,13 @@ export const scenes2 = {
       ['민석', '여울 기록모임의 외부 활동 경로만 확인하려고 왔습니다.'],
     ],
     hotspots: [
-      { id: 'e_board', label: '일정표', rect: [200, 180, 340, 280], script: [
+      { id: 'e_board', label: '일정표', rect: [830, 205, 240, 185], script: [
         '박지연이 일정표를 펼쳤다.',
         ['지연', '낭독회는 모두 낮 시간에 열려요. 참석은 생활인분들이 자유롭게 정하시고요.'],
         ['지연', '한유경 씨는 몇 번 외부 강사로 오셨어요. 조현식이라는 분은… 최근 몇 년간 방문 기록이 없네요.'],
         { clue: 'c_eunha_log' },
       ] },
-      { id: 'e_ask', label: '박지연에게 묻기', rect: [420, 620, 760, 200], hide: 'e_asked', script: [
+      { id: 'e_ask', label: '박지연에게 묻기', rect: [710, 460, 440, 290], hide: 'e_asked', script: [
         { prompt: '무엇을 물어볼까?', choice: [
           { text: '밤에도 직원이 있습니까?', unless: 'e_q1', retry: true, then: [
             ['지연', '네. 생활시설이라 야간에도 근무자가 있습니다. 다만 성인 생활인들이라 외출이나 개인 일정은 각자 조율합니다.'],
@@ -222,7 +222,7 @@ export const scenes2 = {
           ] },
         ] },
       ] },
-      { id: 'e_window', label: '창가의 사람', rect: [1050, 140, 400, 350], show: 'e_asked', hide: 'e_met', script: [
+      { id: 'e_window', label: '창가의 사람', rect: [1245, 145, 355, 390], show: 'e_asked', hide: 'e_met', script: [
         '창가에 앉은 여성이 접어 놓은 종이를 정리하고 있었다. 회색 카디건, 뒤로 느슨하게 묶은 머리.',
         ['지연', '윤주 씨, 지난번 낭독회에 대해 경찰 분들이 간단히 여쭤보셔도 괜찮을까요?'],
         '여자는 손을 멈췄다. 한 박자 늦게 고개를 끄덕였다.',
@@ -381,7 +381,7 @@ export const scenes2 = {
       ['현식', '기록모임에 있었으니까 알죠. 그런데 그런 사람들 살아 있는 동안 뭐가 달라졌습니까? 피해자들만 이사 다니고 숨고.'],
     ],
     hotspots: [
-      { id: 'k_ask', label: '조현식에게 묻기', rect: [420, 500, 640, 260], hide: 'k_done', script: [
+      { id: 'k_ask', label: '조현식에게 묻기', rect: [560, 430, 450, 300], hide: 'k_done', script: [
         { prompt: '무엇을 물어볼까?', choice: [
           { text: '장시우를 만난 적 있습니까?', unless: 'k_q1', retry: true, then: [
             ['현식', '있어요.'],
@@ -425,10 +425,10 @@ export const scenes2 = {
           ] },
         ] },
       ] },
-      { id: 'k_calendar', label: '작업 일정표', rect: [180, 160, 220, 280], script: [
+      { id: 'k_calendar', label: '작업 일정표', rect: [975, 145, 80, 160], script: [
         '날짜마다 현장 이름과 동료 이름이 빼곡하다. 야간 작업 표시도 있다.',
       ] },
-      { id: 'k_chair', label: '밀쳐진 의자', rect: [1100, 600, 200, 160], script: [
+      { id: 'k_chair', label: '밀쳐진 의자', rect: [1050, 630, 195, 270], script: [
         '조현식이 밀쳐 둔 의자. 화가 난 사람인지, 겁이 난 사람인지는 아직 모른다.',
       ] },
     ],
