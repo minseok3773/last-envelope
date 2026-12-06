@@ -65,7 +65,61 @@ function updateFullBtn() {
 }
 $('#btn-full').onclick = () => (fsElement() ? exitFullscreen() : enterFullscreen());
 updateFullBtn();
-$('#ios-hint').hidden = !(isIOS && !isStandalone && !canFull);
+
+/* ---------- install as an app (QR code opens ?install) + offline play ---------- */
+let installEvt = null;            // Chrome/Samsung Internet's one-tap install prompt
+let offlineMsg = '';
+const ua = navigator.userAgent;
+const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
+const inst = $('#install');
+
+function installWay() {
+  if (isStandalone || inst.dataset.way === 'done') return 'done';
+  if (inApp) return 'inapp';
+  if (installEvt) return 'prompt';
+  return isIOS ? 'ios' : 'menu';
+}
+function refreshInstall() {
+  inst.dataset.way = installWay();
+  inst.classList.toggle('ios', isIOS);
+  $('#btn-install').hidden = isStandalone || !(isTouch || installEvt);
+}
+function openInstall() { refreshInstall(); $('#inst-offline').textContent = offlineMsg; inst.hidden = false; }
+function closeInstall() {
+  inst.hidden = true;
+  if (location.search.includes('install')) history.replaceState(null, '', location.pathname);
+}
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; refreshInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; inst.dataset.way = 'done'; refreshInstall(); });
+$('#inst-go').onclick = async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  const { outcome } = await installEvt.userChoice;
+  installEvt = null;
+  if (outcome === 'accepted') inst.dataset.way = 'done';
+  refreshInstall();
+};
+$('#inst-external').onclick = (e) => {
+  e.preventDefault();
+  const url = location.origin + location.pathname + '?install';
+  if (/KAKAOTALK/i.test(ua)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
+  else location.href = 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;end';
+};
+$('#inst-close').onclick = closeInstall;
+$('#btn-install').onclick = openInstall;
+refreshInstall();
+if (/[?&]install/.test(location.search) && !isStandalone) openInstall();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type !== 'offline-progress') return;
+    offlineMsg = d.error ? '' : d.done < d.total ? `인터넷 없이 할 수 있게 저장하는 중… ${d.done}/${d.total}` : '✓ 인터넷 없이도 할 수 있게 저장했어요';
+    $('#inst-offline').textContent = offlineMsg;
+  });
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
+    .then((reg) => reg.active && reg.active.postMessage('precache')).catch(() => {});
+}
 
 /* ---------- save ---------- */
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} }

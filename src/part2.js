@@ -33,7 +33,7 @@ export const scenes2 = {
       '문태경의 아내는 처음에는 봉투 색깔조차 기억하지 못했다.',
     ],
     hotspots: [
-      { id: 'h5_ask', label: '아내와 이야기하기', rect: [735, 590, 260, 205], hide: 'h5_described', script: [
+      { id: 'h5_ask', label: '아내와 이야기하기', rect: [880, 660, 420, 190], hide: 'h5_described', script: [
         { prompt: '어떻게 물어볼까?', choice: [
           { text: '봉투가 무슨 색이었는지 다시 한번 떠올려 보시겠어요?', retry: true, then: [
             ['아내1', '…모르겠어요. 정말 기억이 안 나요. 몇 번을 물어보셔도.'],
@@ -48,7 +48,7 @@ export const scenes2 = {
           ] },
         ] },
       ] },
-      { id: 'h5_samples', label: '봉투 견본 사진', rect: [735, 590, 260, 205], show: 'h5_described', hide: 'h5_picked', script: [
+      { id: 'h5_samples', label: '봉투 견본 사진', rect: [880, 660, 420, 190], show: 'h5_described', hide: 'h5_picked', script: [
         '민석은 휴대전화로 여러 종류의 편지봉투 사진을 보여 주었다.',
         { deduce: {
           q: '아내가 말한 봉투와 가장 가까운 것은?',
@@ -66,11 +66,11 @@ export const scenes2 = {
           ],
         } },
       ] },
-      { id: 'h5_award', label: '아이의 상장', rect: [380, 150, 140, 100], script: [
+      { id: 'h5_award', label: '아이의 상장', rect: [50, 0, 310, 320], script: [
         '아이 이름이 적힌 학원 상장. 그날 저녁, 이 옆에 크림색 봉투가 놓여 있었다.',
         ['민석', '아이 물건 옆에 놓인 봉투에 그렇게 화를 냈다면… 아이가 그 안을 볼까 봐 겁이 났던 거겠죠.'],
       ] },
-      { id: 'h5_clock', label: '벽시계', rect: [1160, 235, 80, 145], script: [
+      { id: 'h5_clock', label: '벽시계', rect: [1385, 45, 165, 210], script: [
         '째깍, 째깍. 남편이 없는 집에서 시계 소리만 유난히 크게 들린다.',
       ] },
     ],

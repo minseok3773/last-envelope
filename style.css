@@ -165,6 +165,31 @@ button { font-family: inherit; }
 }
 @keyframes tilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 
+/* ---------- install (outside the stage, so it works upright too) ---------- */
+#install { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto;
+  background: radial-gradient(ellipse at 50% 20%, #1c2836, #07090c 70%); font-size: 16px; }
+#install[hidden] { display: none; }
+.inst-card { width: 100%; max-width: 440px; margin: auto; padding: 26px 22px 20px; border-radius: 16px; background: rgba(20,25,31,.92); border: 1px solid #333c47; text-align: center; display: flex; flex-direction: column; gap: 14px; }
+.inst-card img { align-self: center; border-radius: 20px; box-shadow: 0 6px 24px rgba(0,0,0,.6); }
+.inst-card h2 { margin: 0; font-family: var(--serif); font-size: 26px; color: var(--cream); }
+.inst-lead { margin: 0; line-height: 1.6; color: #c3cad0; word-break: keep-all; }
+.inst-way { display: none; flex-direction: column; gap: 12px; }
+#install[data-way="prompt"] [data-way="prompt"], #install[data-way="inapp"] [data-way="inapp"], #install[data-way="ios"] [data-way="ios"],
+#install[data-way="menu"] [data-way="menu"], #install[data-way="done"] [data-way="done"] { display: flex; }
+.inst-ios-only { display: none; }
+#install.ios .inst-ios-only { display: block; }
+#install.ios #inst-external { display: none; }
+.inst-primary { display: block; padding: 15px; border: 0; border-radius: 10px; background: var(--cream); color: #1d1a14; font: 700 19px var(--sans); text-decoration: none; cursor: pointer; }
+.inst-secondary { padding: 12px; border-radius: 10px; background: transparent; border: 1px solid #47515c; color: #c3cad0; font-size: 16px; cursor: pointer; }
+.inst-steps { margin: 0; padding: 0; list-style: none; counter-reset: s; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+.inst-steps li { counter-increment: s; position: relative; padding: 10px 12px 10px 46px; border-radius: 8px; background: #1b2129; border: 1px solid #2c343e; line-height: 1.5; color: #d0d6db; word-break: keep-all; }
+.inst-steps li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: var(--cream); color: #1d1a14; font-weight: 700; font-size: 14px; line-height: 24px; text-align: center; }
+.inst-steps b, .inst-ok b { color: var(--cream); }
+.inst-ico { display: inline-block; padding: 0 6px; border: 1px solid #5b6672; border-radius: 4px; }
+.inst-warn { margin: 0; padding: 10px 12px; border-radius: 8px; background: rgba(214,120,80,.15); border: 1px solid rgba(214,120,80,.5); color: #f0c7b4; line-height: 1.5; word-break: keep-all; }
+.inst-ok { margin: 0; padding: 14px; border-radius: 8px; background: rgba(110,170,120,.15); border: 1px solid rgba(110,170,120,.5); color: #d4ead7; line-height: 1.6; }
+.inst-offline { margin: 0; min-height: 1.2em; font-size: 14px; color: #8d989f; }
+
 /* ---------- how to play ---------- */
 #help { background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 5; }
 .help-panel { width: 1180px; max-height: 860px; overflow: auto; padding: 34px 50px 30px; display: flex; flex-direction: column; gap: 14px; }

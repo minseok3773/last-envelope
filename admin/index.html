@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<base href="../">
+<title>마지막 봉투 · 관리자 모드</title>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<style>
+  :root { --ink: #e8e4da; --dim: #9aa3ab; --cream: #efe4c8; --line: #3a434d; --panel: #161b21; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0e12; color: var(--ink); font-family: 'Noto Sans KR', sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header h1 { margin: 0 10px 0 0; font-size: 17px; color: var(--cream); font-family: 'Noto Serif KR', serif; }
+  button, select { font: inherit; font-size: 15px; color: var(--ink); background: #222a33; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: var(--cream); }
+  button.on { background: var(--cream); color: #1d1a14; border-color: var(--cream); font-weight: 700; }
+  select { max-width: 360px; }
+  label { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--dim); cursor: pointer; }
+  .spacer { flex: 1; }
+  a.back { color: var(--dim); font-size: 14px; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; gap: 10px; }
+  .view { position: relative; width: min(100%, calc((100vh - 170px) * 16 / 9)); aspect-ratio: 16 / 9; background: #000; overflow: hidden; border-radius: 6px; }
+  .view > svg, .view > div > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .bar { display: flex; align-items: center; gap: 12px; width: min(100%, calc((100vh - 170px) * 16 / 9)); }
+  .bar .nav { font-size: 22px; padding: 6px 18px; }
+  .info { flex: 1; text-align: center; line-height: 1.5; }
+  .info b { color: var(--cream); font-size: 18px; }
+  .info small { color: var(--dim); font-size: 13px; display: block; }
+  #scene-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #people { justify-content: flex-start; overflow: auto; }
+  .people { display: flex; gap: 28px; align-items: center; justify-content: center; width: 100%; flex: none; }
+  .card { height: max(240px, min(calc(100vh - 290px), 620px)); aspect-ratio: 472 / 512; background: #000; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+  .card img, .card svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .card .none { color: var(--dim); font-size: 18px; text-align: center; padding: 20px; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 1100px; }
+  .thumbs button { padding: 4px 10px; font-size: 13px; }
+  #scenes { flex-direction: row; align-items: stretch; justify-content: center; }
+  .stagecol { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .view { width: min(100%, calc((100vh - 170px) * 16 / 9)); }
+  .bar { width: min(100%, calc((100vh - 170px) * 16 / 9)); }
+  /* edit mode */
+  .edit-layer { position: absolute; inset: 0; }
+  .ebox { position: absolute; border: 3px solid #ffd83c; background: rgba(255,216,60,.12); cursor: move; color: #ffd83c; font-weight: 700; font-size: 13px; padding: 2px 5px; text-shadow: 0 0 3px #000, 0 0 3px #000; overflow: hidden; user-select: none; }
+  .ebox.sel { border-color: #5fd0ff; background: rgba(95,208,255,.18); color: #5fd0ff; z-index: 2; }
+  .ebox .grip { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; background: currentColor; cursor: nwse-resize; }
+  aside { width: 380px; flex: none; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  aside h3 { margin: 6px 0 0; font-size: 15px; color: var(--cream); }
+  aside .hint { margin: 0; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+  aside input[type=text], aside input[type=number], aside textarea { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: #0f1318; border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }
+  aside textarea { resize: vertical; min-height: 44px; line-height: 1.5; }
+  aside .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  aside .nums label { flex-direction: column; align-items: stretch; gap: 2px; font-size: 12px; }
+  .tline { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid #2a323b; border-radius: 6px; }
+  .tline .who { font-size: 12px; color: var(--dim); }
+  .tline .row { display: flex; gap: 6px; justify-content: flex-end; }
+  .tline.dirty { border-color: #5fd0ff; }
+  .save { background: var(--cream); color: #1d1a14; font-weight: 700; border-color: var(--cream); }
+  .save:disabled { opacity: .35; cursor: default; }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--cream); color: #1d1a14; padding: 10px 18px; border-radius: 8px; font-weight: 700; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10; }
+  #toast.show { opacity: 1; }
+  #toast.err { background: #e07a6a; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>마지막 봉투 · 관리자 모드</h1>
+  <button id="tab-scenes" class="on" type="button">장면</button>
+  <button id="tab-people" type="button">인물</button>
+  <span class="spacer"></span>
+  <span id="scene-tools">
+    <select id="scene-pick" aria-label="장면 고르기"></select>
+    <label><input type="checkbox" id="show-hs" checked> 클릭 위치 보기</label>
+    <button id="edit-toggle" type="button">편집 모드</button>
+    <button id="play-here" type="button">이 장면부터 플레이</button>
+  </span>
+  <a class="back" href="./">게임으로</a>
+</header>
+
+<main id="scenes">
+  <div class="stagecol">
+    <div class="view" id="view"></div>
+    <div class="bar">
+      <button class="nav" id="prev" type="button" aria-label="이전">◀</button>
+      <div class="info" id="info"></div>
+      <button class="nav" id="next" type="button" aria-label="다음">▶</button>
+    </div>
+  </div>
+  <aside id="editor" hidden>
+    <p class="hint">저장하면 게임 파일(src 폴더)이 바로 바뀌어요. 이 컴퓨터에서 admin.bat으로 열었을 때만 저장돼요. 바꾼 내용은 배포해야 실제 게임에 반영돼요.</p>
+    <h3>클릭 위치</h3>
+    <p class="hint">그림 위 상자를 끌어서 옮기고, 오른쪽 아래 모서리로 크기를 바꿔요. 상자를 누르면 아래에서 이름도 바꿀 수 있어요.</p>
+    <div id="hs-form"></div>
+    <h3>장면 이름과 대사</h3>
+    <div id="text-list"></div>
+  </aside>
+</main>
+<div id="toast"></div>
+
+<main id="people" hidden>
+  <div class="people">
+    <button class="nav" id="pprev" type="button" aria-label="이전" style="font-size:26px;padding:10px 20px">◀</button>
+    <div class="card" id="pcard"></div>
+    <button class="nav" id="pnext" type="button" aria-label="다음" style="font-size:26px;padding:10px 20px">▶</button>
+  </div>
+  <div class="info" id="pinfo"></div>
+  <div class="thumbs" id="pthumbs"></div>
+</main>
+
+<script type="module" src="admin/admin.js"></script>
+</body>
+</html>

@@ -12,8 +12,7 @@
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <title>마지막 봉투</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -59,8 +58,8 @@
         <button id="btn-new" type="button" class="primary">새로 시작</button>
         <button id="btn-continue" type="button" hidden>이어하기</button>
         <button id="btn-help" type="button">게임 방법</button>
+        <button id="btn-install" type="button" hidden>앱으로 설치</button>
       </div>
-      <p id="ios-hint" class="title-hint" hidden>아이폰·아이패드는 Safari 아래쪽 <b>공유</b> 버튼 → <b>홈 화면에 추가</b>로 설치하고, 홈 화면 아이콘으로 실행하면 주소창 없이 전체 화면으로 할 수 있어요.</p>
       <p class="title-note">이 이야기에는 과거 성폭력 범죄 전력과 살인 사건 수사가 등장합니다.<br>폭력이나 시신은 직접 보여 주지 않으며, 현장의 흔적과 사람들의 말로 사건을 따라갑니다.</p>
     </div>
   </div>
@@ -80,6 +79,50 @@
       </ol>
       <button id="btn-help-close" type="button" class="primary">알겠어요</button>
     </div>
+  </div>
+</div>
+<div id="install" hidden>
+  <div class="inst-card" role="dialog" aria-labelledby="inst-title">
+    <img src="assets/icon-192.png" alt="" width="88" height="88">
+    <h2 id="inst-title">마지막 봉투 설치하기</h2>
+    <p class="inst-lead">휴대폰에 앱처럼 설치하면 홈 화면 아이콘으로 바로 실행되고, 주소창 없이 전체 화면으로 즐길 수 있어요. 한 번 설치하면 인터넷 없이도 할 수 있어요.</p>
+
+    <div class="inst-way" data-way="prompt">
+      <button id="inst-go" type="button" class="inst-primary">설치하기</button>
+    </div>
+
+    <div class="inst-way" data-way="inapp">
+      <p class="inst-warn">지금은 앱 안의 브라우저(카카오톡·네이버 등)로 열려 있어서 설치할 수 없어요.</p>
+      <a id="inst-external" class="inst-primary" href="#">다른 브라우저로 열기</a>
+      <ol class="inst-steps inst-ios-only">
+        <li>오른쪽 아래(또는 위) <b>⋯</b> / <b>공유</b> 버튼을 눌러요.</li>
+        <li><b>Safari로 열기</b>를 골라요.</li>
+        <li>Safari에서 이 화면이 다시 나오면 안내대로 설치해요.</li>
+      </ol>
+    </div>
+
+    <div class="inst-way" data-way="ios">
+      <ol class="inst-steps">
+        <li>Safari 아래쪽의 <b>공유</b> 버튼 <span class="inst-ico">⬆︎</span> 을 눌러요.</li>
+        <li>메뉴를 올려서 <b>홈 화면에 추가</b>를 눌러요.</li>
+        <li>오른쪽 위 <b>추가</b>를 누르면 끝! 홈 화면의 <b>마지막 봉투</b> 아이콘으로 실행하세요.</li>
+      </ol>
+    </div>
+
+    <div class="inst-way" data-way="menu">
+      <ol class="inst-steps">
+        <li>브라우저 오른쪽 위(또는 아래) <b>⋮</b> 메뉴를 눌러요.</li>
+        <li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요.</li>
+        <li>홈 화면의 <b>마지막 봉투</b> 아이콘으로 실행하세요.</li>
+      </ol>
+    </div>
+
+    <div class="inst-way" data-way="done">
+      <p class="inst-ok">설치됐어요! 홈 화면의 <b>마지막 봉투</b> 아이콘으로 실행하세요.</p>
+    </div>
+
+    <p id="inst-offline" class="inst-offline"></p>
+    <button id="inst-close" type="button" class="inst-secondary">그냥 웹에서 하기</button>
   </div>
 </div>
 <div id="rotate" aria-hidden="true"><div><svg viewBox="0 0 64 64" width="96" height="96"><rect x="20" y="8" width="24" height="44" rx="4" fill="none" stroke="#efe4c8" stroke-width="3"/></svg><p>휴대폰을 가로로 돌려 주세요</p></div></div>
