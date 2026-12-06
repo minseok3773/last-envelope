@@ -208,9 +208,22 @@ export const BG = {
   // 수사실 / 수사본부: Blender 렌더(blender/office.blend) 위에 사건판 내용만 그려 얹는다.
   office: (o = {}) => {
     const shade = o.night ? '<rect x="300" y="140" width="820" height="420" fill="#0b1118" opacity=".35"/>' : '';
+    // o.cctv: the monitor shows black-and-white footage of the training-center lot (screen is 1155,435 240x165)
+    const cctv = o.cctv ? `<g clip-path="url(#scr)">
+        <rect x="1155" y="435" width="240" height="165" fill="#0c0f12"/>
+        <image href="assets/bg/training.jpg" x="1130" y="420" width="290" height="163" preserveAspectRatio="xMidYMid slice" filter="url(#cam)"/>
+        <g fill="#000" opacity=".18">${Array.from({ length: 41 }, (_, i) => `<rect x="1155" y="${435 + i * 4}" width="240" height="1.5"/>`).join('')}</g>
+        <rect x="1155" y="583" width="240" height="17" fill="#000" opacity=".55"/>
+        <text x="1161" y="595.5" font-size="10.5" fill="#e8f0e8" font-family="Consolas, monospace">CAM 03  창고 동측  21:47:12</text>
+        <text x="1161" y="449" font-size="10" fill="#ff5a4a" font-family="Consolas, monospace">● REC  ×0.25</text>
+      </g>
+      <rect x="1155" y="435" width="240" height="165" fill="url(#scrglow)"/>` : '';
     return svg(`<image href="assets/bg/${o.night ? 'office_night.jpg' : 'office.jpg'}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
-      <g filter="url(#pin)">${boardItems(o)}</g>${shade}`,
-    '<filter id="pin" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity=".45"/></filter>');
+      <g filter="url(#pin)">${boardItems(o)}</g>${shade}${cctv}`,
+    '<filter id="pin" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity=".45"/></filter>'
+    + '<clipPath id="scr"><rect x="1155" y="435" width="240" height="165"/></clipPath>'
+    + '<filter id="cam"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.25" intercept="-.06"/><feFuncG type="linear" slope="1.3" intercept="-.04"/><feFuncB type="linear" slope="1.2" intercept="-.06"/></feComponentTransfer><feGaussianBlur stdDeviation=".6"/></filter>'
+    + '<radialGradient id="scrglow" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".45"/></radialGradient>');
   },
 
   // 렌더로 바꾸기 전의 SVG 그림. 예비용으로 남겨 둠.

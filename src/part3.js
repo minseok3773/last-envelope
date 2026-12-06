@@ -136,7 +136,7 @@ export const scenes3 = {
   },
 
   ch9_night: {
-    name: '수사본부 · 새벽 두 시', bg: 'office', bgOpts: { photos: 4, lines: true, night: true },
+    name: '수사본부 · 새벽 두 시', bg: 'office', bgOpts: { photos: 4, lines: true, night: true, cctv: true },
     onEnter: [
       '밤이 되자 언론은 네 번째 사건을 보도했다. ‘건장한 남성만 노린 연쇄살인’, ‘수사망 비웃는 범인’.',
       '누군가는 범인이 운동선수 출신일 거라고 추측했다. 수사본부는 어느 쪽에도 답하지 않았다.',
@@ -329,7 +329,7 @@ export const scenes3 = {
         { clue: 'c_sevenbox' },
         '민석은 이제 오래된 상자가 사람을 죽였다고 믿을 지경이었다. 물론 실제로 죽인 것은 사람이었다.',
       ] },
-      { id: 'h11_file', label: '장시우 유족이 가져온 서류철', rect: [300, 690, 160, 90], script: [
+      { id: 'h11_file', label: '장시우 유족이 가져온 서류철', rect: [20, 735, 270, 120], script: [
         '장시우의 유족이 남편의 낡은 서류철을 가져왔다. 버린 줄 알았던 편지 속지가 다른 서류에 붙어 있었다.',
         '종이 아래쪽, 흐릿하게 눌린 잉크. ‘당신이 하지 못한 말을 전하겠습니다.’',
         { clue: 'c_letter3' },
@@ -395,7 +395,7 @@ export const scenes3 = {
 
   /* ======================= 제12장 이름을 부르는 일 ======================= */
   ch12_hq: {
-    name: '수사본부 · 오전', chapter: '제12장 이름을 부르는 일', bg: 'office', bgOpts: { photos: 4, lines: true },
+    name: '수사본부 · 오전', chapter: '제12장 이름을 부르는 일', bg: 'office', bgOpts: { photos: 4, lines: true, cctv: true },
     onEnter: [
       { chapter: '제12장', title: '이름을 부르는 일' },
       '다음 날 오전, 서정호의 딸에 대한 신원 확인이 끝났다.',

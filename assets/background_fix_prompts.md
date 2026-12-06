@@ -79,3 +79,29 @@
 | 비 오는 밤 거리 (14장) | 민석의 가방 | 지금은 타이틀 그림을 같이 써요. **빗속 정류장 벤치 위 서류 가방** 그림이 있으면 따로 씁니다 |
 
 수사실(전화·김밥)은 Blender로 만든 3D 그림이라 제가 따로 처리할게요. 면담실, 체육관, 인쇄소, 서점(여울), 헌책방은 지금 그림으로도 괜찮아요.
+
+---
+
+# 2차 확인 (2026-12-07) — 아직 그림에 없는 것
+
+## 새로 만들 이미지 (4장)
+
+### 7. 은하의집 · 면담실 (12장) — 지금은 예전 손그림이라 다른 장면과 그림체가 다름
+보여야 할 것: 작고 따뜻한 상담실. 가운데 낮은 테이블과 마주 놓인 의자 두 개, 테이블 위 티슈 상자와 종이컵, 창밖 초록 나무, 벽에 작은 그림. 사람 없음.
+> English prompt: Small warm counseling room in a Korean community care center, daytime, a low wooden table in the center with two chairs facing each other, a tissue box and paper cups on the table, a window with green trees outside, a small framed painting on a cream wall, soft natural light, calm and dignified atmosphere, photorealistic, 16:9, no people
+
+### 8. 비 오는 밤 · 경찰서 앞 (14장 마지막) — 지금은 타이틀 그림이라 경찰서도 가방도 없음
+보여야 할 것: 비 오는 밤 경찰서 건물 앞(간판은 "경찰서" 정도만), 가로등 아래 버스정류장 벤치, **벤치 위 검은 서류 가방** — 화면 가운데쯤.
+> English prompt: Rainy night in front of a Korean police station, the building entrance with a lit sign in the background, a bus stop bench under a street lamp in the center, a black leather briefcase resting on the wet bench, puddles reflecting the lights, quiet and melancholic, photorealistic, cinematic, 16:9, no people
+
+### 9. 수사 차량 안 (9장) — 콘솔에 휴대전화가 없음
+지금 그림과 같은 구도(지하주차장, 운전석 쪽에서 본 앞좌석)에 **가운데 콘솔 위 화면이 켜진 휴대전화** 하나.
+> English prompt: Interior of a dark sedan parked in an underground parking garage at night, view from the back seat between the front seats, dashboard with a lit navigation screen, a smartphone with its screen on lying on the center console, dim green-white garage lights through the windshield, photorealistic, 16:9, no people
+
+### 10. 은하의집 · 프로그램실 (6장) — "창가의 사람"이 없음
+지금 그림과 같은 공간에 **오른쪽 창가 소파에 앉은 여성의 뒷모습**: 회색 카디건, 느슨하게 묶은 머리, 무릎 위 종이를 접고 있음. 얼굴은 보이지 않게, 평범하고 단정하게.
+> English prompt: Bright, cozy community center program room in Korea in the evening, a long table with a checkered cloth on the left, a schedule board on the wall, on the right a woman seen from behind sitting on a sofa by the window, wearing a grey cardigan with loosely tied hair, quietly folding paper on her lap, warm lamps, plants, photorealistic, 16:9, face not visible
+
+## 수사실 (Blender로 제가 처리)
+- **책상 위 김밥** (9장 새벽 두 시), **책상 위 전화기** (11장 은하의집에서 온 전화)는 Blender 3D 장면에 물건을 넣고 다시 렌더해야 해요. Blender를 켜고 MCP 연결을 해 주면 제가 넣을게요.
+- 모니터의 CCTV 영상(9장·12장)과 서류철 위치(11장)는 이미 고쳤어요.
