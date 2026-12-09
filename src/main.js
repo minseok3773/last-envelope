@@ -1,6 +1,7 @@
 import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
 import { CHARACTERS, portrait } from './characters.js';
+import { setMood, moodFor, musicOn, toggleMusic } from './music.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
@@ -368,6 +369,7 @@ const blackCard = (text, cls) => card((c) => c.append(el('div', 'card-line', tex
 
 function ending(e) {
   clearSave();
+  setMood('theme');
   return new Promise(() => {
     const c = $('#card');
     c.className = 'overlay';
@@ -454,6 +456,7 @@ async function enterScene(id, resume = false) {
   bg.innerHTML = (BG[sc.bg] || BG.black)(sc.bgOpts || {});
   bg.classList.remove('fade'); void bg.offsetWidth; bg.classList.add('fade');
   raining = !!sc.rain;
+  setMood(moodFor(id, sc));
   $('#chap').textContent = state.chapter;
   $('#loc').textContent = sc.name || '';
   $('#hud').hidden = false;
@@ -491,6 +494,7 @@ async function play(script) {
 function showTitle() {
   $('#bg').innerHTML = BG.title();
   raining = true;
+  setMood('theme');
   $('#hud').hidden = true;
   $('#title').hidden = false;
   const saved = loadSave();
@@ -544,5 +548,15 @@ $('#btn-menu').onclick = () => {
   save();
   location.reload();
 };
+
+/* ---------- music on/off ---------- */
+function updateMusicBtns() {
+  for (const b of document.querySelectorAll('.btn-music')) {
+    b.textContent = musicOn() ? '음악 켜짐' : '음악 꺼짐';
+    b.setAttribute('aria-pressed', musicOn() ? 'true' : 'false');
+  }
+}
+for (const b of document.querySelectorAll('.btn-music')) b.onclick = () => { toggleMusic(); updateMusicBtns(); };
+updateMusicBtns();
 
 showTitle();
