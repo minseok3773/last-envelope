@@ -119,8 +119,10 @@ export const BG = {
   restaurant: () => picture('restaurant.jpg'),
   motel: () => picture('motel.jpg'),
   bookstore: () => picture('bookstore.jpg'),
-  // 경찰서 면담실만 사진. 은하의집 면담실(warm)은 예전 그림을 그대로 쓴다.
-  interview: (o = {}) => (o.warm ? BG.interviewSvg(o) : picture('interview.jpg')),
+  // 경찰서 면담실과 은하의집 면담실(warm)은 서로 다른 사진.
+  interview: (o = {}) => picture(o.warm ? 'interview_warm.jpg' : 'interview.jpg'),
+  // 마지막 장면: 비 오는 밤, 경찰서 앞 버스정류장 벤치에 놓인 민석의 가방
+  rainStation: () => picture('station_rain.jpg'),
 
   // 렌더로 바꾸기 전의 SVG 그림. 예비용으로 남겨 둠.
   gymSvg: () => svg(`
@@ -469,7 +471,7 @@ export const BG = {
     <rect x="640" y="576" width="80" height="24" fill="#efe4c8"/>`,
     vgrad('w', '#d9ccb2', '#a89679') + vgrad('street', '#dfe6ea', '#b9c3c9')),
 
-  // 수사 차량 안, 막힌 고가도로 아래
+  // 수사 차량 안 (예전 그림: 막힌 고가도로 아래)
   carSvg: () => svg(`
     <rect width="1600" height="620" fill="url(#sky)"/>
     <g fill="#4a4048"><rect x="0" y="250" width="160" height="230"/><rect x="150" y="300" width="200" height="180"/><rect x="1260" y="240" width="160" height="240"/><rect x="1410" y="290" width="190" height="190"/></g>
