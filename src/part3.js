@@ -136,7 +136,7 @@ export const scenes3 = {
   },
 
   ch9_night: {
-    name: '수사본부 · 새벽 두 시', bg: 'office', bgOpts: { photos: 4, lines: true, night: true, cctv: true },
+    name: '수사본부 · 새벽 두 시', bg: 'office', bgOpts: { photos: 4, lines: true, night: true, cctv: true, kimbap: true },
     onEnter: [
       '밤이 되자 언론은 네 번째 사건을 보도했다. ‘건장한 남성만 노린 연쇄살인’, ‘수사망 비웃는 범인’.',
       '누군가는 범인이 운동선수 출신일 거라고 추측했다. 수사본부는 어느 쪽에도 답하지 않았다.',
@@ -155,7 +155,7 @@ export const scenes3 = {
           ] },
         ] },
       ] },
-      { id: 'n9_food', label: '책상 위 김밥', rect: [560, 660, 360, 170], show: 'n9_video_done', hide: 'n9_call', script: [
+      { id: 'n9_food', label: '책상 위 김밥', rect: [880, 715, 250, 110], show: 'n9_video_done', hide: 'n9_call', script: [
         '순용이 김밥 두 줄을 내려놓았다.',
         ['순용', '밥 먹어.'],
         ['민석', '배가 안 고픕니다.'],
@@ -359,7 +359,7 @@ export const scenes3 = {
         ['민석', '그럼 상자 하나가 없어졌다는 사실만으로는 부족하네요.'],
         ['순용', '그렇지. 결국 사람의 행적을 확인해야 해.'],
       ] },
-      { id: 'h11_call', label: '은하의집에서 온 전화', rect: [300, 140, 200, 120], show: 'h11_cmp', hide: 'h11_called', script: [
+      { id: 'h11_call', label: '은하의집에서 온 전화', rect: [295, 650, 185, 105], show: 'h11_cmp', hide: 'h11_called', script: [
         ['지연', '수사 협조 요청 범위를 확인했습니다. 공식 절차로 필요한 자료는 드리겠습니다.'],
         ['지연', '지난번 만나신 윤주 씨가 요즘 잠을 잘 못 잔다고 하셨어요. 저희가 늘 확인하고 지원하는 건강 문제예요. 사건과 연결 지으실 이유는 없습니다.'],
         { prompt: '민석의 대답은?', choice: [

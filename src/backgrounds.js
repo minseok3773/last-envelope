@@ -218,7 +218,7 @@ export const BG = {
         <text x="1161" y="449" font-size="10" fill="#ff5a4a" font-family="Consolas, monospace">● REC  ×0.25</text>
       </g>
       <rect x="1155" y="435" width="240" height="165" fill="url(#scrglow)"/>` : '';
-    return svg(`<image href="assets/bg/${o.night ? 'office_night.jpg' : 'office.jpg'}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
+    return svg(`<image href="assets/bg/${o.night ? (o.kimbap ? 'office_night_kimbap.jpg' : 'office_night.jpg') : 'office.jpg'}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
       <g filter="url(#pin)">${boardItems(o)}</g>${shade}${cctv}`,
     '<filter id="pin" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity=".45"/></filter>'
     + '<clipPath id="scr"><rect x="1155" y="435" width="240" height="165"/></clipPath>'
