@@ -1,7 +1,7 @@
 import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
 import { CHARACTERS, portrait } from './characters.js';
-import { setMood, moodFor, musicOn, toggleMusic } from './music.js';
+import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolume } from './music.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
@@ -130,10 +130,13 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
 /* ---------- input ---------- */
 function doAdvance() { if (advance) { const a = advance; advance = null; a(); } }
 stage.addEventListener('click', (e) => {
-  if (e.target.closest('.panel, #hud, #choices, #title, #help, .hotspot')) return;
+  if (e.target.closest('.panel, #hud, #choices, #title, #help, #settings, #btn-settings, .hotspot')) return;
   doAdvance();
 });
 addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('#settings').hidden = true;
+  // keys pressed while using the settings panel stay there
+  if (!$('#settings').hidden || e.target.closest?.('#settings, #btn-settings')) return;
   if (e.key === ' ' || e.key === 'Enter') {
     if (advance) { e.preventDefault(); doAdvance(); }
   } else if (e.key === 'Escape') {
@@ -549,14 +552,46 @@ $('#btn-menu').onclick = () => {
   location.reload();
 };
 
-/* ---------- music on/off ---------- */
-function updateMusicBtns() {
-  for (const b of document.querySelectorAll('.btn-music')) {
-    b.textContent = musicOn() ? '음악 켜짐' : '음악 꺼짐';
-    b.setAttribute('aria-pressed', musicOn() ? 'true' : 'false');
-  }
+/* ---------- touch vibration ---------- */
+const VIBE_KEY = 'last-envelope-vibe-off';
+const canVibe = typeof navigator.vibrate === 'function';
+let vibeOn = true;
+try { vibeOn = localStorage.getItem(VIBE_KEY) !== '1'; } catch {}
+function buzz(ms = 12) { if (vibeOn && canVibe) { try { navigator.vibrate(ms); } catch {} } }
+// every tap on the game screen gives a short buzz (phones that support it)
+addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') buzz(); }, { capture: true, passive: true });
+
+/* ---------- settings (gear, top right) ---------- */
+function setSwitch(b, on, onText, offText) {
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.querySelector('b').textContent = on ? onText : offText;
 }
-for (const b of document.querySelectorAll('.btn-music')) b.onclick = () => { toggleMusic(); updateMusicBtns(); };
-updateMusicBtns();
+function refreshSettings() {
+  const v = getVolume();
+  $('#set-volume').value = v;
+  $('#set-volume-val').textContent = v;
+  setSwitch($('#set-mute'), musicOn(), '켜짐', '음소거');
+  setSwitch($('#set-vibe'), vibeOn && canVibe, '켜짐', '꺼짐');
+  $('#set-vibe').disabled = !canVibe;
+  $('#set-vibe-note').hidden = canVibe;
+}
+function openSettings() { refreshSettings(); $('#settings').hidden = false; $('#set-close').focus(); }
+function closeSettings() { $('#settings').hidden = true; }
+$('#btn-settings').onclick = () => ($('#settings').hidden ? openSettings() : closeSettings());
+$('#set-close').onclick = closeSettings;
+$('#settings').onclick = (e) => { if (e.target.id === 'settings') closeSettings(); };
+$('#set-volume').oninput = (e) => {
+  setVolume(+e.target.value);
+  // moving the slider up while muted turns the music back on
+  if (!musicOn() && +e.target.value > 0) setMusicOn(true);
+  refreshSettings();
+};
+$('#set-mute').onclick = () => { toggleMusic(); refreshSettings(); };
+$('#set-vibe').onclick = () => {
+  vibeOn = !vibeOn;
+  try { localStorage.setItem(VIBE_KEY, vibeOn ? '0' : '1'); } catch {}
+  if (vibeOn) buzz(40);
+  refreshSettings();
+};
 
 showTitle();

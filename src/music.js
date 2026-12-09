@@ -29,7 +29,10 @@ export function moodFor(id, sc) {
 }
 
 const KEY = 'last-envelope-music-off';
-const VOL = 0.42;
+const VKEY = 'last-envelope-music-vol';
+let level = 60; // 0-100, set in 설정
+try { const v = localStorage.getItem(VKEY); if (v !== null && !isNaN(+v)) level = Math.max(0, Math.min(100, +v)); } catch {}
+const gain = () => (level / 100) * 0.7;
 const FADE = 1800;   // ms, mood change
 const LOOP_X = 2.5;  // s, crossfade at the end of a track so the loop has no gap
 
@@ -56,7 +59,7 @@ function start(mood, ms = FADE) {
   const el = new Audio(TRACKS[mood]);
   el.preload = 'auto';
   el.volume = 0;
-  const item = { mood, el, target: VOL, looped: false }; // counts as playing while it loads
+  const item = { mood, el, target: gain(), looped: false }; // counts as playing while it loads
   el.addEventListener('timeupdate', () => {
     // near the end, start a fresh copy and crossfade so the loop is seamless
     if (!item.looped && el.duration && el.currentTime > el.duration - LOOP_X && want === mood && !off) {
@@ -67,7 +70,7 @@ function start(mood, ms = FADE) {
   });
   el.addEventListener('ended', () => { const i = live.indexOf(item); if (i >= 0) live.splice(i, 1); });
   live.push(item);
-  el.play().then(() => fadeTo(item, VOL, ms)).catch(() => {
+  el.play().then(() => fadeTo(item, gain(), ms)).catch(() => {
     const i = live.indexOf(item); if (i >= 0) live.splice(i, 1);
   });
 }
@@ -87,6 +90,17 @@ export function setMood(mood) {
 }
 
 export function musicOn() { return !off; }
+export function setMusicOn(on) {
+  off = !on;
+  try { localStorage.setItem(KEY, off ? '1' : '0'); } catch {}
+  sync();
+}
+export function getVolume() { return level; }
+export function setVolume(v) {
+  level = Math.max(0, Math.min(100, Math.round(v)));
+  try { localStorage.setItem(VKEY, String(level)); } catch {}
+  for (const x of live) if (x.target > 0) { x.target = gain(); x.el.volume = gain(); }
+}
 export function toggleMusic() {
   off = !off;
   try { localStorage.setItem(KEY, off ? '1' : '0'); } catch {}

@@ -28,7 +28,6 @@
     </div>
     <div class="hud-right">
       <button id="btn-full" type="button" hidden>전체화면</button>
-      <button id="btn-music-hud" class="btn-music" type="button">음악 켜짐</button>
       <button id="btn-help-hud" type="button">도움말</button>
       <button id="btn-notebook" type="button">수첩 <span id="clue-count">0</span></button>
       <button id="btn-menu" type="button">타이틀</button>
@@ -59,7 +58,6 @@
         <button id="btn-new" type="button" class="primary">새로 시작</button>
         <button id="btn-continue" type="button" hidden>이어하기</button>
         <button id="btn-help" type="button">게임 방법</button>
-        <button id="btn-music-title" class="btn-music" type="button">음악 켜짐</button>
         <button id="btn-install" type="button" hidden>앱으로 설치</button>
       </div>
       <p class="title-note">이 이야기에는 과거 성폭력 범죄 전력과 살인 사건 수사가 등장합니다.<br>폭력이나 시신은 직접 보여 주지 않으며, 현장의 흔적과 사람들의 말로 사건을 따라갑니다.</p>
@@ -77,9 +75,35 @@
         <li><b>수사 수첩</b><span>조사하다 얻은 단서는 오른쪽 위 <kbd>수첩</kbd>에 모여요. 숫자는 모은 단서 개수예요. <kbd>Esc</kbd>로 닫아요.</span></li>
         <li><b>추리</b><span>‘추리’ 창이 뜨면 알맞은 답을 고르거나, 수첩의 단서를 골라 <kbd>제시하기</kbd>를 눌러요. 틀려도 힌트를 듣고 다시 고를 수 있어요.</span></li>
         <li><b>다음 장면</b><span>그 장소에서 꼭 필요한 조사를 마치면 이야기가 다음 장면으로 넘어가요. 막히면 아직 누르지 않은 표시가 있는지 찾아보세요.</span></li>
+        <li><b>설정</b><span>오른쪽 맨 위 톱니바퀴를 누르면 음악 크기, 음소거, 터치 진동을 바꿀 수 있어요.</span></li>
         <li><b>저장</b><span>진행 상황은 자동으로 저장돼요. 타이틀 화면의 <kbd>이어하기</kbd>로 이어서 할 수 있어요.</span></li>
       </ol>
       <button id="btn-help-close" type="button" class="primary">알겠어요</button>
+    </div>
+  </div>
+
+  <button id="btn-settings" type="button" aria-label="설정" title="설정">
+    <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+  </button>
+
+  <div id="settings" class="overlay" hidden>
+    <div class="panel settings-panel" role="dialog" aria-labelledby="set-title">
+      <h2 id="set-title">설정</h2>
+      <div class="set-row">
+        <label for="set-volume">음악 크기</label>
+        <input id="set-volume" type="range" min="0" max="100" step="5">
+        <span id="set-volume-val">60</span>
+      </div>
+      <div class="set-row">
+        <span>음악</span>
+        <button id="set-mute" class="switch" type="button" aria-pressed="true"><span class="knob"></span><b></b></button>
+      </div>
+      <div class="set-row">
+        <span>터치 진동</span>
+        <button id="set-vibe" class="switch" type="button" aria-pressed="true"><span class="knob"></span><b></b></button>
+      </div>
+      <p id="set-vibe-note" class="set-note" hidden>이 기기는 브라우저 진동을 지원하지 않아요. (아이폰은 지원하지 않아요)</p>
+      <div class="set-buttons"><button id="set-close" type="button" class="primary">닫기</button></div>
     </div>
   </div>
 </div>
