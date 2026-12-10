@@ -245,3 +245,4 @@ button { font-family: inherit; }
 .switch:disabled { opacity: .45; cursor: default; }
 .set-note { margin: -10px 0 0; font-size: 19px; color: var(--ink-dim); }
 .set-buttons { display: flex; justify-content: flex-end; margin-top: 6px; }
+.music-credit { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-dim); word-break: keep-all; }

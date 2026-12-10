@@ -1,5 +1,6 @@
 // Background music. One looping track per mood, crossfaded when the mood changes.
-// Tracks were made for this game with ElevenLabs Music (assets/music/*.mp3).
+// Tracks: Kevin MacLeod (incompetech.com), CC BY 4.0 (credit line is in index.html: 설정 and 게임 방법).
+// Loudness-matched to -18 LUFS, quiet endings trimmed for looping, 96 kbps MP3. Old ElevenLabs tracks: assets/raw/music_elevenlabs.
 
 const TRACKS = {
   theme: 'assets/music/theme.mp3',             // 타이틀 · 엔딩
@@ -70,7 +71,8 @@ function start(mood, ms = FADE) {
   });
   el.addEventListener('ended', () => { const i = live.indexOf(item); if (i >= 0) live.splice(i, 1); });
   live.push(item);
-  el.play().then(() => fadeTo(item, gain(), ms)).catch(() => {
+  // if the mood changed while this track was still loading, it is already fading out: don't bring it back
+  el.play().then(() => { if (item.target > 0) fadeTo(item, gain(), ms); }).catch(() => {
     const i = live.indexOf(item); if (i >= 0) live.splice(i, 1);
   });
 }
