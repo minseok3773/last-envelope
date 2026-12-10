@@ -554,12 +554,37 @@ $('#btn-menu').onclick = () => {
 
 /* ---------- touch vibration ---------- */
 const VIBE_KEY = 'last-envelope-vibe-off';
-const canVibe = typeof navigator.vibrate === 'function';
+const hasVibrate = typeof navigator.vibrate === 'function';           // Android
+const touchDevice = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+const useIosTick = !hasVibrate && touchDevice;                            // iPhone/iPad: no vibrate API
+const canVibe = hasVibrate || useIosTick;
 let vibeOn = true;
 try { vibeOn = localStorage.getItem(VIBE_KEY) !== '1'; } catch {}
-function buzz(ms = 12) { if (vibeOn && canVibe) { try { navigator.vibrate(ms); } catch {} } }
-// every tap on the game screen gives a short buzz (phones that support it)
-addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') buzz(); }, { capture: true, passive: true });
+// iPhone (iOS 18+): tapping a hidden "switch" checkbox plays the system haptic tick
+let tickLabel = null, ticking = false;
+function iosTick() {
+  if (!tickLabel) {
+    tickLabel = document.createElement('label');
+    tickLabel.setAttribute('aria-hidden', 'true');
+    tickLabel.style.display = 'none';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.setAttribute('switch', '');
+    tickLabel.appendChild(box);
+    document.head.appendChild(tickLabel);
+  }
+  ticking = true;
+  try { tickLabel.click(); } finally { ticking = false; }
+}
+function buzz(ms = 30) {
+  if (!vibeOn) return;
+  try { if (hasVibrate) navigator.vibrate(ms); else if (useIosTick) iosTick(); } catch {}
+}
+// every tap on the game screen gives a short buzz
+// Android: on touch-down (a buzz under 25ms is too short for many phone motors)
+addEventListener('pointerdown', (e) => { if (hasVibrate && e.pointerType !== 'mouse') buzz(); }, { capture: true, passive: true });
+// iPhone: the tick only works inside a tap, so it runs on the tap itself
+addEventListener('click', (e) => { if (useIosTick && !ticking && e.isTrusted) buzz(); }, { capture: true });
 
 /* ---------- settings (gear, top right) ---------- */
 function setSwitch(b, on, onText, offText) {
