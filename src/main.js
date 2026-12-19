@@ -1,3 +1,5 @@
+import { atmosphere } from './atmosphere.js';
+import { setLocation, inspect, overview } from './camera.js';
 import { watch, showControls, blocked, wait, readingTime, nextQuestion, highlight } from './watch.js';
 import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
@@ -157,34 +159,6 @@ addEventListener('keydown', (e) => {
     if (!e.repeat) doAdvance();
   }
 });
-
-/* ---------- rain ---------- */
-const rainCtx = $('#rain').getContext('2d');
-let raining = false;
-const drops = Array.from({ length: 260 }, () => ({
-  x: Math.random() * 1800, y: Math.random() * 900, l: 18 + Math.random() * 26, v: 14 + Math.random() * 10,
-}));
-let lastRain = performance.now();
-function rainTick(now) {
-  const frames = Math.min(3, Math.max(0, now - lastRain) * 0.06) * (!$('#playback').hidden ? watch.speed : 1);
-  lastRain = now;
-  if (watch.active && blocked()) return requestAnimationFrame(rainTick);
-  rainCtx.clearRect(0, 0, 1600, 900);
-  if (raining) {
-    rainCtx.strokeStyle = 'rgba(191,216,239,0.17)';
-    rainCtx.lineWidth = 1.2;
-    rainCtx.beginPath();
-    for (const d of drops) {
-      rainCtx.moveTo(d.x, d.y);
-      rainCtx.lineTo(d.x - d.l * 0.18, d.y + d.l);
-      d.y += d.v * frames; d.x -= d.v * 0.18 * frames;
-      if (d.y > 920) { d.y = -40; d.x = Math.random() * 1800; }
-    }
-    rainCtx.stroke();
-  }
-  requestAnimationFrame(rainTick);
-}
-requestAnimationFrame(rainTick);
 
 /* ---------- toast ---------- */
 let toastTimer;
@@ -496,6 +470,7 @@ function renderHotspots() {
     b.onclick = (e) => {
       e.stopPropagation();
       if (busy) return;
+      inspect(h.rect);
       state.flags[h.id] = true;
       play(h.script);
     };
@@ -512,8 +487,9 @@ async function enterScene(id, resume = false) {
   if (sc.chapter) state.chapter = sc.chapter;
   const bg = $('#bg');
   bg.innerHTML = (BG[sc.bg] || BG.black)(sc.bgOpts || {});
+  setLocation(sc);
   bg.classList.remove('fade'); void bg.offsetWidth; bg.classList.add('fade');
-  raining = !!sc.rain;
+  atmosphere(sc);
   setMood(moodFor(id, sc));
   $('#chap').textContent = state.chapter;
   $('#loc').textContent = sc.name || '';
@@ -543,6 +519,7 @@ async function play(script) {
     state.flags[done] = true;
     return play(sc.complete.script);
   }
+  await overview();
   busy = false;
   const next = renderHotspots();
   save();
@@ -555,7 +532,9 @@ async function play(script) {
 /* ---------- title ---------- */
 function showTitle() {
   $('#bg').innerHTML = BG.title();
-  raining = true;
+  const title = { bg:'rainStation', rain:true, title:true };
+  setLocation(title);
+  atmosphere(title);
   setMood('theme');
   $('#hud').hidden = true;
   $('#title').hidden = false;
