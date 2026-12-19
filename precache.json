@@ -1,12 +1,12 @@
 {
  "files": {
-  "./": "ab64e7c536",
-  "index.html": "ab64e7c536",
-  "style.css": "618bbd4c35",
+  "./": "54b69a21a3",
+  "index.html": "54b69a21a3",
+  "style.css": "669b464f9c",
   "manifest.webmanifest": "3736161d6e",
-  "src/backgrounds.js": "0f12c55d3b",
+  "src/backgrounds.js": "a997af94c1",
   "src/characters.js": "63731dcce3",
-  "src/main.js": "6deafcc093",
+  "src/main.js": "99f6fc19e5",
   "src/music.js": "0618cb4abf",
   "src/part2.js": "c371235233",
   "src/part3.js": "0ee1f6aa21",

@@ -162,8 +162,8 @@ const drops = Array.from({ length: 260 }, () => ({
 function rainTick() {
   rainCtx.clearRect(0, 0, 1600, 900);
   if (raining) {
-    rainCtx.strokeStyle = 'rgba(200,215,230,0.32)';
-    rainCtx.lineWidth = 1.6;
+    rainCtx.strokeStyle = 'rgba(191,216,239,0.17)';
+    rainCtx.lineWidth = 1.2;
     rainCtx.beginPath();
     for (const d of drops) {
       rainCtx.moveTo(d.x, d.y);
@@ -438,6 +438,7 @@ function renderHotspots() {
   const wrap = $('#hotspots');
   wrap.innerHTML = '';
   wrap.classList.toggle('locked', busy);
+  wrap.inert = busy;
   const sc = STORY.scenes[state.scene];
   if (!sc || !sc.hotspots) return;
   for (const h of sc.hotspots) {

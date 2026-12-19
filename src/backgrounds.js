@@ -76,32 +76,7 @@ const picture = (file) => svg(`<image href="assets/bg/${file}" width="1600" heig
 export const BG = {
   black: () => svg('<rect width="1600" height="900" fill="#000"/>'),
 
-  title: () => svg(`
-    <rect width="1600" height="900" fill="url(#sky)"/>
-    <g fill="#0b1119">
-      <rect x="0" y="260" width="220" height="460"/><rect x="200" y="330" width="180" height="390"/>
-      <rect x="370" y="210" width="160" height="510"/><rect x="1240" y="240" width="200" height="480"/>
-      <rect x="1420" y="300" width="180" height="420"/>
-    </g>
-    <g fill="#e9c77b" opacity=".55">
-      <rect x="40" y="320" width="18" height="24"/><rect x="120" y="400" width="18" height="24"/><rect x="420" y="280" width="18" height="24"/>
-      <rect x="470" y="380" width="18" height="24"/><rect x="1290" y="300" width="18" height="24"/><rect x="1470" y="360" width="18" height="24"/>
-    </g>
-    <rect y="720" width="1600" height="180" fill="url(#road)"/>
-    <ellipse cx="1120" cy="790" rx="260" ry="40" fill="#e9c77b" opacity=".12"/>
-    <path d="M1110 330 L960 760 L1280 760 Z" fill="url(#cone)"/>
-    <rect x="1104" y="300" width="12" height="460" fill="#141a20"/>
-    <rect x="1080" y="296" width="60" height="16" rx="6" fill="#20272e"/>
-    <circle cx="1110" cy="318" r="10" fill="#ffe2a0"/>
-    <g transform="translate(860 600)">
-      <path d="M-60 0 Q0 -54 60 0 Z" fill="#111820"/>
-      <rect x="-2" y="0" width="4" height="40" fill="#111820"/>
-      <rect x="-18" y="10" width="36" height="96" rx="12" fill="#111820"/>
-      <rect x="-16" y="100" width="12" height="54" fill="#111820"/><rect x="4" y="100" width="12" height="54" fill="#111820"/>
-    </g>
-    <rect y="878" width="1600" height="22" fill="#05080b"/>`,
-    vgrad('sky', '#0d1a28', '#1d2b38') + vgrad('road', '#1a232c', '#070a0d') +
-    `<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></linearGradient>`),
+  title: () => picture('station_rain.jpg'),
 
   // 체육관 지하: Blender 렌더 (blender/gym_basement.blend)
   gym: () => picture('gym.jpg'),
