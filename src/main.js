@@ -130,18 +130,26 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
 /* ---------- input ---------- */
 function doAdvance() { if (advance) { const a = advance; advance = null; a(); } }
 stage.addEventListener('click', (e) => {
-  if (e.target.closest('.panel, #hud, #choices, #title, #help, #settings, #btn-settings, .hotspot')) return;
+  if (e.target.closest('#notebook, .panel, #hud, #choices, #title, #help, #settings, #btn-settings, .hotspot')) return;
   doAdvance();
 });
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') $('#settings').hidden = true;
-  // keys pressed while using the settings panel stay there
-  if (!$('#settings').hidden || e.target.closest?.('#settings, #btn-settings')) return;
-  if (e.key === ' ' || e.key === 'Enter') {
-    if (advance) { e.preventDefault(); doAdvance(); }
-  } else if (e.key === 'Escape') {
-    $('#notebook').hidden = true;
-    if (!$('#help').hidden) closeHelp();
+  // Only the top panel should receive input while reading.
+  if (!$('#settings').hidden) {
+    if (e.key === 'Escape') closeSettings();
+    return;
+  }
+  if (!$('#help').hidden || !$('#notebook').hidden) {
+    if (e.key === 'Escape') {
+      if (!$('#help').hidden) closeHelp();
+      else $('#notebook').hidden = true;
+    }
+    return;
+  }
+  if (e.target.closest?.('button, input, select, textarea')) return;
+  if (advance && (e.key === ' ' || e.key === 'Enter')) {
+    e.preventDefault();
+    if (!e.repeat) doAdvance();
   }
 });
 
@@ -277,6 +285,7 @@ function openNotebook() {
   n.append(panel);
   n.onclick = (e) => { if (e.target === n) n.hidden = true; };
   n.hidden = false;
+  close.focus();
 }
 $('#btn-notebook').onclick = openNotebook;
 
