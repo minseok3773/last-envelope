@@ -1,3 +1,4 @@
+import { software } from './software.js';
 import { geometry } from './sets.js';
 import { blocked, watch } from './watch.js';
 
@@ -35,7 +36,7 @@ const fragment = `
 
 function createRenderer(canvas) {
   const gl = canvas.getContext('webgl',{alpha:false, antialias:false});
-  if (!gl) return null;
+  if (!gl) return software(canvas);
   const pipeline = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(type);
@@ -114,7 +115,7 @@ export function project(x,y,d) {
 function draw(pose, moving=false) {
   const [,,,pan,tilt,zoom] = pose;
   if (!loaded) {
-    // A simple optical zoom still works on browsers without a WebGL context.
+    // Keep an optical zoom if both drawing backends are unavailable.
     if (still) still.style.transform = `translate(${pan}px,${Math.max(tilt,-450*(zoom-1))}px) scale(${zoom})`;
     return;
   }
