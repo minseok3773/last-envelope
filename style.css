@@ -26,7 +26,7 @@ button { font-family: inherit; }
 
 #bg, #rain, #hotspots { position: absolute; inset: 0; }
 #bg svg { width: 100%; height: 100%; display: block; }
-#bg.fade { animation: fadeIn .6s ease; }
+#bg.fade { animation: fadeIn calc(.6s / var(--speed, 1)) ease; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 #rain { pointer-events: none; }
 
@@ -139,7 +139,7 @@ button { font-family: inherit; }
 .nb-empty { color: var(--ink-dim); font-size: 24px; }
 .nb-close { grid-column: 1 / -1; justify-self: end; }
 
-#card { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity .5s; cursor: pointer; text-align: center; }
+#card { background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity calc(.5s / var(--speed, 1)); cursor: pointer; text-align: center; }
 #card.show { opacity: 1; }
 .card-chapter { font-family: var(--serif); color: var(--cream-dim); font-size: 30px; letter-spacing: .4em; }
 .card-title { font-family: var(--serif); font-size: 76px; font-weight: 700; margin-top: 18px; color: var(--cream); }
@@ -215,7 +215,9 @@ button { font-family: inherit; }
 .title-mark { display:flex; align-items:center; gap:20px; color:#ffc283; font: 600 18px var(--sans); letter-spacing:.32em; }
 #title h1 { font:700 108px/1.3 var(--serif); margin:20px 0 14px -6px; color:#fff7e8; letter-spacing:-.07em; }
 .title-sub { font-size:23px; color:#bfccd5; margin:0 0 54px; letter-spacing:.11em; }
-.title-buttons { display:grid; gap:10px; width: 490px; }
+.title-buttons { display:grid; grid-template-columns:1fr 1fr; gap:10px; width: 490px; }
+.title-buttons button { grid-column:1 / -1; }
+.title-buttons:has(#btn-install:not([hidden])) :is(#btn-help, #btn-install) { grid-column:auto; }
 .title-buttons button {
   cursor:pointer; font:500 26px var(--sans); padding:12px 24px; text-align:left;
   border:1px solid #c1ddf333; background:#172939aa; color:#ecf4fa; border-radius:8px;
@@ -298,4 +300,27 @@ button { font-family: inherit; }
 @media (prefers-reduced-motion:reduce) {
   .hotspot:not(.seen) .dot::before, #d-next, #bg.fade { animation:none; }
   #rain { display:none; }
+}
+
+
+/* Story controls remain accessible on chapter cards and deductions. */
+#playback {
+  position:absolute; top:24px; right:660px; display:flex; gap:8px;
+}
+#playback button {
+  height:56px; padding:0 18px; color:#ffcf95; font:600 22px var(--sans);
+  background:#081625ef; border:1px solid #ffca8c73; border-radius:10px; cursor:pointer;
+}
+#playback button:hover, #playback button:focus-visible { border-color:#ffca8c; background:#20384c; }
+#pause[aria-pressed=true] { color:#081625; background:#ffca8c; }
+#stage:has(#notebook:not([hidden]), #settings:not([hidden]), #help:not([hidden])) #playback { visibility:hidden; }
+.watching #card, .watching #dialog { cursor:default; }
+.watching #d-next { display:none; }
+.watching #deduce { padding-top:72px; }
+.watching .deduce-panel { max-height:742px; }
+.watching .hotspot.watch-target .hs-label { opacity:1; }
+.watching .hotspot.watch-target .dot { box-shadow:0 0 0 5px #ffe2a6, 0 0 32px 10px #ffab57; }
+.watching .hotspot:not(.watch-target) .dot { opacity:.42; }
+.watching .choice.watch-target, .watching .clue-card.sel {
+  color:#ffe4b9; border-color:#ffca8c; background:#243e51; box-shadow:inset 5px 0 #ffca8c;
 }

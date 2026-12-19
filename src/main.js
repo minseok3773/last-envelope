@@ -1,3 +1,4 @@
+import { watch, showControls, blocked, wait, readingTime, nextQuestion, highlight } from './watch.js';
 import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
 import { CHARACTERS, portrait } from './characters.js';
@@ -6,7 +7,7 @@ import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolum
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
 const SAVE_KEY = 'last-envelope:save:v1';
-
+const WATCH_KEY = 'last-envelope:watch:v1';
 let state = freshState();
 let busy = false;       // a script is running; hotspots locked
 let pending = null;     // scene id queued by {goto}
@@ -20,7 +21,6 @@ function el(tag, cls, text) {
   if (text != null) e.textContent = text;
   return e;
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- layout: keep the 1600x900 stage fitted to the window ---------- */
 function fit() {
@@ -123,14 +123,14 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 /* ---------- save ---------- */
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} }
-function loadSave() { try { const r = localStorage.getItem(SAVE_KEY); return r ? JSON.parse(r) : null; } catch { return null; } }
-function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
+function save() { try { localStorage.setItem(watch.active ? WATCH_KEY : SAVE_KEY, JSON.stringify(state)); } catch {} }
+function loadSave(key = SAVE_KEY) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch { return null; } }
+function clearSave() { try { localStorage.removeItem(watch.active ? WATCH_KEY : SAVE_KEY); } catch {} }
 
 /* ---------- input ---------- */
 function doAdvance() { if (advance) { const a = advance; advance = null; a(); } }
 stage.addEventListener('click', (e) => {
-  if (e.target.closest('#notebook, .panel, #hud, #choices, #title, #help, #settings, #btn-settings, .hotspot')) return;
+  if (watch.active || e.target.closest('#playback, #notebook, .panel, #hud, #choices, #title, #help, #settings, #btn-settings, .hotspot')) return;
   doAdvance();
 });
 addEventListener('keydown', (e) => {
@@ -147,6 +147,11 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.target.closest?.('button, input, select, textarea')) return;
+  if (watch.active && !$('#playback').hidden && e.key === ' ') {
+    e.preventDefault();
+    if (!e.repeat) $('#pause').click();
+    return;
+  }
   if (advance && (e.key === ' ' || e.key === 'Enter')) {
     e.preventDefault();
     if (!e.repeat) doAdvance();
@@ -159,7 +164,11 @@ let raining = false;
 const drops = Array.from({ length: 260 }, () => ({
   x: Math.random() * 1800, y: Math.random() * 900, l: 18 + Math.random() * 26, v: 14 + Math.random() * 10,
 }));
-function rainTick() {
+let lastRain = performance.now();
+function rainTick(now) {
+  const frames = Math.min(3, Math.max(0, now - lastRain) * 0.06) * (!$('#playback').hidden ? watch.speed : 1);
+  lastRain = now;
+  if (watch.active && blocked()) return requestAnimationFrame(rainTick);
   rainCtx.clearRect(0, 0, 1600, 900);
   if (raining) {
     rainCtx.strokeStyle = 'rgba(191,216,239,0.17)';
@@ -168,14 +177,14 @@ function rainTick() {
     for (const d of drops) {
       rainCtx.moveTo(d.x, d.y);
       rainCtx.lineTo(d.x - d.l * 0.18, d.y + d.l);
-      d.y += d.v; d.x -= d.v * 0.18;
+      d.y += d.v * frames; d.x -= d.v * 0.18 * frames;
       if (d.y > 920) { d.y = -40; d.x = Math.random() * 1800; }
     }
     rainCtx.stroke();
   }
   requestAnimationFrame(rainTick);
 }
-rainTick();
+requestAnimationFrame(rainTick);
 
 /* ---------- toast ---------- */
 let toastTimer;
@@ -208,21 +217,28 @@ function say(who, text) {
   const next = $('#d-next');
   next.hidden = true;
   const chars = [...text];
+  if (watch.active) {
+    t.textContent = '';
+    return wait(chars.length * 26, elapsed => {
+      t.textContent = chars.slice(0, Math.floor(elapsed / 26)).join('');
+    }).then(() => wait(readingTime(text)));
+  }
   let i = 0;
   return new Promise((res) => {
     let timer;
     const finish = () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       t.textContent = text;
       next.hidden = false;
       advance = res;
     };
     t.textContent = '';
-    timer = setInterval(() => {
-      i += 1;
-      t.textContent = chars.slice(0, i).join('');
+    function typeNext() {
+      t.textContent = chars.slice(0, ++i).join('');
       if (i >= chars.length) finish();
-    }, 26);
+      else timer = setTimeout(typeNext, 26 / watch.speed);
+    }
+    timer = setTimeout(typeNext, 26 / watch.speed);
     advance = finish;
   });
 }
@@ -232,6 +248,7 @@ function choose(options, prompt) {
     const box = $('#choices');
     box.innerHTML = '';
     if (prompt) box.append(el('div', 'choice-prompt', prompt));
+    const buttons = new Map();
     for (const o of options) {
       if (o.if && !state.flags[o.if]) continue;
       if (o.unless && state.flags[o.unless]) continue;
@@ -239,9 +256,14 @@ function choose(options, prompt) {
       b.type = 'button';
       b.onclick = () => { box.hidden = true; res(o); };
       box.append(b);
+      buttons.set(o, b);
     }
     box.hidden = false;
-    box.querySelector('button')?.focus();
+    if (watch.active) {
+      const option = nextQuestion([...buttons.keys()]);
+      const button = buttons.get(option);
+      highlight(button, readingTime((prompt || '') + option.text)).then(() => button.click());
+    } else box.querySelector('button')?.focus();
   });
 }
 
@@ -299,18 +321,24 @@ function openDeduce(d) {
     panel.append(el('div', 'deduce-tag', '추리'), el('h2', null, d.q));
     const body = el('div', 'deduce-body');
     const actions = el('div', 'deduce-actions');
+    let showAnswer;
     if (d.options) {
       for (const o of d.options) {
         const b = el('button', 'choice', o.text);
         b.type = 'button';
         b.onclick = () => { m.hidden = true; res(o); };
         body.append(b);
+        if (o.correct) showAnswer = async () => {
+          await highlight(b, readingTime(o.text));
+          b.click();
+        };
       }
     } else {
       const count = d.count || 1;
-      panel.append(el('div', 'deduce-sub', `수첩에서 단서 ${count}개를 골라 제시하세요.`));
+      if (!watch.active) panel.append(el('div', 'deduce-sub', `수첩에서 단서 ${count}개를 골라 제시하세요.`));
       body.classList.add('clue-grid');
       const picked = new Set();
+      const cards = new Map();
       const go = el('button', 'primary', '제시하기');
       go.type = 'button';
       go.disabled = true;
@@ -329,13 +357,24 @@ function openDeduce(d) {
           go.disabled = picked.size !== count;
         };
         body.append(card);
+        cards.set(id, card);
       }
       go.onclick = () => { m.hidden = true; res([...picked]); };
       actions.append(go);
+      showAnswer = async () => {
+        for (const id of d.answer) {
+          const card = cards.get(id);
+          body.scrollTop = card.offsetTop - body.offsetTop - (body.clientHeight - card.offsetHeight) / 2;
+          card.click();
+          await wait(readingTime(STORY.clues[id].short));
+        }
+        go.click();
+      };
     }
     panel.append(body, actions);
     m.append(panel);
     m.hidden = false;
+    if (watch.active) wait(readingTime(d.q)).then(showAnswer);
   });
 }
 
@@ -358,28 +397,28 @@ async function deduce(d) {
 }
 
 /* ---------- full-screen cards ---------- */
-function card(build, cls = '') {
-  return new Promise((res) => {
-    const c = $('#card');
-    c.className = 'overlay ' + cls;
-    c.innerHTML = '';
-    build(c);
-    c.append(el('div', 'card-hint', '클릭하여 계속'));
-    c.hidden = false;
-    hideDialog();
-    requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('show')));
-    setTimeout(() => {
-      advance = () => {
-        c.classList.remove('show');
-        setTimeout(() => { c.hidden = true; res(); }, 450);
-      };
-    }, 500);
-  });
+async function card(build, cls = '') {
+  const c = $('#card');
+  c.className = 'overlay ' + cls;
+  c.innerHTML = '';
+  build(c);
+  const text = c.textContent;
+  if (!watch.active) c.append(el('div', 'card-hint', '클릭하여 계속'));
+  c.hidden = false;
+  hideDialog();
+  void c.offsetWidth;
+  c.classList.add('show');
+  if (watch.active) await wait(1200 + readingTime(text));
+  else await new Promise(resolve => { advance = resolve; });
+  c.classList.remove('show');
+  await wait(500);
+  c.hidden = true;
 }
 const chapterCard = (no, title) => card((c) => c.append(el('div', 'card-chapter', no), el('div', 'card-title', title)));
 const blackCard = (text, cls) => card((c) => c.append(el('div', 'card-line', text)), cls);
 
 function ending(e) {
+  $('#playback').hidden = true;
   clearSave();
   setMood('theme');
   return new Promise(() => {
@@ -414,8 +453,11 @@ async function exec(c) {
   if (Array.isArray(c)) return say(c[0], c[1]);
   if (c.clue) return addClue(c.clue);
   if (c.flag) { state.flags[c.flag] = true; return; }
-  if (c.toast) return toast(c.toast, 4200);
-  if (c.wait) return sleep(c.wait);
+  if (c.toast) {
+    if (!watch.active) toast(c.toast, 4200);
+    return;
+  }
+  if (c.wait) return wait(c.wait);
   if (c.chapter) return chapterCard(c.chapter, c.title);
   if ('black' in c) return blackCard(c.black, c.cls);
   if (c.deduce) return deduce(c.deduce);
@@ -438,7 +480,8 @@ function renderHotspots() {
   const wrap = $('#hotspots');
   wrap.innerHTML = '';
   wrap.classList.toggle('locked', busy);
-  wrap.inert = busy;
+  wrap.inert = busy || watch.active;
+  let next;
   const sc = STORY.scenes[state.scene];
   if (!sc || !sc.hotspots) return;
   for (const h of sc.hotspots) {
@@ -457,7 +500,9 @@ function renderHotspots() {
       play(h.script);
     };
     wrap.append(b);
+    if (!next && !state.flags[h.id]) next = b;
   }
+  return next;
 }
 
 async function enterScene(id, resume = false) {
@@ -499,8 +544,12 @@ async function play(script) {
     return play(sc.complete.script);
   }
   busy = false;
-  renderHotspots();
+  const next = renderHotspots();
   save();
+  if (watch.active && next) {
+    await highlight(next, 2400);
+    next.click();
+  }
 }
 
 /* ---------- title ---------- */
@@ -510,53 +559,53 @@ function showTitle() {
   setMood('theme');
   $('#hud').hidden = true;
   $('#title').hidden = false;
+  const viewed = loadSave(WATCH_KEY);
+  if (viewed && STORY.scenes[viewed.scene]) $('#btn-watch').textContent = '감상 이어보기 · 2배속';
   const saved = loadSave();
   $('#btn-continue').hidden = !(saved && saved.scene && STORY.scenes[saved.scene]);
 }
 
 /* ---------- how to play ---------- */
-const HELP_KEY = 'last-envelope-help-seen';
-let afterHelp = null;
-function openHelp(then = null) {
-  afterHelp = then;
+function openHelp() {
   $('#help').hidden = false;
   $('#btn-help-close').focus();
 }
-function closeHelp() {
-  $('#help').hidden = true;
-  try { localStorage.setItem(HELP_KEY, '1'); } catch {}
-  const then = afterHelp;
-  afterHelp = null;
-  if (then) then();
-}
-$('#btn-help').onclick = () => openHelp();
-$('#btn-help-hud').onclick = () => openHelp();
+function closeHelp() { $('#help').hidden = true; }
+$('#btn-help').onclick = openHelp;
+$('#btn-help-hud').onclick = openHelp;
 $('#btn-help-close').onclick = closeHelp;
 $('#help').onclick = (e) => { if (e.target.id === 'help') closeHelp(); };
 
-function helpSeen() { try { return !!localStorage.getItem(HELP_KEY); } catch { return true; } }
+$('#btn-new').onclick = () => startNew(false);
+$('#btn-watch').onclick = () => {
+  const saved = loadSave(WATCH_KEY);
+  if (saved && STORY.scenes[saved.scene]) resume(saved, true);
+  else startNew(true);
+};
 
-// First game on this device: show how to play before the story starts.
-$('#btn-new').onclick = () => (mobileFullscreen(), helpSeen() ? startNew() : openHelp(startNew));
-
-function startNew() {
+function startNew(viewing) {
+  mobileFullscreen();
+  showControls(viewing);
   clearSave();
   state = freshState();
   updateClueCount();
   $('#title').hidden = true;
   pending = STORY.start;
   play([]);
-};
-$('#btn-continue').onclick = async () => {
+}
+$('#btn-continue').onclick = () => resume(loadSave(), false);
+async function resume(saved, viewing) {
   mobileFullscreen();
-  state = loadSave();
+  showControls(viewing);
+  state = saved;
   updateClueCount();
   $('#title').hidden = true;
   busy = true;
   await enterScene(state.scene, true);
   play([]);
-};
+}
 $('#btn-menu').onclick = () => {
+  if (watch.active) { location.reload(); return; }
   if (busy) { toast('대화가 끝난 뒤에 나갈 수 있어요.'); return; }
   save();
   location.reload();
