@@ -340,7 +340,7 @@ button { font-family: inherit; }
 }
 #playback button { border-color:#ffc5816e; }
 #dialog, #dialog.narration, #dialog.no-portrait {
-  left:0; bottom:0; right:0; min-height:246px; padding:64px 95px 36px 400px;
+  left:0; bottom:0; right:0; min-height:246px; padding:64px 95px 36px 438px;
   background:linear-gradient(0deg,#04080dfc 0%,#050b11fa 49%,#060a11e8 78%,#060a11bb);
   box-shadow:none; border:0; border-radius:0;
 }
@@ -354,6 +354,25 @@ button { font-family: inherit; }
   mask-image:radial-gradient(ellipse 51% 70% at 50% 52%, #000 46%,#000b 71%,transparent 100%); }
 #d-portrait img, #d-portrait svg { border-radius:0; box-shadow:none;
   mask-image:linear-gradient(0deg, #0002, black 20%, black 87%, transparent 100%); }
+/* Let hair and shoulders extend into the scene. Keep the face clear of the choice list. */
+#d-portrait.cutout {
+  width:418px; height:534px; left:0; bottom:0;
+  mask-image:none;
+  filter:drop-shadow(6px 10px 15px #0009);
+}
+#d-portrait.cutout img {
+  object-fit:contain; object-position:center bottom;
+  mask-image:linear-gradient(to top,transparent 5%,#000b 17%,#000 31%),
+             linear-gradient(to right,transparent 1%,#000 10%,#000 83%,transparent 99%);
+  mask-composite:intersect;
+}
+#d-portrait.cutout[data-light="cool"] img { filter:brightness(.91) saturate(.82) hue-rotate(-5deg); }
+#d-portrait.cutout[data-light="warm"] img { filter:sepia(.12) brightness(1.04); }
+#dialog:not([hidden],.narration,.no-portrait) + #choices { left:60%; }
+@media (prefers-reduced-motion:no-preference) {
+  #d-portrait.cutout img { animation:reveal-speaker .16s ease-out; }
+}
+@keyframes reveal-speaker { from { opacity:.15; } to { opacity:1; } }
 #d-name, #dialog.no-portrait #d-name {
   position:relative; left:auto; top:auto; padding:0; margin:-34px 0 12px;
   color:#ffd292; background:none; font:700 28px var(--sans); letter-spacing:.04em;

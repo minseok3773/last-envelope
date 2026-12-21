@@ -3,7 +3,7 @@ import { setLocation, inspect, overview } from './camera.js';
 import { watch, showControls, blocked, wait, readingTime, nextQuestion, highlight } from './watch.js';
 import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
-import { CHARACTERS, portrait } from './characters.js';
+import { CHARACTERS, portrait, dialoguePhoto, preloadCast } from './characters.js';
 import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolume } from './music.js';
 
 const $ = (s) => document.querySelector(s);
@@ -173,20 +173,36 @@ function toast(text, ms = 2200) {
 /* ---------- dialog ---------- */
 function hideDialog() { $('#dialog').hidden = true; $('#choices').hidden = true; }
 
-function say(who, text) {
+function showSpeaker(box, ch, expression) {
+  const p = $('#d-portrait');
+  const src = dialoguePhoto(ch, expression);
+  function fallback() {
+    p.classList.remove('cutout');
+    p.hidden = !ch?.look;
+    box.classList.toggle('no-portrait', !!ch && !ch.look);
+    p.innerHTML = ch?.look ? portrait(ch.look) : '';
+  }
+  if (!src) return fallback();
+  box.classList.remove('no-portrait');
+  p.hidden = false;
+  if (p.firstElementChild?.getAttribute('src') === src) return;
+  const img = new Image();
+  img.alt = ch.name;
+  img.onerror = () => { if (img.parentNode === p) fallback(); };
+  p.classList.add('cutout');
+  p.replaceChildren(img);
+  img.src = src;
+}
+
+function say(who, text, expression) {
   const box = $('#dialog');
   box.hidden = false;
   const ch = who ? (CHARACTERS[who] || { name: who }) : null;
   box.classList.toggle('narration', !ch);
-  box.classList.toggle('no-portrait', !!ch && !ch.look);
   const name = $('#d-name');
   name.hidden = !ch;
   name.textContent = ch ? ch.name : '';
-  const p = $('#d-portrait');
-  p.hidden = !(ch && ch.look);
-  p.innerHTML = !(ch && ch.look) ? ''
-    : ch.photo ? `<img src="${ch.photo}" alt="${ch.name}">`
-    : portrait(ch.look);
+  showSpeaker(box, ch, expression);
   const t = $('#d-text');
   const next = $('#d-next');
   next.hidden = true;
@@ -424,7 +440,7 @@ async function run(script) {
 
 async function exec(c) {
   if (typeof c === 'string') return say(null, c);
-  if (Array.isArray(c)) return say(c[0], c[1]);
+  if (Array.isArray(c)) return say(c[0], c[1], c[2]);
   if (c.clue) return addClue(c.clue);
   if (c.flag) { state.flags[c.flag] = true; return; }
   if (c.toast) {
@@ -488,6 +504,10 @@ async function enterScene(id, resume = false) {
   const bg = $('#bg');
   bg.innerHTML = (BG[sc.bg] || BG.black)(sc.bgOpts || {});
   setLocation(sc);
+  preloadCast(sc);
+  const cool = sc.bgOpts?.night || ['gym', 'motel', 'river', 'car', 'rainStation'].includes(sc.bg);
+  const warm = sc.bgOpts?.warm || ['bookstore', 'bookshop', 'home', 'restaurant'].includes(sc.bg);
+  $('#d-portrait').dataset.light = cool ? 'cool' : warm ? 'warm' : 'day';
   bg.classList.remove('fade'); void bg.offsetWidth; bg.classList.add('fade');
   atmosphere(sc);
   setMood(moodFor(id, sc));
