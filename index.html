@@ -19,6 +19,17 @@
 <div id="stage">
   <div id="bg"></div>
   <canvas id="rain" width="1600" height="900"></canvas>
+  <section id="field" aria-label="3D 현장 수사" hidden>
+    <canvas id="world" aria-label="형사 순용을 움직여 조사할 곳으로 이동하세요"></canvas>
+    <div id="walk-destination" hidden></div>
+    <div id="field-pins"></div>
+    <div id="field-objective">현장 수사 <span>미조사 <b id="field-total"></b></span></div>
+    <div id="field-map"><canvas id="radar" width="244" height="184" aria-label="현장 약도"></canvas></div>
+    <div id="field-caption" hidden><b></b><span></span></div>
+    <div id="move-hints"><kbd>W A S D</kbd> 이동　<kbd>Shift</kbd> 달리기　<kbd>E</kbd> 조사　<span>표시를 누르면 자동 이동</span></div>
+    <div id="stick" aria-label="이동 조이스틱"><i></i></div>
+    <button type="button" id="field-action" hidden><kbd>E</kbd> <span></span></button>
+  </section>
   <div id="hotspots"></div>
 
   <div id="hud" hidden>
@@ -58,10 +69,10 @@
         THE LAST ENVELOPE
       </div>
       <h1>마지막 봉투</h1>
-      <p class="title-sub">형사 수사 어드벤처　 /　 전 3부</p>
+      <p class="title-sub">1인용 3D 수사 어드벤처　 /　 전 3부</p>
       <div class="title-buttons">
-        <button id="btn-continue" type="button" hidden>이어하기</button>
-        <button id="btn-new" type="button" class="primary">새로 시작</button>
+        <button id="btn-continue" type="button" hidden>3D 수사 이어하기</button>
+        <button id="btn-new" type="button" class="primary">3D 수사 시작</button>
         <button id="btn-watch" type="button">자동 감상 · 2배속</button>
         <button id="btn-help" type="button">게임 방법</button>
         <button id="btn-install" type="button" hidden>앱으로 설치</button>
@@ -76,7 +87,7 @@
       <p class="help-lead">형사 순용과 민석이 되어 현장을 조사하고, 사람들의 말을 듣고, 모은 단서로 추리해 사건의 진실에 다가갑니다.</p>
       <ol class="help-steps">
         <li><b>대화 넘기기</b><span>화면 아무 곳이나 누르면 다음 대사로 넘어가요. 키보드는 <kbd>스페이스</kbd> 또는 <kbd>Enter</kbd>.</span></li>
-        <li><b>조사하기</b><span>장소마다 반짝이는 <i class="help-dot"></i> 표시가 있어요. 마우스를 올리면 이름이 보이고, 누르면 조사해요. 이미 본 곳은 <i class="help-dot seen">✓</i> 로 바뀌어요.</span></li>
+        <li><b>3D 현장 수사</b><span>WASD·방향키나 왼쪽 조이스틱으로 이동하고 가까이서 E를 눌러 조사하세요. 바닥을 클릭하면 그곳으로, 금색 표시를 누르면 조사할 곳까지 걸어갑니다. 드래그로 시점을 돌리고 휠로 거리를 조절해요.</span></li>
         <li><b>질문과 선택</b><span>누구에게 무엇을 물을지 고르는 선택지가 나와요. 여러 개를 다 물어봐도 돼요.</span></li>
         <li><b>수사 수첩</b><span>조사하다 얻은 단서는 오른쪽 위 <kbd>수첩</kbd>에 모여요. 숫자는 모은 단서 개수예요. <kbd>Esc</kbd>로 닫아요.</span></li>
         <li><b>추리</b><span>‘추리’ 창이 뜨면 알맞은 답을 고르거나, 수첩의 단서를 골라 <kbd>제시하기</kbd>를 눌러요. 틀려도 힌트를 듣고 다시 고를 수 있어요.</span></li>

@@ -1,14 +1,19 @@
 {
  "files": {
-  "./": "d9e70bd359",
-  "index.html": "d9e70bd359",
-  "style.css": "9952bd9062",
+  "./": "82bb4a8a12",
+  "index.html": "82bb4a8a12",
+  "style.css": "a85b302a30",
   "manifest.webmanifest": "3736161d6e",
   "src/atmosphere.js": "ec18da1315",
   "src/backgrounds.js": "178566f437",
   "src/camera.js": "4611a081a2",
   "src/characters.js": "94207bc15e",
-  "src/main.js": "647f14a79f",
+  "src/field.js": "f5a328882c",
+  "src/fieldArt.js": "3b99d6512c",
+  "src/fieldCPU.js": "444d01ea56",
+  "src/fieldMap.js": "6eb0bc4c42",
+  "src/fieldSets.js": "6238557cd3",
+  "src/main.js": "111d364fd6",
   "src/music.js": "0618cb4abf",
   "src/part2.js": "83583f1a5b",
   "src/part3.js": "3d7262469e",
@@ -276,6 +281,8 @@
   "assets/portraits/susagwan.jpg": "60c1044fe5",
   "assets/portraits/timjang.jpg": "025d52302c",
   "assets/portraits/yugyeong.jpg": "d5f50916f9",
-  "assets/portraits/yunju.jpg": "ead6f8bd03"
+  "assets/portraits/yunju.jpg": "ead6f8bd03",
+  "assets/vendor/three-LICENSE.txt": "ab826c12f6",
+  "assets/vendor/three.js": "2992ecd75d"
  }
 }

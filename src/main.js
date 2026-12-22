@@ -1,3 +1,4 @@
+import { enterField, leaveField } from './field.js';
 import { atmosphere } from './atmosphere.js';
 import { setLocation, inspect, overview } from './camera.js';
 import { watch, showControls, blocked, wait, readingTime, nextQuestion, highlight } from './watch.js';
@@ -60,7 +61,7 @@ function exitFullscreen() {
   (document.exitFullscreen || document.webkitExitFullscreen).call(document);
 }
 // on phones and tablets, go fullscreen as soon as the player starts or continues
-function mobileFullscreen() { if (isTouch && !isStandalone) enterFullscreen(); }
+function mobileFullscreen() { if (isTouch && !isStandalone && navigator.userActivation?.isActive) enterFullscreen(); }
 function updateFullBtn() {
   const b = $('#btn-full');
   b.hidden = !canFull || isStandalone;
@@ -132,7 +133,7 @@ function clearSave() { try { localStorage.removeItem(watch.active ? WATCH_KEY : 
 /* ---------- input ---------- */
 function doAdvance() { if (advance) { const a = advance; advance = null; a(); } }
 stage.addEventListener('click', (e) => {
-  if (watch.active || e.target.closest('#playback, #notebook, .panel, #hud, #choices, #title, #help, #settings, #btn-settings, .hotspot')) return;
+  if (watch.active || e.target.closest('#field, #playback, #notebook, .panel, #hud, #choices, #title, #help, #settings, #btn-settings, .hotspot')) return;
   doAdvance();
 });
 addEventListener('keydown', (e) => {
@@ -466,7 +467,8 @@ async function exec(c) {
 }
 
 /* ---------- scenes ---------- */
-function renderHotspots() {
+function renderHotspots(prologue = false) {
+  const points = [];
   const wrap = $('#hotspots');
   wrap.innerHTML = '';
   wrap.classList.toggle('locked', busy);
@@ -486,12 +488,28 @@ function renderHotspots() {
     b.onclick = (e) => {
       e.stopPropagation();
       if (busy) return;
+      atmosphere(sc);
       inspect(h.rect);
       state.flags[h.id] = true;
       play(h.script);
     };
+    points.push({h, done: !!state.flags[h.id], select: () => b.click()});
     wrap.append(b);
     if (!next && !state.flags[h.id]) next = b;
+  }
+  if (!busy && !watch.active && points.length) {
+    const saved = state.field?.scene === state.scene ? state.field : null;
+    const ready = enterField(sc, points, saved, pos => {
+      state.field = { scene: state.scene, ...pos };
+      if (!busy) save();
+    }, () => {
+      wrap.inert = busy || watch.active;
+      toast('3D 화면을 열 수 없어 사진에서 바로 조사할 수 있습니다.');
+    }, prologue);
+    if (ready) {
+      atmosphere({});
+      wrap.inert = true;
+    }
   }
   return next;
 }
@@ -499,6 +517,7 @@ function renderHotspots() {
 async function enterScene(id, resume = false) {
   const sc = STORY.scenes[id];
   if (!sc) throw new Error('no scene ' + id);
+  leaveField();
   state.scene = id;
   if (sc.chapter) state.chapter = sc.chapter;
   const bg = $('#bg');
@@ -517,13 +536,18 @@ async function enterScene(id, resume = false) {
   $('#hotspots').innerHTML = '';
   hideDialog();
   if (resume && state.flags['entered:' + id]) return;
+  // In direct play, let the player walk while the opening lines appear.
+  if (!watch.active && id === STORY.start) {
+    state.flags['entered:' + id] = true;
+    return;
+  }
   if (sc.onEnter) {
     const r = await run(sc.onEnter);
     if (r !== 'stop') state.flags['entered:' + id] = true;
   } else state.flags['entered:' + id] = true;
 }
 
-async function play(script) {
+async function play(script, prologue = false) {
   busy = true;
   renderHotspots();
   await run(script || []);
@@ -541,7 +565,7 @@ async function play(script) {
   }
   await overview();
   busy = false;
-  const next = renderHotspots();
+  const next = renderHotspots(prologue);
   save();
   if (watch.active && next) {
     await highlight(next, 2400);
@@ -590,7 +614,7 @@ function startNew(viewing) {
   updateClueCount();
   $('#title').hidden = true;
   pending = STORY.start;
-  play([]);
+  play([], !viewing);
 }
 $('#btn-continue').onclick = () => resume(loadSave(), false);
 async function resume(saved, viewing) {
@@ -677,4 +701,13 @@ $('#set-vibe').onclick = () => {
   refreshSettings();
 };
 
-showTitle();
+// One-shot entry for the play link. Reload and the title button must still lead home.
+const entry = new URL(location.href);
+if (entry.searchParams.has('solo') && !entry.searchParams.has('install')) {
+  entry.searchParams.delete('solo');
+  history.replaceState(null, '', entry);
+  const existing = loadSave();
+  if (existing && STORY.scenes[existing.scene]) resume(existing, false);
+  else if (!existing) startNew(false);
+  else showTitle();
+} else showTitle();
