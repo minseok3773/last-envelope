@@ -25,13 +25,22 @@ function el(tag, cls, text) {
   return e;
 }
 
-/* ---------- layout: keep the 1600x900 stage fitted to the window ---------- */
+/* Keep the story artwork at 1600 × 900. A tall stage makes room for touch controls. */
 function fit() {
-  // clientWidth/Height = the real screen, even if something overflows on a phone
-  const w = document.documentElement.clientWidth || innerWidth;
-  const h = document.documentElement.clientHeight || innerHeight;
-  const s = Math.min(w / 1600, h / 900);
-  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  const viewport = window.visualViewport;
+  const visible = viewport?.scale === 1 ? viewport : null;
+  const safe = getComputedStyle(document.body);
+  const x = parseFloat(safe.paddingLeft), y = parseFloat(safe.paddingTop);
+  const w = (visible?.width || document.documentElement.clientWidth || innerWidth) - x - parseFloat(safe.paddingRight);
+  const h = (visible?.height || document.documentElement.clientHeight || innerHeight) - y - parseFloat(safe.paddingBottom);
+  if (w <= 0 || h <= 0) return;
+  const upright = h >= w;
+  const scale = Math.min(w / 1600, h / (upright ? 2440 : 900));
+  stage.classList.toggle('upright', upright);
+  stage.style.height = (upright ? Math.floor(h / scale) : 900) + 'px';
+  stage.style.left = (x + w / 2) + 'px';
+  stage.style.top = (y + h / 2) + 'px';
+  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
 }
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 200));
@@ -40,7 +49,7 @@ document.addEventListener('webkitfullscreenchange', () => { setTimeout(fit, 100)
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 fit();
 
-/* ---------- mobile: fullscreen, landscape, home-screen app ---------- */
+/* ---------- mobile: fullscreen, home-screen app ---------- */
 const root = document.documentElement;
 const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
 const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -53,7 +62,6 @@ async function enterFullscreen() {
   try {
     if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
     else root.webkitRequestFullscreen();
-    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
   } catch {}
 }
 function exitFullscreen() {
@@ -298,7 +306,7 @@ function openNotebook() {
   n.append(panel);
   n.onclick = (e) => { if (e.target === n) n.hidden = true; };
   n.hidden = false;
-  close.focus();
+  close.focus({preventScroll:true});
 }
 $('#btn-notebook').onclick = openNotebook;
 
@@ -394,7 +402,7 @@ async function card(build, cls = '') {
   c.innerHTML = '';
   build(c);
   const text = c.textContent;
-  if (!watch.active) c.append(el('div', 'card-hint', '클릭하여 계속'));
+  if (!watch.active) c.append(el('div', 'card-hint', isTouch ? '화면을 눌러 계속' : '클릭하여 계속'));
   c.hidden = false;
   hideDialog();
   void c.offsetWidth;
@@ -591,7 +599,8 @@ function showTitle() {
 /* ---------- how to play ---------- */
 function openHelp() {
   $('#help').hidden = false;
-  $('#btn-help-close').focus();
+  $('.help-panel').scrollTop = 0;
+  $('#btn-help-close').focus({preventScroll:true});
 }
 function closeHelp() { $('#help').hidden = true; }
 $('#btn-help').onclick = openHelp;

@@ -6,13 +6,23 @@ import { blocked } from './watch.js';
 
 const $=s=>document.querySelector(s);
 const stage=$('#stage'), area=$('#field'), surface=$('#world'), markers=$('#field-pins');
+const view=$('#field-view'), list=$('#field-list');
 const action=$('#field-action'), stick=$('#stick'), radar=$('#radar').getContext('2d');
 const camera=new T.PerspectiveCamera(48,16/9,.09,52);
 const ray=new T.Raycaster(), floor=new T.Plane(new T.Vector3(0,1,0),0);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set();
 const clamp=T.MathUtils.clamp;
-let movingWidth, fullWidth;
+let movingWidth, fullWidth, viewHeight=900;
+function resizeView() {
+  if (!active || !view.clientHeight) return;
+  viewHeight=view.clientHeight;
+  camera.aspect=1600/viewHeight;
+  camera.updateProjectionMatrix();
+  dirty=true;
+}
+if (window.ResizeObserver) new ResizeObserver(resizeView).observe(view);
+else addEventListener('resize',()=>requestAnimationFrame(resizeView));
 let renderer, world, room, spots, frame, current, active=false, disabled=false;
 let player, facing, travel, target, phase, stride, then, dirty, yaw=0, zoom=1;
 let pointer, analog, stickId, intro=[], introTime=0;
@@ -60,13 +70,15 @@ function drawMap() {
 }
 function project(point,btn) {
   vec.set(point.x,point.y||.04,point.z).project(camera);
-  const x=800*(1+vec.x), y=450*(1-vec.y);
-  const outside=vec.z>1 || y>770 || x<74 || x>1526 || y<130;
+  const x=800*(1+vec.x), y=viewHeight/2*(1-vec.y);
+  const upright=stage.classList.contains('upright');
+  const margin=upright?90:130;
+  const outside=vec.z>1 || y>viewHeight-margin || x<74 || x>1526 || y<margin;
   if(outside&&btn.id==='walk-destination') {btn.hidden=true;return;}
   btn.classList.toggle('offscreen',outside);
   const xx=clamp(x,90,1510);
-  const min=xx<332?245:xx>870?180:149;
-  const max=xx<295||xx>1290?626:711;
+  const min=upright?90:xx<332?245:xx>870?180:149;
+  const max=upright?viewHeight-90:xx<295||xx>1290?626:711;
   btn.style.left=xx+'px';
   btn.style.top=clamp(y,min,max)+'px';
   btn.classList.toggle('left-edge',xx<236);
@@ -81,8 +93,11 @@ function draw() {
   camera.lookAt(cx,.71,cz);
   camera.updateMatrixWorld();
   world.update(player,facing,phase,stride,performance.now()*.001);
-  const width = stride > 0 && !reduce.matches ? movingWidth : fullWidth;
-  if(surface.width!==width)renderer.setSize(width,width*9/16,false);
+  // Preserve the pixel budget as the phone changes shape.
+  const base = stride > 0 && !reduce.matches ? movingWidth : fullWidth;
+  const width = Math.round(base * Math.min(1,Math.sqrt(900/viewHeight)));
+  const height = Math.round(width / camera.aspect);
+  if(surface.width!==width || surface.height!==height)renderer.setSize(width,height,false);
   renderer.render(world.scene,camera);
   current=null;
   for(const p of spots) {
@@ -201,14 +216,24 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     const pos=position&&world.nav.free(position.x,position.z)?position:start;
     player={x:pos.x,z:pos.z}; facing=pos.facing??Math.PI;phase=0;stride=0;
     markers.replaceChildren();
-    spots=points.map(({h,select,done})=>{
+    list.replaceChildren();
+    spots=points.map(({h,select,done},index)=>{
       const button=document.createElement('button');
       button.type='button';
       button.className='pin'+(done?' checked':'');
       button.dataset.spot=h.id;
       button.setAttribute('aria-label',h.label);
       button.innerHTML='<i></i><span><b></b><small></small></span>';
+      button.querySelector('i').dataset.number=index+1;
       button.querySelector('b').textContent=h.label;
+      const item=document.createElement('button');
+      item.type='button';
+      item.dataset.number=done?'✓':index+1;
+      item.classList.toggle('checked',done);
+      item.textContent=h.label;
+      if(done)item.setAttribute('aria-label',h.label+' 조사 완료');
+      item.onclick=()=>button.click();
+      list.append(item);
       const p={...spot(sc,h.id),h,select,done,button};
       button.onclick=()=>{button.blur();go(p,p);};
       markers.append(button);
@@ -220,7 +245,7 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     $('#field-caption').hidden=true;
     $('#field-total').textContent=spots.filter(p=>!p.done).length;
     area.hidden=false;stage.classList.add('roaming');
-    active=true;then=performance.now();
+    active=true;resizeView();then=performance.now();
     draw();
     frame=requestAnimationFrame(step);
     return true;
@@ -281,7 +306,8 @@ function drag(e) {
   const dx=e.clientX-r.left-r.width/2, dz=e.clientY-r.top-r.height/2;
   const scale=Math.max(r.width*.34,Math.hypot(dx,dz));
   analog={x:dx/scale,z:dz/scale};
-  stick.firstElementChild.style.transform='translate('+analog.x*57+'px,'+analog.z*57+'px)';
+  const radius=stick.clientWidth*.33;
+  stick.firstElementChild.style.transform='translate('+analog.x*radius+'px,'+analog.z*radius+'px)';
 }
 stick.onpointerdown=e=>{
   if(!running())return;

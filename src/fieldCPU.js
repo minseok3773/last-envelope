@@ -9,9 +9,9 @@ export function fieldCPU(canvas) {
   const v=new T.Vector3(), color=new T.Color();
   const light=new T.Vector3(-.34,.9,.23).normalize();
   let width,height,depth,frame,pixels;
-  const setSize=w=>{
+  const setSize=(w,h)=>{
     width=canvas.width=w;
-    height=canvas.height=w*9/16;
+    height=canvas.height=h;
     depth=new Float32Array(width*height);
     frame=ctx.createImageData(width,height);
     pixels=frame.data;
