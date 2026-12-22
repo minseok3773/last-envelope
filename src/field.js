@@ -1,5 +1,6 @@
 import * as T from '../assets/vendor/three.js';
 import { fieldCPU } from './fieldCPU.js';
+import { stepLength } from './fieldActor.js';
 import { buildField } from './fieldSets.js';
 import { spot, reach, distance, start } from './fieldMap.js';
 import { blocked } from './watch.js';
@@ -13,7 +14,10 @@ const ray=new T.Raycaster(), floor=new T.Plane(new T.Vector3(0,1,0),0);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set();
 const clamp=T.MathUtils.clamp;
-let movingWidth, fullWidth, viewHeight=900;
+let movingWidth, fullWidth, viewHeight=900, economy=false;
+let focus, velocity, aim, run, lean, inspection, lastDraw=0, idleInterval=64;
+const damp=(v,goal,k,dt)=>goal+(v-goal)*Math.exp(-k*dt);
+const angleDiff=(goal,from)=>Math.atan2(Math.sin(goal-from),Math.cos(goal-from));
 function resizeView() {
   if (!active || !view.clientHeight) return;
   viewHeight=view.clientHeight;
@@ -27,11 +31,11 @@ let renderer, world, room, spots, frame, current, active=false, disabled=false;
 let player, facing, travel, target, phase, stride, then, dirty, yaw=0, zoom=1;
 let pointer, analog, stickId, intro=[], introTime=0;
 let savePosition, onFallback;
-const running=()=>active && !blocked();
+const running=()=>active && !inspection && !blocked();
 const vec=new T.Vector3();
 const look=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
 function stopInput() {
-  keys.clear(); analog=null; pointer=null; stickId=null;
+  keys.clear(); velocity={x:0,z:0}; analog=null; pointer=null; stickId=null;
   stick.firstElementChild.style.transform='';
 }
 function cancelTravel() {
@@ -40,7 +44,7 @@ function cancelTravel() {
 }
 function closeField() {
   const wasActive=active;
-  active=false;cancelAnimationFrame(frame);stopInput();cancelTravel();
+  active=false;inspection=null;cancelAnimationFrame(frame);stopInput();cancelTravel();
   area.hidden=true;stage.classList.remove('roaming');
   if(wasActive&&player)savePosition?.({...player,facing});
 }
@@ -85,20 +89,29 @@ function project(point,btn) {
   btn.classList.toggle('right-edge',xx>1364);
 }
 function draw() {
-  const depth=reduce.matches?1:zoom;
-  const cx=player.x*.78, cz=clamp(player.z-1.6,-3.55,2.7);
-  const dist=7.64*depth;
-  // Keep the lens inside the side walls so a drag near a corner cannot hide the room.
-  camera.position.set(clamp(cx+Math.sin(yaw)*dist,-7.26,7.26),4.44*depth,cz+Math.cos(yaw)*dist);
-  camera.lookAt(cx,.71,cz);
+  const now=performance.now();
+  lastDraw=now;
+  const study=inspection?T.MathUtils.smoothstep(inspection.elapsed,.08,.49):0;
+  const low=inspection?.point.y<1.23;
+  const depth=reduce.matches?1:zoom*(1+.045*run-.115*study);
+  const cx=focus.x,cz=focus.z;
+  const dist=6.81*depth;
+  // A lagged dolly follows the actor, staying inside the two side walls.
+  camera.position.set(clamp(cx+Math.sin(yaw)*dist,-7.26,7.26),.62+3.05*depth,cz+Math.cos(yaw)*dist);
+  camera.lookAt(cx,.955-.21*study*(low?1:0),cz);
   camera.updateMatrixWorld();
-  world.update(player,facing,phase,stride,performance.now()*.001);
+  world.update(player,facing,phase,stride,reduce.matches?0:now*.001,run,lean,
+    low?study:0,low?0:study*(1.55-(inspection?.point.y??1.55))*.38);
   // Preserve the pixel budget as the phone changes shape.
-  const base = stride > 0 && !reduce.matches ? movingWidth : fullWidth;
+  const base = stride>0 || inspection ? movingWidth : fullWidth;
   const width = Math.round(base * Math.min(1,Math.sqrt(900/viewHeight)));
   const height = Math.round(width / camera.aspect);
   if(surface.width!==width || surface.height!==height)renderer.setSize(width,height,false);
   renderer.render(world.scene,camera);
+  if(economy && !stride) {
+    // Software WebGL can queue frames faster than it can present them.
+    idleInterval=surface.dataset.renderer==='webgl'?Infinity:clamp((performance.now()-now)*7,220,1100);
+  }
   current=null;
   for(const p of spots) {
     project(p,p.button);
@@ -107,7 +120,7 @@ function draw() {
     p.button.querySelector('small').textContent=r.toFixed(1)+' m';
   }
   for(const p of spots)p.button.classList.toggle('close',p===current);
-  action.hidden=!current || !!travel.length;
+  action.hidden=!current || !!travel.length || !!inspection;
   const p=current||target;
   const hint=p ? p.h.label : '';
   if(action.lastElementChild.textContent!==hint)action.lastElementChild.textContent=hint;
@@ -118,6 +131,7 @@ function go(to,point=null) {
   if(!running())return;
   cancelTravel();
   if(point && distance(player,point)<=reach) { investigate(point);return; }
+  velocity={x:0,z:0};
   travel=world.nav.route(player,to,point?1.42:0);
   target=point;
   point?.button.classList.add('enroute');
@@ -126,7 +140,16 @@ function go(to,point=null) {
 }
 function investigate(p) {
   if(!p || !running() || distance(player,p)>reach)return;
-  facing=look(player,p);
+  cancelTravel();
+  stopInput();
+  aim=look(player,p);
+  if(reduce.matches) return finishInspection(p);
+  inspection={point:p,elapsed:0};
+  area.classList.add('inspecting');
+  dirty=true;
+}
+function finishInspection(p) {
+  facing=aim;
   closeField();
   p.select();
 }
@@ -134,29 +157,46 @@ function investigate(p) {
 function step(now) {
   if(!active)return;
   frame=requestAnimationFrame(step);
-  const dt=Math.min(.1,(now-then)*.001);
+  const dt=clamp((now-then)*.001,0,.1);
   then=now;
   if(blocked()) {stopInput();return;}
   const down=(a,b)=>+(keys.has(a)||keys.has(b));
-  let dx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+(analog?.x||0);
-  let dz=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+(analog?.z||0);
+  const dx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+(analog?.x||0);
+  const dz=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+(analog?.z||0);
   const old={...player};
   const length=Math.hypot(dx,dz);
-  if(length>.1) {
-    cancelTravel();
-    const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?5.45:3.37;
-    const k=speed*dt/Math.max(length,1);
-    const x=(dx*Math.cos(yaw)+dz*Math.sin(yaw))*k, z=(dz*Math.cos(yaw)-dx*Math.sin(yaw))*k;
-    const substeps=Math.max(1,Math.ceil(speed*dt/.08));
-    for(let j=0;j<substeps;j++) {
-      if(world.nav.free(player.x+x/substeps,player.z))player.x+=x/substeps;
-      if(world.nav.free(player.x,player.z+z/substeps))player.z+=z/substeps;
+  if(inspection) {
+    inspection.elapsed+=dt;
+    if(inspection.elapsed>.62)return finishInspection(inspection.point);
+    dirty=true;
+  } else if(length>.1 || !travel.length) {
+    let x=0,z=0;
+    if(length>.1) {
+      if(travel.length)cancelTravel();
+      const sprint=keys.has('ShiftLeft')||keys.has('ShiftRight')||analog?.sprint;
+      const scale=(sprint?4.6:2.12)/Math.max(length,1);
+      x=(dx*Math.cos(yaw)+dz*Math.sin(yaw))*scale;
+      z=(dz*Math.cos(yaw)-dx*Math.sin(yaw))*scale;
     }
-  } else if(travel.length) {
+    // Ease in, brake promptly and sweep the collision shell in small increments.
+    const rate=length>.1?15:24;
+    velocity.x=damp(velocity.x,x,rate,dt);
+    velocity.z=damp(velocity.z,z,rate,dt);
+    const speed=Math.hypot(velocity.x,velocity.z);
+    if(speed>.025) {
+      const steps=Math.max(1,Math.ceil(speed*dt/.07)), stepTime=dt/steps;
+      for(let i=0;i<steps;i++) {
+        const x=player.x+velocity.x*stepTime, z=player.z+velocity.z*stepTime;
+        if(world.nav.free(x,player.z))player.x=x;
+        if(world.nav.free(player.x,z))player.z=z;
+      }
+    }
+  } else {
     const point=travel[0], d=distance(point,player);
-    const t=Math.min(1,dt*3.96/Math.max(d,.001));
-    player.x+=(point.x-player.x)*t; player.z+=(point.z-player.z)*t;
-    if(d<.001||t>=1)travel.shift();
+    const speed=travel.length===1?clamp(Math.sqrt(15*d),.86,3.64):3.64;
+    const fraction=Math.min(1,dt*speed/Math.max(d,.001));
+    player.x+=(point.x-player.x)*fraction; player.z+=(point.z-player.z)*fraction;
+    if(d<.001 || fraction>=1)travel.shift();
     if(!travel.length) {
       $('#walk-destination').hidden=true;
       if(target && distance(player,target)<=reach) {investigate(target);return;}
@@ -164,17 +204,36 @@ function step(now) {
     }
   }
   const delta=distance(player,old);
+  const speed=delta/Math.max(.001,dt);
   if(delta>.0001) {
-    const angle=look(old,player)-facing;
-    facing+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*18);
-    phase+=delta*4.46;
-    stride=Math.min(1,stride+dt*11);
+    aim=look(old,player);
+    run=damp(run,T.MathUtils.smoothstep(speed,2.18,4),12,dt);
+    phase=(phase+Math.PI*delta/stepLength(run))%(Math.PI*2);
+    stride=damp(stride,clamp(speed/1.55,.25,1),23,dt);
     dirty=true;
   } else if(stride>0) {
-    stride=Math.max(0,stride-dt*10);
-    if(stride===0)savePosition({...player,facing});
+    stride=Math.max(0,stride-dt*6.5);
+    run=Math.max(0,run-dt*7);
     dirty=true;
   }
+  const turn=angleDiff(aim,facing);
+  const prevLean=lean;
+  lean=damp(lean,clamp(turn,-1,1),14,dt);
+  if(Math.abs(turn)>.0001 || Math.abs(prevLean)>.003) {
+    facing+=clamp(turn*(1-Math.exp(-18*dt)),-13*dt,13*dt);
+    if(Math.abs(angleDiff(aim,facing))<.004)facing=aim;
+    dirty=true;
+  }
+  const cx=player.x*.85,cz=clamp(player.z-1.25,-3.84,3.45);
+  if(Math.hypot(focus.x-cx,focus.z-cz)>.001) {
+    focus.x=reduce.matches?cx:damp(focus.x,cx,13,dt);
+    focus.z=reduce.matches?cz:damp(focus.z,cz,13,dt);
+    dirty=true;
+  }
+  if(!stride && !inspection && !travel.length && !delta && focus.unsaved && Math.abs(turn)<.005) {
+    savePosition({...player,facing});focus.unsaved=false;
+  }
+  if(delta>0)focus.unsaved=true;
   if(intro.length && !current) {
     introTime+=dt;
     if(introTime>=0) {
@@ -189,7 +248,7 @@ function step(now) {
       }
     }
   }
-  if(dirty)draw();
+  if(dirty || (!reduce.matches && !pointer && now-lastDraw>=idleInterval))draw();
 }
 
 export function enterField(sc,points,position,remember,failed,prologue=false) {
@@ -197,13 +256,14 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
   onFallback=failed;
   try {
     if(!renderer) {
-      const options={antialias:true,alpha:false,powerPreference:'high-performance'};
+      const options={antialias:true,alpha:false,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true};
       const gl=surface.getContext('webgl2',options)||surface.getContext('webgl',options);
       const ext=gl?.getExtension('WEBGL_debug_renderer_info');
       const low=!gl || /swiftshader|llvmpipe/i.test(gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL||gl.RENDERER));
       renderer=gl ? new T.WebGLRenderer({canvas:surface,context:gl,...options}) : fieldCPU(surface);
-      fullWidth=low?1152:Math.round(Math.min(1920,Math.max(1152,innerWidth*devicePixelRatio))/16)*16;
-      movingWidth=low?576:fullWidth;
+      economy=low;
+      fullWidth=low?1280:Math.round(Math.min(1920,Math.max(1152,innerWidth*devicePixelRatio))/16)*16;
+      movingWidth=low?(gl?864:800):fullWidth;
       surface.dataset.renderer=gl?'webgl':'cpu';
       renderer.setSize(fullWidth,fullWidth*9/16,false);
     }
@@ -215,6 +275,10 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     savePosition=remember;
     const pos=position&&world.nav.free(position.x,position.z)?position:start;
     player={x:pos.x,z:pos.z}; facing=pos.facing??Math.PI;phase=0;stride=0;
+    aim=facing;lean=0;run=0;inspection=null;
+    velocity={x:0,z:0};
+    focus={x:player.x*.85,z:clamp(player.z-1.25,-3.84,3.45)};
+    area.classList.remove('inspecting');
     markers.replaceChildren();
     list.replaceChildren();
     spots=points.map(({h,select,done},index)=>{
@@ -271,7 +335,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',stopInput);
 document.addEventListener('visibilitychange',stopInput);
-addEventListener('pagehide',()=>{if(active && stride>0)savePosition({...player,facing});});
+addEventListener('pagehide',()=>{if(active && (focus.unsaved || stride>0))savePosition({...player,facing});});
 action.onclick=()=>investigate(current);
 surface.addEventListener('webglcontextlost',()=>fallback('WebGL context lost'));
 surface.oncontextmenu=e=>e.preventDefault();
@@ -305,7 +369,7 @@ function drag(e) {
   const r=stick.getBoundingClientRect();
   const dx=e.clientX-r.left-r.width/2, dz=e.clientY-r.top-r.height/2;
   const scale=Math.max(r.width*.34,Math.hypot(dx,dz));
-  analog={x:dx/scale,z:dz/scale};
+  analog={x:dx/scale,z:dz/scale,sprint:Math.hypot(dx,dz)>r.width*.53};
   const radius=stick.clientWidth*.33;
   stick.firstElementChild.style.transform='translate('+analog.x*radius+'px,'+analog.z*radius+'px)';
 }

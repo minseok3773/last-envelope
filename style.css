@@ -611,3 +611,5 @@ button { font-family: inherit; }
 .upright .help-panel > * { flex-shrink:0; }
 .upright .settings-panel { overflow:auto; }
 #stage.upright, .upright button { touch-action:manipulation; }
+#field.inspecting #field-pins { opacity:0; transition:opacity .18s; }
+#field.inspecting #stick { opacity:.4; }

@@ -15,7 +15,7 @@ export function studio(scene) {
   function paint(key,w,h,draw,lit=true) {
     if (materials.has(key)) return materials.get(key);
     const c=document.createElement('canvas'); c.width=w; c.height=h;
-    draw(c.getContext('2d'),w,h);
+    draw(c.getContext('2d',{willReadFrequently:key.startsWith('cast-')}),w,h);
     const map=new T.CanvasTexture(c);
     map.colorSpace=T.SRGBColorSpace;
     map.anisotropy=4;
@@ -71,12 +71,13 @@ export function studio(scene) {
   }
   const shade=(x,z,w,d)=>pool(x,.016,z,w,d,'#000000',.82);
   // Cross sections allow a tapered coat, folded trouser legs and fitted shoulders.
-  function form(p,color,rings) {
+  function form(p,color,rings,power=1) {
     const verts=[], indices=[], n=16;
-    rings.forEach(([y,rx,rz,offset=0],k)=>{
+    const curve=x=>Math.sign(x)*Math.pow(Math.abs(x),power);
+    rings.forEach(([y,rx,rz,offset=0,lateral=0],k)=>{
       for (let i=0;i<n;i++) {
         const a=i*2*Math.PI/n;
-        verts.push(Math.sin(a)*rx,y,Math.cos(a)*rz+offset);
+        verts.push(curve(Math.sin(a))*rx+lateral,y,curve(Math.cos(a))*rz+offset);
         if(k) {
           const b=(k-1)*n+i, c=(k-1)*n+(i+1)%n;
           indices.push(b,c,b+n,c,c+n,b+n);
@@ -89,22 +90,28 @@ export function studio(scene) {
     return mesh(p,g,color,0,0,0,1,1,1);
   }
   // Batch opaque, static geometry by lighting model. Texture decals retain their own UVs.
-  function batch() {
-    fixed.updateMatrixWorld(true);
+  // Each articulated part gets its own local-space batch so joints still pivot.
+  const batchMaterials=[];
+  function batch(parent=fixed) {
+    if(parent===fixed)parent.updateMatrixWorld(true);
     const buckets=[[],[]];
-    fixed.traverse(m=>{
+    function collect(m) {
       if(m.isMesh && !m.material.map) buckets[+!!m.material.isMeshBasicMaterial].push(m);
-    });
+    }
+    if(parent===fixed) parent.traverse(collect);
+    else parent.children.forEach(collect);
     for(const [idx,items] of buckets.entries()) {
       if(!items.length)continue;
       const pos=[], norm=[], colors=[], ids=[];
       const v=new T.Vector3(), n=new T.Matrix3();
       for(const m of items) {
         const {position,normal}=m.geometry.attributes;
-        n.getNormalMatrix(m.matrixWorld);
+        m.updateMatrix();
+        const transform=parent===fixed?m.matrixWorld:m.matrix;
+        n.getNormalMatrix(transform);
         const offset=pos.length/3;
         for(let j=0;j<position.count;j++) {
-          v.fromBufferAttribute(position,j).applyMatrix4(m.matrixWorld).toArray(pos,pos.length);
+          v.fromBufferAttribute(position,j).applyMatrix4(transform).toArray(pos,pos.length);
           v.fromBufferAttribute(normal,j).applyNormalMatrix(n).toArray(norm,norm.length);
           m.material.color.toArray(colors,colors.length);
         }
@@ -115,10 +122,10 @@ export function studio(scene) {
       for(const [name,arr] of [['position',pos],['normal',norm],['color',colors]])
         g.setAttribute(name,new T.Float32BufferAttribute(arr,3));
       g.setIndex(ids);
-      const mat=idx ? new T.MeshBasicMaterial({vertexColors:true}) :
-        new T.MeshPhongMaterial({vertexColors:true,shininess:25,specular:0x14191c});
+      const mat=batchMaterials[idx]??=(idx ? new T.MeshBasicMaterial({vertexColors:true}) :
+        new T.MeshPhongMaterial({vertexColors:true,shininess:25,specular:0x14191c}));
       materials.set('batch'+idx,mat);
-      fixed.add(new T.Mesh(g,mat));
+      parent.add(new T.Mesh(g,mat));
     }
   }
   function dispose() {
@@ -126,100 +133,4 @@ export function studio(scene) {
     scene.clear();
   }
   return {box,oval,cyl,form,group,paint,sheet,sign,shade,pool,fixed,batch,dispose,random};
-}
-
-const outfits={
-  detective:['#264263','#172a43','#323840'], officer:['#e2eae6','#c6d6dd','#e2e8ee'],
-  owner:['#33455b','#172835','#777b7e'], witness:['#856960','#453f47','#362722'],
-  yunju:['#999797','#49434a','#241f21'], staff:['#9dbf9a','#3a4e55','#392e29'],
-  worker:['#7b7862','#41484a','#201e20'], books:['#435674','#3a3e4c','#292323'],
-};
-
-export function character(art,parent,kind='detective') {
-  const {group,box,cyl,oval,sign,form}=art;
-  const police=kind==='detective', hood=kind==='officer';
-  const [coat,pants,hair]=outfits[kind], skin=hood?'#c6a58e':'#dba985';
-  const root=group(parent), body=group(root,0,.93,0), head=group(body,0,.64,0);
-  const waist=kind==='worker'?.208:.168;
-  form(body,coat,[[-.125,0,0],[-.12,waist+.04,.146],[-.04,waist+.035,.14],
-    [.06,waist+.023,.136],[.27,waist+.05,.155],[.43,.254,.145],[.48,.224,.134],[.53,.108,.098]]);
-  cyl(body,skin,0,.565,0,.079,.16);
-  cyl(body,coat,0,.52,0,.123,.106);
-  box(body,'#18202b',0,.186,.15,.014,.58,.01);
-  for(const dir of [-1,1]) {
-    box(body,coat,dir*.143,.034,.128,.095,.138,.029).rotation.z=dir*.22;
-    box(body,'#16202b',dir*.14,.076,.151,.09,.012,.008);
-    oval(head,skin,dir*.131,.09,0,.033,.049,.03);
-    oval(head,'#25232a',dir*.054,.109,.128,.015,.01,.009);
-    box(head,hair,dir*.051,.136,.127,.059,.012,.014).rotation.z=dir*.1;
-  }
-  form(head,skin,[[-.06,.035,.056,.038],[-.027,.09,.109,.022],[.075,.135,.141],
-    [.16,.136,.132],[.23,.101,.098],[.245,0,0]]);
-  oval(head,skin,0,.066,.137,.024,.03,.022);
-  box(head,'#8a5346',0,.017,.129,.06,.009,.005);
-  oval(head,hair,0,.192,-.018,.152,.111,.163);
-  oval(head,hair,0,.106,-.069,.144,.13,.099);
-  if(hood) {
-    oval(head,hair,0,.135,-.035,.183,.219,.172);
-    box(head,'#e6eeee',0,.04,.13,.226,.114,.057);
-  } else {
-    for(let i=-3;i<=3;i++) {
-      const lock=oval(head,hair,.039*i,.183+.01*Math.cos(i),.083,
-        .035,.066,.048);
-      lock.rotation.z=police?-.36:.4;
-    }
-    if(['witness','books','staff','yunju'].includes(kind))
-      oval(head,hair,0,.025,-.112,.16,.211,.116);
-  }
-  if(police) {
-    box(body,'#182332',0,.304,-.149,.39,.188,.022);
-    sign(body,'경 찰',0,.334,-.162,.342,.119,'#ffffff','#172538').rotation.y=Math.PI;
-    sign(body,'POLICE',0,.247,-.163,.26,.065,'#d5ebff','#172538').rotation.y=Math.PI;
-    box(body,'#bf9955',-.125,.29,.139,.073,.092,.015);
-    cyl(body,'#171f28',0,-.022,0,.212,.07).scale.z=.157;
-    box(body,'#141f28',.205,.006,-.07,.095,.168,.088);
-    box(body,'#141f28',-.208,.385,-.083,.084,.146,.06);
-    cyl(body,'#0d151e',-.208,.526,-.083,.01,.153);
-    for(const d of [-1,1])box(body,'#6284a0',d*.177,.413,-.123,.112,.022,.04);
-  }
-  const limbs=[];
-  for(const sign of [-1,1]) {
-    const shoulder=group(body,sign*.248,.404,0);
-    oval(shoulder,coat,0,-.075,0,.094,.175,.094);
-    const elbow=group(shoulder,0,-.22,0);
-    form(elbow,coat,[[-.268,.06,.06],[-.235,.069,.069],[-.085,.081,.084],[0,.074,.078],[.069,0,0]]);
-    cyl(elbow,pants,0,-.258,0,.06,.05);
-    oval(elbow,police?'#222d36':skin,0,-.326,.006,.056,.09,.053);
-    shoulder.rotation.z=sign*.13;
-    if(police) {
-      cyl(shoulder,'#ba974e',0,-.079,0,.097,.024);
-      cyl(shoulder,'#10253e',0,-.102,0,.096,.022);
-    }
-    const thigh=group(root,sign*.107,.895,0);
-    form(thigh,pants,[[-.444,.079,.079],[-.38,.085,.095],[-.29,.085,.092],[-.12,.102,.109],[0,.102,.11],[.048,0,0]]);
-    const shin=group(thigh,0,-.409,0);
-    form(shin,pants,[[-.4,.078,.085],[-.354,.072,.074],[-.16,.085,.094,-.01],[-.037,.076,.082],[.03,.077,.081],[.073,0,0]]);
-    const foot=group(shin,0,-.398,0);
-    box(foot,'#0c1016',0,-.057,.041,.154,.046,.278);
-    oval(foot,'#24252a',0,-.01,.053,.082,.064,.149);
-    cyl(foot,'#191e23',0,.035,0,.078,.117);
-    limbs.push({shoulder,elbow,thigh,shin,foot,sign});
-  }
-  function pose(phase=0,stride=0,time=0) {
-    body.position.y=.93+.009*Math.sin(time*2.6)+.028*stride*Math.cos(2*phase);
-    body.rotation.x=stride*.1;
-    body.rotation.y=.097*Math.cos(phase)*stride;
-    head.rotation.y=.05*Math.sin(time*.9)-body.rotation.y;
-    for(const l of limbs) {
-      const swing=l.sign*Math.sin(phase)*stride;
-      const bend=Math.max(0,-l.sign*Math.cos(phase))*stride;
-      l.shoulder.rotation.x=.075+.48*swing;
-      l.elbow.rotation.x=-.26-stride*.4;
-      l.thigh.rotation.x=-.53*swing-.33*bend;
-      l.shin.rotation.x=.06+.85*bend;
-      l.foot.rotation.x=-l.thigh.rotation.x-l.shin.rotation.x+.38*bend;
-    }
-  }
-  pose();
-  return {root,pose};
 }

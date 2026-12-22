@@ -1,5 +1,7 @@
 import * as T from '../assets/vendor/three.js';
-import { studio, character } from './fieldArt.js';
+import { studio } from './fieldArt.js';
+import { character } from './fieldActor.js';
+import { lightFloor, actorShadow, fixture } from './fieldLight.js';
 import { navigation } from './fieldMap.js';
 
 export function buildField(sc) {
@@ -18,9 +20,11 @@ export function buildField(sc) {
     l.position.set(x,y,z);scene.add(l);
     pool(x,.012,z,4.9,4.3,color,.115);
   }
+  const bystanders=[];
   function person(x,z,kind,rotation=0) {
-    const actor=character(art,f,kind);
+    const actor=character(art,scene,kind);
     actor.root.position.set(x,0,z); actor.root.rotation.y=rotation;
+    bystanders.push({actor,rotation,x,z,cast:actorShadow(art,actor,bystanders.length)});
     solid(x,z,.63,.55);
   }
   scene.background=new T.Color(night?'#0e1c2b':warm?'#cab598':'#8ba8b8');
@@ -59,7 +63,7 @@ export function buildField(sc) {
     mat.transparent=false;mat.depthWrite=true;
     return mat;
   }
-  sheet(f,texture('floor',street?'#4b5661':warm?'#936849':night?'#465563':'#758996',warm?'wood':'tile'),0,0,0,street?24:15.4,street?22:13,true);
+  const floor=sheet(f,texture('floor',street?'#4b5661':warm?'#936849':night?'#465563':'#758996',warm?'wood':'tile'),0,0,0,street?24:15.4,street?22:13,true);
   function wall(x,z,width,angle=0) {
     const g=group(f,x,0,z); g.rotation.y=angle;
     sheet(g,texture('wall',warm?'#c5ae93':night?'#526776':'#b6c8cc','wall'),0,2.35,0,width,4.7);
@@ -73,6 +77,7 @@ export function buildField(sc) {
     wall(-7.69,.74,12.54,Math.PI/2);
     wall(7.69,.74,12.54,-Math.PI/2);
     for(let i=-6;i<=6;i+=4) {
+      fixture(art,i,3.66,-4.81,5.4,1.51,warm?'#ffe2bf':'#8ddfff',.37);
       add(dark,i,3.83,-5.12,2.94,.13,.42);
       add('!#c5f7ff',i,3.76,-4.96,2.65,.048,.137);
       add('!#d2faff',i,3.665,-5.123,2.56,.068,.046);
@@ -91,6 +96,16 @@ export function buildField(sc) {
     }
     for(let j=1;j<4;j++)box(g,dark,w*(j/4-.5),2.33,.16,.065,2.04,.065);
     for(let j=0;j<7;j++)box(g,steel,0,3.33-j*.13,.19,w+.08,.045,.135).rotation.x=.34;
+    if(night) {
+      fixture(art,x,2.35,z+.27,w*1.58,3.42,'#489be8',.25);
+      const glass=paint('rain-glass',512,256,ctx=>{
+        for(let i=0;i<380;i++) {
+          ctx.fillStyle=i%5?'#b7e6f856':'#b6def622';
+          ctx.fillRect(random()*512,random()*256,1+random(),1+random()*13);
+        }
+      },false);
+      sheet(g,glass,0,2.33,.148,w,1.96);
+    }
     box(g,silver,0,1.28,.134,w+.32,.097,.4);
   }
   function door(x,z,label='비상구') {
@@ -102,6 +117,7 @@ export function buildField(sc) {
     add(dark,x+.73,1.19,z+.23,.14,.35,.085);
     add('!#3cb390',x,3.19,z+.09,1.45,.423,.125);
     sign(f,label,x,3.19,z+.16,1.39,.378,'white','#128667');
+    fixture(art,x,3.16,z+.26,3.5,1.66,'#42f9c2',.26);
     pool(x,.025,z+.56,2.55,3.1,'#50f7c4',.18);
     solid(x,z,2.1,.53);
   }
@@ -264,7 +280,26 @@ export function buildField(sc) {
     pole('#d7a24e',-2.6,.68,-.63,.046,1.36);
     add(dark,-2.6,1.39,-.63,.64,.464,.19);
     add('!#fff3c0',-2.6,1.39,-.526,.536,.337,.017);
-    light(-2.48,1.44,-.24,'#ffaa4c',5,4.7);
+    light(-2.48,1.44,-.24,'#ffaa4c',6,4.7);
+    fixture(art,-2.6,1.39,-.48,3.5,2.8,'#ffb05b',.5);
+    fixture(art,-2.6,1.39,-.46,1.9,1.52,'#ffd490',.65);
+    for(const d of [-1,1]) {
+      add(steel,-2.6+d*.34,1.39,-.59,.052,.53,.14);
+      add(dark,-2.6+d*.16,.22,-.63,.044,.51,.07).rotation.z=d*.66;
+    }
+    for(let j=0;j<4;j++)add('#ab793b',-2.8+.13*j,1.39,-.514,.012,.335,.015);
+    for(let j=0;j<6;j++) {
+      const x=tx-.461+j*.179;
+      pole('#eee9cc',x,.521,.247,.063,.077);
+      add('#397083',x,.535,.308,.059,.014,.005);
+    }
+    for(const d of [-1,1]) {
+      add('#87969e',tx+d*.6,.18,.737,.056,.31,.036);
+      box(f,'#8f9ea7',tx+d*.6,.686,-.052,.03,.77,.052).rotation.x=-.18;
+    }
+    add('#121922',tx,.205,.784,.37,.057,.047);
+    add('#6c7881',tx,.184,.786,.31,.026,.045);
+    for(let i=0;i<3;i++)add('#ffd778',tx-.3,.51+i*.13,.056,.421,.027,.018);
     // Police line along the room boundary.
     for(let j=0;j<2;j++) {
       const tape=group(f,6.61,0,.01+j*3.06);tape.rotation.y=-Math.PI/2;
@@ -286,7 +321,12 @@ export function buildField(sc) {
     sheet(f,chalk,2.58,.029,-.12,3.34,2.16,true).rotation.z=.46;
     for(const [x,z,n] of [[1,-.42,'1'],[3.74,.743,'2'],[2.7,-1.7,'3']]) {
       add('#efba35',x,.165,z,.341,.346,.08).rotation.x=-.26;
-      sign(f,n,x,.183,z+.063,.291,.24,'#202220','#f6bf32');
+      const number=paint('number'+n,128,128,ctx=>{
+        ctx.fillStyle='#ffcb45';ctx.fillRect(0,0,128,128);
+        ctx.fillStyle='#191c1e';ctx.font='bold 110px sans-serif';ctx.textAlign='center';ctx.fillText(n,64,103);
+      },false);
+      sheet(f,number,x,.171,z+.052,.329,.349).rotation.x=-.26;
+      add('#e39e21',x,.166,z-.095,.332,.342,.042).rotation.x=.26;
       shade(x,z,.74,.664);
     }
     for(const x of [-6,-3,0,3,6])add('#9c7630',x,.017,4.64,2.79,.014,.074);
@@ -470,9 +510,11 @@ export function buildField(sc) {
       add(steel,x,.028,4.62,.165,.021,.144);
     }
   }
+  lightFloor(art,floor,night,warm,street,bg==='gym');
   art.batch();
   const hero=character(art,scene);
-  const shadow=shade(0,0,1.42,.953);
+  const shadow=shade(0,0,1.32,.84);
+  const cast=actorShadow(art,hero,'player');
   // Directional work light stays tied to the investigator rather than the camera.
   const beam=night?pool(0,.06,0,2.5,4.4,'#ffe8bb',.21):null;
   const lightTarget=new T.Object3D();
@@ -480,10 +522,17 @@ export function buildField(sc) {
   if(lamp) { scene.add(lamp,lightTarget);lamp.target=lightTarget; }
   const ring=new T.Mesh(new T.RingGeometry(.48,.498,48),new T.MeshBasicMaterial({color:0xf1c583,transparent:true,opacity:.75}));
   ring.rotation.x=-Math.PI/2; scene.add(ring);
-  function update(pos,angle,phase,stride,t) {
-    hero.root.position.set(pos.x,.034,pos.z);
+  function update(pos,angle,phase,stride,t,run,turn,inspect,gaze) {
+    hero.root.position.set(pos.x,.014,pos.z);
     hero.root.rotation.y=angle;
-    hero.pose(phase,stride,t);
+    hero.pose(phase,stride,t,run,turn,inspect,gaze);
+    cast();
+    for(const {actor,rotation,x,z,cast} of bystanders) {
+      actor.pose(0,0,t+x);
+      const diff=Math.atan2(pos.x-x,pos.z-z)-rotation;
+      actor.head.rotation.y=.48*Math.sin(diff);
+      cast();
+    }
     if(lamp) {
       const x=Math.sin(angle),z=Math.cos(angle);
       lamp.position.set(pos.x+x*.34,1.34,pos.z+z*.34);
@@ -493,6 +542,7 @@ export function buildField(sc) {
       beam.position.set(pos.x+x*2.62,.038,pos.z+z*2.62);
     }
     shadow.position.set(pos.x,.058,pos.z);
+    ring.visible=stride<.4 && !inspect;
     ring.position.set(pos.x,.063,pos.z);
   }
   return {scene,update,nav:navigation(blocks),blocks,dispose(){

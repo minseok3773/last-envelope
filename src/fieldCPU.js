@@ -4,10 +4,10 @@ import * as T from '../assets/vendor/three.js';
 
 export function fieldCPU(canvas) {
   const ctx=canvas.getContext('2d',{alpha:false});
-  const cache=new WeakMap();
+  const cache=new WeakMap(), vertexCache=new WeakMap();
   const view=new T.Matrix4(), m=new T.Matrix4(), normal=new T.Matrix3();
   const v=new T.Vector3(), color=new T.Color();
-  const light=new T.Vector3(-.34,.9,.23).normalize();
+  const light=new T.Vector3(-.51,.84,.18).normalize();
   let width,height,depth,frame,pixels;
   const setSize=(w,h)=>{
     width=canvas.width=w;
@@ -17,11 +17,12 @@ export function fieldCPU(canvas) {
     pixels=frame.data;
   };
   function texture(map) {
-    if(!cache.has(map)) {
+    if(cache.get(map)?.version!==map.version) {
       const c=map.image;
-      cache.set(map,c.getContext('2d').getImageData(0,0,c.width,c.height));
+      const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      cache.set(map,{version:map.version,bitmap:{data,width:c.width,height:c.height}});
     }
-    return cache.get(map);
+    return cache.get(map).bitmap;
   }
   function triangle(a,b,c,mat,tex) {
     // Evaluate barycentric coordinates at pixel centres, interpolating 1/z and uv/z.
@@ -31,30 +32,40 @@ export function fieldCPU(canvas) {
     const y0=Math.max(0,Math.floor(Math.min(a.y,b.y,c.y))), y1=Math.min(height,Math.ceil(Math.max(a.y,b.y,c.y)));
     if(x0>=x1||y0>=y1)return;
     const da=vy/det,db=-uy/det;
+    const {opacity,depthWrite}=mat,additive=mat.blending===T.AdditiveBlending;
+    const tw=tex?tex.width:0,th=tex?tex.height:0,data=tex?.data;
+    const {r:ar,g:ag,b:ab,u:au,v:av,i:ai}=a;
+    const {r:br,g:bg,b:bb,u:bu,v:bv,i:bi}=b;
+    const {r:cr,g:cg,b:cb,u:cu,v:cv,i:ci}=c;
     for(let y=y0;y<y1;y++) {
       const fy=y+.5-a.y,fx=x0+.5-a.x;
       let u=da*fx-vx*fy/det,vv=db*fx+ux*fy/det;
       for(let x=x0,i=y*width+x0;x<x1;x++,i++,u+=da,vv+=db) {
         const t=1-u-vv;
         if(t<0||u<0||vv<0)continue;
-        const z=a.i*t+b.i*u+c.i*vv;
+        const z=ai*t+bi*u+ci*vv;
         if(z<=depth[i])continue;
-        let r=a.r*t+b.r*u+c.r*vv, g=a.g*t+b.g*u+c.g*vv, bch=a.b*t+b.b*u+c.b*vv;
-        let alpha=mat.opacity;
-        if(tex) {
-          const ix=Math.min(tex.width-1,Math.floor((a.u*t+b.u*u+c.u*vv)*tex.width/z));
-          const iy=Math.min(tex.height-1,Math.floor((a.v*t+b.v*u+c.v*vv)*tex.height/z));
-          const j=(iy*tex.width+ix)*4;
-          r*=tex.data[j]/255;g*=tex.data[j+1]/255;bch*=tex.data[j+2]/255;
-          alpha*=tex.data[j+3]/255;
+        let r=ar*t+br*u+cr*vv, g=ag*t+bg*u+cg*vv, blue=ab*t+bb*u+cb*vv;
+        let alpha=opacity;
+        if(data) {
+          const inv=1/z;
+          const ix=Math.min(tw-1,((au*t+bu*u+cu*vv)*tw*inv)|0);
+          const iy=Math.min(th-1,((av*t+bv*u+cv*vv)*th*inv)|0);
+          const j=(iy*tw+ix)*4;
+          alpha*=data[j+3]/255;
           if(alpha<.01)continue;
+          r*=data[j]/255;g*=data[j+1]/255;blue*=data[j+2]/255;
         }
-        if(mat.depthWrite)depth[i]=z;
-        const k=i*4,keep=mat.blending===T.AdditiveBlending?1:1-alpha;
-        pixels[k]=r*alpha+pixels[k]*keep;
-        pixels[k+1]=g*alpha+pixels[k+1]*keep;
-        pixels[k+2]=bch*alpha+pixels[k+2]*keep;
-        pixels[k+3]=255;
+        const k=i*4;
+        if(depthWrite) {
+          depth[i]=z;
+          pixels[k]=r; pixels[k+1]=g; pixels[k+2]=blue;
+        } else {
+          const keep=additive?1:1-alpha;
+          pixels[k]=r*alpha+pixels[k]*keep;
+          pixels[k+1]=g*alpha+pixels[k+1]*keep;
+          pixels[k+2]=blue*alpha+pixels[k+2]*keep;
+        }
       }
     }
   }
@@ -70,19 +81,47 @@ export function fieldCPU(canvas) {
     const {position,normal:n,uv,color:cols}=geo.attributes;
     const tex=mat.map?texture(mat.map):null;
     m.multiplyMatrices(view,obj.matrixWorld);
-    normal.getNormalMatrix(obj.matrixWorld);
-    const e=m.elements,indices=geo.index.array, verts=[];
+    let entry=vertexCache.get(obj);
+    if(!entry) {
+      const verts=Array.from({length:position.count},(_,j)=>({
+        x:0,y:0,z:0,i:0,u:0,v:0,r:0,g:0,b:0,
+        s:uv?uv.getX(j):0,t:uv?1-uv.getY(j):0,
+      }));
+      entry={verts,transform:new T.Matrix4().makeScale(0,0,0)};
+      vertexCache.set(obj,entry);
+    }
+    // Static surfaces keep their lighting and vertex storage while the camera moves.
+    const {verts,transform}=entry;
+    const changed=!transform.equals(obj.matrixWorld);
+    if(changed) {
+      transform.copy(obj.matrixWorld);
+      normal.getNormalMatrix(transform);
+    }
+    const e=m.elements,indices=geo.index.array;
     for(let j=0;j<position.count;j++) {
-      const x=position.getX(j),y=position.getY(j),z=position.getZ(j);
-      const w=e[3]*x+e[7]*y+e[11]*z+e[15];
-      const dx=e[0]*x+e[4]*y+e[8]*z+e[12];
-      const dy=e[1]*x+e[5]*y+e[9]*z+e[13];
-      const k=mat.isMeshBasicMaterial?1:brightness*(.69+.47*Math.max(0,v.fromBufferAttribute(n,j).applyNormalMatrix(normal).dot(light)));
-      if(cols)color.fromBufferAttribute(cols,j);else color.copy(mat.color);
-      color.convertLinearToSRGB().multiplyScalar(k*255);
-      const p={x:dx,y:dy,z:w,u:tex?uv.getX(j):0,v:tex?1-uv.getY(j):0,r:color.r,g:color.g,b:color.b};
-      if(w>=.09)project(p);
-      verts.push(p);
+      const p=verts[j],x=position.getX(j),y=position.getY(j),z=position.getZ(j);
+      p.z=e[3]*x+e[7]*y+e[11]*z+e[15];
+      p.x=e[0]*x+e[4]*y+e[8]*z+e[12];
+      p.y=e[1]*x+e[5]*y+e[9]*z+e[13];
+      p.u=p.s;p.v=p.t;p.i=0;
+      if(changed) {
+        let key=1,blue=0,amber=0;
+        if(!mat.isMeshBasicMaterial) {
+          v.fromBufferAttribute(n,j).applyNormalMatrix(normal);
+          key=brightness*(.57+.64*Math.max(0,v.dot(light)));
+          if(!tex) {
+            blue=Math.max(0,.8*v.x+.51*v.y-.37*v.z);
+            amber=Math.max(0,-v.x*.81+v.y*.24-.53*v.z);
+            blue=blue*blue*blue; amber=amber*amber*amber;
+          }
+        }
+        if(cols)color.fromBufferAttribute(cols,j);else color.copy(mat.color);
+        color.convertLinearToSRGB().multiplyScalar(key*255);
+        p.r=color.r+blue*10+amber*47;
+        p.g=color.g+blue*32+amber*28;
+        p.b=color.b+blue*51+amber*12;
+      }
+      if(p.z>=.09)project(p);
     }
     for(let j=0;j<indices.length;j+=3) {
       const a=verts[indices[j]],b=verts[indices[j+1]],c=verts[indices[j+2]];
@@ -111,10 +150,10 @@ export function fieldCPU(canvas) {
     depth.fill(0);
     const fog=scene.background.getHex();
     new Uint32Array(pixels.buffer).fill(0xff000000|(fog&255)<<16|(fog&0xff00)|(fog>>>16));
-    const opaque=[],decals=[];
-    scene.traverseVisible(o=>{if(o.isMesh)(o.material.transparent?decals:opaque).push(o);});
+    const opaque=[],surfaces=[],decals=[];
+    scene.traverseVisible(o=>{if(o.isMesh)(o.material.transparent?decals:o.material.map?surfaces:opaque).push(o);});
     const bright=scene.background.r<.05?.94:1.12;
-    for(const list of [opaque,decals])for(const o of list)drawMesh(o,bright);
+    for(const list of [opaque,surfaces,decals])for(const o of list)drawMesh(o,bright);
     ctx.putImageData(frame,0,0);
   }};
 }

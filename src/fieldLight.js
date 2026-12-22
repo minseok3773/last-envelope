@@ -1,0 +1,133 @@
+// Precompute room lighting on the floor once. The same texture works in the
+// WebGL and software renderers and doesn't require a second scene pass.
+import * as T from '../assets/vendor/three.js';
+
+const hue=(c,a)=>c+Math.round(a*255).toString(16).padStart(2,'0');
+function glow(ctx,x,y,rx,ry,color,amount) {
+  ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+  const g=ctx.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,hue(color,amount));
+  g.addColorStop(.45,hue(color,amount*.43));
+  g.addColorStop(1,color+'00');
+  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+}
+
+export function lightFloor(art,floor,night,warm,street,gym) {
+  const {fixed,random}=art;
+  const map=floor.material.map, surface=map.image, c=surface.getContext('2d');
+  const W=surface.width,H=surface.height, sx=W/floor.scale.x, sz=H/floor.scale.y;
+  c.save();c.translate(W/2,H/2);c.scale(sx,sz);
+  c.fillStyle=night?'#05152890':warm?'#3017134a':'#11213450';
+  c.fillRect(-12,-11,24,22);
+  c.globalCompositeOperation='lighter';
+  glow(c,-3.2,-2.3,5.8,5.2,warm?'#ffc180':'#68ccff',.33);
+  glow(c,3.8,-2.8,4.7,5.8,night?'#5ef2de':'#ffcb90',.23);
+  glow(c,1,2.75,5.5,4.8,warm?'#f7c593':'#98c6f4',.13);
+  if(gym) {
+    glow(c,-2.36,.64,3.9,4.3,'#ffae57',.34);
+    glow(c,2.31,-.08,3,2.9,'#ffc07e',.18);
+    // Late-night light through the gym's venetian blinds.
+    c.save(); c.transform(1,0,.52,1,-6.5,-4.4);
+    const stripe=c.createLinearGradient(0,0,0,9);
+    stripe.addColorStop(0,'#6cd6ff58');stripe.addColorStop(1,'#50b6ff00');
+    c.fillStyle=stripe;
+    for(let x=0;x<4;x++)for(let z=0;z<21;z++)c.fillRect(x*1.12,z*.43,1.045,.228);
+    c.restore();
+  }
+  // Glints in damp concrete, concentrated beneath the lights.
+  if(night||street)for(const [x,z,color] of [[-4.4,-4.7,'#88e6ff'],[4.21,-4.2,'#8affd6'],
+    [gym?-2.55:1.2,gym?-.3:-1,'#ffc782']]) {
+    glow(c,x,z+1,.73,3.5,color,.2);
+    for(let j=0;j<820;j++) {
+      c.globalAlpha=random()*.18*(1-j/820);
+      c.fillStyle=color;
+      c.fillRect(x+(random()+random()-1)*.99,z+j*.0052,.018+random()*.171,.007+random()*.016);
+    }
+    c.globalAlpha=1;
+  }
+  c.restore();
+
+  // Silhouette of raised objects projected from the overhead light.
+  const cast=document.createElement('canvas');cast.width=W;cast.height=H;
+  const k=cast.getContext('2d');
+  k.translate(W/2,H/2);k.scale(sx,sz);k.fillStyle='#081225';
+  const v=new T.Vector3();
+  fixed.updateMatrixWorld(true);
+  fixed.traverse(obj=>{
+    if(!obj.isMesh||obj.material.map||obj.material.isMeshBasicMaterial)return;
+    const {position}=obj.geometry.attributes;
+    const mat=obj.matrixWorld;
+    if(mat.elements[13]<.065 || mat.elements[13]>3.3 || Math.abs(mat.elements[14])>5.3)return;
+    // Convex hull of the projected box/cylinder. No gaps or repeated darkening at joins.
+    const points=[];
+    const count=position.count;
+    for(let j=0;j<count;j+=count>160?7:1) {
+      v.fromBufferAttribute(position,j).applyMatrix4(mat);
+      points.push([v.x+.49*v.y,v.z+.32*v.y]);
+    }
+    points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const hull=[];
+    for(let pass=0;pass<2;pass++) {
+      const min=hull.length+2;
+      for(const p of points) {
+        while(hull.length>=min) {
+          const a=hull.at(-2),b=hull.at(-1);
+          if((b[0]-a[0])*(p[1]-a[1])>(b[1]-a[1])*(p[0]-a[0]))break;
+          hull.pop();
+        }
+        hull.push(p);
+      }
+      hull.pop();points.reverse();
+    }
+    if(hull.length<3)return;
+    k.beginPath();k.moveTo(...hull[0]);
+    for(let i=1;i<hull.length;i++)k.lineTo(...hull[i]);
+    k.closePath();k.fill();
+  });
+  c.save();c.filter='blur(3px)';c.globalAlpha=.52;c.drawImage(cast,0,0);c.restore();
+  map.needsUpdate=true;
+}
+
+export function fixture(art,x,y,z,w,h,color,opacity) {
+  const mat=art.paint('bloom'+color+opacity,256,128,c=>{
+    glow(c,128,64,127,63,color,opacity);
+  },false);
+  mat.blending=T.AdditiveBlending;
+  return art.sheet(art.fixed,mat,x,y,z,w,h);
+}
+
+// A small, soft projected shadow follows the animated joints, including the
+// planted boot, on devices that don't expose GPU shadow maps.
+export function actorShadow(art,actor,name) {
+  const m=art.paint('cast-'+name,192,192,()=>{},false);
+  const sheet=art.sheet(art.fixed,m,0,.049,0,3.6,3.6,true);
+  const c=m.map.image.getContext('2d');
+  const v=new T.Vector3();
+  m.map.generateMipmaps=false;m.map.minFilter=T.LinearFilter;
+  m.opacity=.62;
+  function joint(node,up=0,forward=0) {
+    v.set(0,up,forward).applyMatrix4(node.matrixWorld);
+    return [v.x-sheet.position.x+.49*v.y,v.z-sheet.position.z+.32*v.y];
+  }
+  function stroke(a,b,w) {
+    c.lineWidth=w;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();
+  }
+  return ()=>{
+    actor.root.updateMatrixWorld(true);
+    sheet.position.x=actor.root.position.x+.35;sheet.position.z=actor.root.position.z+.2;
+    c.clearRect(0,0,192,192);c.save();
+    c.translate(96,96);c.scale(192/3.6,192/3.6);
+    c.lineCap='round';c.strokeStyle='#030814';
+    stroke(joint(actor.body),joint(actor.body,.36),.43);
+    stroke(joint(actor.head),joint(actor.head,.14),.25);
+    for(const l of actor.limbs) {
+      stroke(joint(l.shoulder),joint(l.elbow),.174);
+      stroke(joint(l.elbow),joint(l.hand,-.08),.13);
+      stroke(joint(l.thigh),joint(l.shin),.185);
+      stroke(joint(l.shin),joint(l.foot),.157);
+      stroke(joint(l.foot,-.061,-.03),joint(l.foot,-.061,.142),.149);
+    }
+    c.restore();
+    m.map.needsUpdate=true;
+  };
+}
