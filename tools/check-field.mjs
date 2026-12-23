@@ -12,7 +12,7 @@ import { start, spot, distance, reach } from '../src/fieldMap.js';
 const noop = () => {};
 const ctx = {
   save: noop, restore: noop, translate: noop, scale: noop, transform: noop, fill: noop,
-  drawImage: noop, clearRect: noop, createLinearGradient: () => ({ addColorStop: noop }),
+  arc: noop, rotate: noop, drawImage: noop, clearRect: noop, createLinearGradient: () => ({ addColorStop: noop }),
   fillRect: noop, fillText: noop, strokeRect: noop, beginPath: noop, closePath: noop,
   moveTo: noop, bezierCurveTo: noop, lineTo: noop, stroke: noop,
   createRadialGradient: () => ({ addColorStop: noop }),

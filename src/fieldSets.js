@@ -2,6 +2,7 @@ import * as T from '../assets/vendor/three.js';
 import { studio } from './fieldArt.js';
 import { character } from './fieldActor.js';
 import { lightFloor, actorShadow, fixture } from './fieldLight.js';
+import { gymDetails, weather, footCompass, displaySurface } from './fieldDetail.js';
 import { navigation } from './fieldMap.js';
 
 export function buildField(sc) {
@@ -56,6 +57,7 @@ export function buildField(sc) {
         ctx.fillStyle=random()>.52?'#ffffff0c':'#00000018';
         ctx.fillRect(random()*w,random()*h,plank?random()*84:random()*4,wall?random()*9:random()*3);
       }
+      weather(ctx,w,h,kind,night,random);
       const grad=ctx.createRadialGradient(540,480,130,510,500,675);
       grad.addColorStop(0,'#00000000');grad.addColorStop(1,'#050e19a8');
       ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
@@ -158,13 +160,17 @@ export function buildField(sc) {
     add(steel,x,1.166,z,.099,.44,.09);
     add('#15222e',x,1.5,z,1.41,.83,.107);
     add('!#285370',x,1.5,z+.061,1.29,.726,.017);
-    for(let i=0;i<6;i++)add(i===1?'!#ffcc81':'!#77aec6',x-.175,1.76-.103*i,z+.075,random()*.37+.39,.035,.009);
+    displaySurface(art,x,z);
     add('#102331',x,.895,z+.41,.836,.04,.24);
     add('!#80f6de',x+.56,1.141,z+.067,.035,.016,.008);
   }
   function board(x,z,w=4.36) {
     add(dark,x,2.1,z,w+.16,2.32,.125);
     add('#b4ac90',x,2.1,z+.07,w,2.19,.05);
+    for(const d of [-1,1]) {
+      add('#6a5745',x+d*w*.496,2.1,z+.106,.056,2.218,.045);
+      add('#775d46',x,2.1+d*1.087,z+.106,w,.055,.042);
+    }
     const count=sc.bgOpts?.photos || 3;
     for(let i=0;i<6;i++) {
       const xx=x+w*((i%3-1)*.302),yy=i<3?2.52:1.59;
@@ -175,6 +181,8 @@ export function buildField(sc) {
         oval(f,dark,xx,yy-.08,z+.15,.149,.115,.014);
       } else for(let k=0;k<5;k++)
         add('#6f797c',xx,yy+.2-k*.081,z+.14,w*.142,.023,.009);
+      for(let k=0;k<2;k++)add('#77776e',xx,yy-.214-k*.056,z+.152,w*.113,.013,.004);
+      add('#c3a575',xx-.067,yy+.334,z+.158,.192,.05,.009).rotation.z=.14;
       oval(f,'#982b23',xx,yy+.32,z+.14,.043,.043,.034);
     }
     if(sc.bg==='office')for(const dir of [-1,1]) {
@@ -241,21 +249,7 @@ export function buildField(sc) {
     // Bench, squat rack and layered iron plates.
     add('#16262f',-4.8,.02,-.96,4,.048,4.18);
     solid(-4.8,-1.11,3.06,2.75);
-    for(const a of [-1,1]) {
-      const x=-4.8+a*1.13;
-      add(dark,x,1.35,-1.49,.127,2.7,.144);
-      add(steel,x,.115,-1.28,.21,.148,2.16);
-      for(let i=0;i<11;i++)add(silver,x,.96+i*.128,-1.405,.064,.038,.04);
-      for(let j=0;j<3;j++) {
-        const xx=x+a*(.2+j*.125);
-        pole(j===1?'#813c32':'#152128',xx,1.77,-1.21,.496-.034*j,.113).rotation.z=Math.PI/2;
-        pole(steel,xx,1.77,-1.21,.105,.135).rotation.z=Math.PI/2;
-      }
-      add(steel,-4.8,.3,-.82+a*.89,.46,.489,.118);
-    }
-    add(steel,-4.8,2.59,-1.49,2.41,.089,.104);
-    pole(silver,-4.8,1.77,-1.21,.044,3.72).rotation.z=Math.PI/2;
-    add('#732e29',-4.8,.581,-.82,.62,.164,2.28);
+    gymDetails(art);
     for(let j=0;j<5;j++) {
       const x=-6.2+j*.684;
       for(const a of [-1,1])pole('#17242c',x+a*.172,.97,-3.99,.165,.146).rotation.z=Math.PI/2;
@@ -330,7 +324,6 @@ export function buildField(sc) {
       shade(x,z,.74,.664);
     }
     for(const x of [-6,-3,0,3,6])add('#9c7630',x,.017,4.64,2.79,.014,.074);
-    add('#912e22',5.5,.48,-4.85,.285,.96,.32);
     pole(silver,5.5,1.02,-4.85,.093,.136);
   }
 
@@ -520,8 +513,7 @@ export function buildField(sc) {
   const lightTarget=new T.Object3D();
   const lamp=night?new T.SpotLight(0xffe5bd,7,6.8,.52,.69,1.5):null;
   if(lamp) { scene.add(lamp,lightTarget);lamp.target=lightTarget; }
-  const ring=new T.Mesh(new T.RingGeometry(.48,.498,48),new T.MeshBasicMaterial({color:0xf1c583,transparent:true,opacity:.75}));
-  ring.rotation.x=-Math.PI/2; scene.add(ring);
+  const ring=footCompass(art);
   function update(pos,angle,phase,stride,t,run,turn,inspect,gaze) {
     hero.root.position.set(pos.x,.014,pos.z);
     hero.root.rotation.y=angle;
@@ -542,10 +534,12 @@ export function buildField(sc) {
       beam.position.set(pos.x+x*2.62,.038,pos.z+z*2.62);
     }
     shadow.position.set(pos.x,.058,pos.z);
-    ring.visible=stride<.4 && !inspect;
+    ring.rotation.y=angle;
+    ring.material.opacity=.76*(1-stride)*(1-inspect);
+    ring.visible=ring.material.opacity>.03;
     ring.position.set(pos.x,.063,pos.z);
   }
   return {scene,update,nav:navigation(blocks),blocks,dispose(){
-    ring.geometry.dispose();ring.material.dispose();art.dispose();
+    art.dispose();
   }};
 }

@@ -72,6 +72,16 @@ function drawMap() {
   c.beginPath();c.moveTo(0,11);c.lineTo(7,-7);c.lineTo(0,-4);c.lineTo(-7,-7);c.closePath();
   c.strokeStyle='#0a1622';c.lineWidth=3;c.stroke();c.fillStyle='#69f9eb';c.fill();c.restore();
 }
+// Reserve the projected silhouette, even while the camera is orbiting or zoomed.
+const silhouette={};
+function locateActor() {
+  vec.set(player.x,1.88,player.z).project(camera);
+  silhouette.x=800*(1+vec.x);
+  silhouette.top=viewHeight*.5*(1-vec.y);
+  vec.set(player.x,0,player.z).project(camera);
+  silhouette.bottom=viewHeight*.5*(1-vec.y);
+  silhouette.radius=clamp((silhouette.bottom-silhouette.top)*.21,60,155);
+}
 function project(point,btn) {
   vec.set(point.x,point.y||.04,point.z).project(camera);
   const x=800*(1+vec.x), y=viewHeight/2*(1-vec.y);
@@ -80,13 +90,25 @@ function project(point,btn) {
   const outside=vec.z>1 || y>viewHeight-margin || x<74 || x>1526 || y<margin;
   if(outside&&btn.id==='walk-destination') {btn.hidden=true;return;}
   btn.classList.toggle('offscreen',outside);
-  const xx=clamp(x,90,1510);
+  let xx=clamp(x,90,1510);
   const min=upright?90:xx<332?245:xx>870?180:149;
   const max=upright?viewHeight-90:xx<295||xx>1290?626:711;
+  const yy=clamp(y,min,max);
+  let alignment=0;
+  if(point.button && yy>silhouette.top-(upright?61:22) && yy<silhouette.bottom+70) {
+    const dx=xx-silhouette.x;
+    // Keep a little hysteresis as the marker crosses the actor's centreline.
+    if(!point.side || Math.abs(dx)>30)point.side=dx<0?-1:1;
+    const clearance=silhouette.radius+(upright?57:32);
+    if(Math.abs(dx)<clearance) {
+      xx=clamp(silhouette.x+point.side*clearance,90,1510);
+    }
+    if(!upright && Math.abs(dx)<clearance+143)alignment=point.side;
+  }
   btn.style.left=xx+'px';
-  btn.style.top=clamp(y,min,max)+'px';
-  btn.classList.toggle('left-edge',xx<236);
-  btn.classList.toggle('right-edge',xx>1364);
+  btn.style.top=yy+'px';
+  btn.classList.toggle('left-edge',xx<225 || (alignment===1 && xx<1280));
+  btn.classList.toggle('right-edge',xx>1375 || (alignment===-1 && xx>320));
 }
 function draw() {
   const now=performance.now();
@@ -94,7 +116,8 @@ function draw() {
   const study=inspection?T.MathUtils.smoothstep(inspection.elapsed,.08,.49):0;
   const low=inspection?.point.y<1.23;
   const depth=reduce.matches?1:zoom*(1+.045*run-.115*study);
-  const cx=focus.x,cz=focus.z;
+  const toward=study*.24;
+  const cx=focus.x+Math.sin(facing)*toward,cz=focus.z+Math.cos(facing)*toward;
   const dist=6.81*depth;
   // A lagged dolly follows the actor, staying inside the two side walls.
   camera.position.set(clamp(cx+Math.sin(yaw)*dist,-7.26,7.26),.62+3.05*depth,cz+Math.cos(yaw)*dist);
@@ -112,6 +135,7 @@ function draw() {
     // Software WebGL can queue frames faster than it can present them.
     idleInterval=surface.dataset.renderer==='webgl'?Infinity:clamp((performance.now()-now)*7,220,1100);
   }
+  locateActor();
   current=null;
   for(const p of spots) {
     project(p,p.button);
@@ -149,6 +173,11 @@ function investigate(p) {
   dirty=true;
 }
 function finishInspection(p) {
+  if(!reduce.matches && !document.hidden) {
+    // The transition is decorative and never blocks tapping through dialogue.
+    const bg=$('#bg');
+    bg.animate?.([{filter:'brightness(.28)'},{filter:'brightness(1)'}],{duration:230,easing:'ease-out'});
+  }
   facing=aim;
   closeField();
   p.select();

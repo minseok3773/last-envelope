@@ -613,3 +613,15 @@ button { font-family: inherit; }
 #stage.upright, .upright button { touch-action:manipulation; }
 #field.inspecting #field-pins { opacity:0; transition:opacity .18s; }
 #field.inspecting #stick { opacity:.4; }
+
+/* Let a target settle into the investigation shot without covering the dialogue. */
+.pin span { border-radius:8px; background:linear-gradient(110deg,#06111cf0,#101d2be3); }
+.pin:is(.enroute,.close) span { background:#141c24f5; }
+.pin.enroute i { outline:2px solid #fff3d5; outline-offset:7px; }
+@media (prefers-reduced-motion:no-preference) {
+  #field.inspecting #field-view { animation:approach .62s ease-in both; }
+  @keyframes approach {
+    0%,72% { filter:none; }
+    100% { filter:brightness(.28); }
+  }
+}
