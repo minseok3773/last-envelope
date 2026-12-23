@@ -496,8 +496,10 @@ function renderHotspots(prologue = false) {
     b.onclick = (e) => {
       e.stopPropagation();
       if (busy) return;
-      atmosphere(sc);
-      inspect(h.rect);
+      if (!$('#field-still')) {
+        atmosphere(sc);
+        inspect(h.rect);
+      }
       state.flags[h.id] = true;
       play(h.script);
     };

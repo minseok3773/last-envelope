@@ -618,10 +618,16 @@ button { font-family: inherit; }
 .pin span { border-radius:8px; background:linear-gradient(110deg,#06111cf0,#101d2be3); }
 .pin:is(.enroute,.close) span { background:#141c24f5; }
 .pin.enroute i { outline:2px solid #fff3d5; outline-offset:7px; }
+#field-still {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+  object-fit:cover; filter:brightness(.84) saturate(.91);
+}
+.upright #field-still { top:var(--header); height:900px; object-position:50% 49%; }
+#field-still ~ #hotspots { display:none; }
 @media (prefers-reduced-motion:no-preference) {
-  #field.inspecting #field-view { animation:approach .62s ease-in both; }
+  #field.inspecting #field-view { animation:approach .8s ease-in both; }
   @keyframes approach {
-    0%,72% { filter:none; }
-    100% { filter:brightness(.28); }
+    0%,68% { filter:none; }
+    100% { filter:brightness(.84) saturate(.91); }
   }
 }

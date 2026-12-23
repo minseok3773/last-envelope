@@ -78,43 +78,46 @@ function bench(art) {
     for(const x of [98,391])c.fillRect(x,37,36,314);
   });
   sheet(g,mat,0,.046,-.14,3.99,4.17,true);
-  const pad=group(g,0,.575,0);
+  // Standard bench height, bar span and plate diameters in metres.
+  const rack=group(g,0,0,-.096);
+  rack.scale.set(.735,.77,.85);
+  const pad=group(rack,0,.575,0);
   form(pad,'#672124',[[-.095,0,0],[-.094,.306,1.121],[-.072,.32,1.14],
     [.046,.32,1.14],[.081,.3,1.115],[.082,0,0]],.24);
   for(const d of [-1,1]) {
-    box(g,'#b06349',d*.293,.654,0,.01,.007,2.11);
-    box(g,'#8b443e',d*.321,.606,0,.012,.011,2.11);
-    box(g,black,0,.086,d*.888,.827,.079,.198);
-    box(g,steel,0,.285,d*.888,.135,.423,.14);
+    box(rack,'#b06349',d*.293,.654,0,.01,.007,2.11);
+    box(rack,'#8b443e',d*.321,.606,0,.012,.011,2.11);
+    box(rack,black,0,.086,d*.888,.827,.079,.198);
+    box(rack,steel,0,.285,d*.888,.135,.423,.14);
     for(const a of [-1,1]) {
-      box(g,'#0c141d',a*.388,.084,d*.888,.105,.104,.20);
-      cyl(g,silver,a*.098,.123,d*.888,.021,.013);
+      box(rack,'#0c141d',a*.388,.084,d*.888,.105,.104,.20);
+      cyl(rack,silver,a*.098,.123,d*.888,.021,.013);
     }
     const x=d*1.13;
-    box(g,black,x,1.35,-.67,.127,2.7,.144);
-    box(g,steel,x,.115,-.46,.21,.148,2.16);
-    box(g,'#424f5c',x,1.37,-.589,.107,2.55,.021);
-    for(let i=0;i<16;i++)cyl(g,'#080f1a',x,.48+i*.133,-.572,.026,.023).rotation.x=Math.PI/2;
-    for(const z of [-1.465,.543])box(g,black,x,.112,z,.224,.164,.14);
-    box(g,'#85919a',x,1.689,-.491,.143,.059,.256);
-    box(g,black,x,1.731,-.359,.144,.144,.039);
-    for(let j=0;j<3;j++)plate(art,g,x+d*(.184+j*.133),1.77,-.39,.479-j*.022,d,
+    box(rack,black,x,1.35,-.67,.127,2.7,.144);
+    box(rack,steel,x,.115,-.46,.21,.148,2.16);
+    box(rack,'#424f5c',x,1.37,-.589,.107,2.55,.021);
+    for(let i=0;i<16;i++)cyl(rack,'#080f1a',x,.48+i*.133,-.572,.026,.023).rotation.x=Math.PI/2;
+    for(const z of [-1.465,.543])box(rack,black,x,.112,z,.224,.164,.14);
+    box(rack,'#85919a',x,1.689,-.491,.143,.059,.256);
+    box(rack,black,x,1.731,-.359,.144,.144,.039);
+    for(let j=0;j<3;j++)plate(art,rack,x+d*(.184+j*.133),1.77,-.39,.338-j*.018,d,
       j===1?'#863628':'#192735',j===2);
-    for(let j=0;j<3;j++)cyl(g,j===1?'#49545b':silver,1.715*d+.035*d*j,1.77,-.39,.086,.031).rotation.z=Math.PI/2;
-    for(let j=0;j<6;j++)cyl(g,'#61747f',d*(.61+j*.024),1.77,-.39,.046,.011).rotation.z=Math.PI/2;
+    for(let j=0;j<3;j++)cyl(rack,j===1?'#49545b':silver,1.715*d+.035*d*j,1.77,-.39,.086,.031).rotation.z=Math.PI/2;
+    for(let j=0;j<6;j++)cyl(rack,'#61747f',d*(.61+j*.024),1.77,-.39,.046,.011).rotation.z=Math.PI/2;
   }
-  box(g,steel,0,2.59,-.67,2.41,.089,.104);
-  box(g,black,0,.456,0,.20,.095,2.16);
-  cyl(g,silver,0,1.77,-.39,.044,3.84).rotation.z=Math.PI/2;
+  box(rack,steel,0,2.59,-.67,2.41,.089,.104);
+  box(rack,black,0,.456,0,.20,.095,2.16);
+  cyl(rack,silver,0,1.77,-.39,.044,3.84).rotation.z=Math.PI/2;
   // Cloth loops over the bar and hangs down at two different lengths.
   for(let i=0;i<9;i++) {
     const x=.204+.043*i, depth=.018*Math.sin(i*2),len=.54+.043*Math.sin(i*.7);
     const color=['#b2b6af','#929e9d','#7c8585','#aeb8b6'][i%4];
-    box(g,color,x,1.812,-.39,.049,.048,.155);
+    box(rack,color,x,1.812,-.39,.049,.048,.155);
     for(const d of [-1,1]) {
       const h=d>0?len:len*.68;
-      box(g,color,x,1.8-h*.5,-.39+d*(.068+depth),.051,h,.035).rotation.x=-.055*d;
-      if(d>0)box(g,'#424b54',x,1.852-h,-.274+depth,.052,.014,.01);
+      box(rack,color,x,1.8-h*.5,-.39+d*(.068+depth),.051,h,.035).rotation.x=-.055*d;
+      if(d>0)box(rack,'#424b54',x,1.852-h,-.274+depth,.052,.014,.01);
     }
   }
 }
@@ -135,12 +138,12 @@ export function gymDetails(art) {
       c.save();c.rotate(a);if(w===4)c.fillStyle='#b5311a';c.fillRect(-w/2,-h,w,18+h);c.restore();
     }
   },false);
-  cyl(f,'#111c26',2.02,2.8,-5.26,.524,.148).rotation.x=Math.PI/2;
-  sheet(f,dial,2.02,2.8,-5.169,.987,.987);
-  sign(f,'GYM   •   B1',2.02,2.055,-5.267,1.29,.224,'#f1d199','#20323e');
+  cyl(f,'#111c26',2.02,2.515,-5.26,.35,.148).rotation.x=Math.PI/2;
+  sheet(f,dial,2.02,2.515,-5.169,.66,.66);
+  sign(f,'GYM   •   B1',2.02,1.937,-5.267,1.02,.183,'#f1d199','#20323e');
   // Locker seams, number plates, hinges and vents.
   for(let j=-1;j<=1;j++){
-    const g=group(f,6.42+j*.552,0,-4.55);
+    const g=group(f,6.42+j*.552,0,-4.55);g.scale.y=.83;
     for(const d of [-1,1])box(g,'#30404b',d*.252,1.24,.004,.018,2.37,.02);
     for(const y of [.38,1.76])box(g,'#7f8d92',.249,y,.032,.034,.095,.042);
     sign(g,'0'+(j+5),0,1.81,.024,.183,.097,'#fff6da','#22313d');
@@ -155,29 +158,6 @@ export function gymDetails(art) {
   box(f,'#19232c',5.531,1.146,-4.838,.318,.044,.077);
   cyl(f,'#20242d',5.728,.802,-4.78,.025,.55).rotation.z=.095;
   sign(f,'소 화 기',5.5,1.52,-5.19,.416,.18,'#f9e5cb','#95281d');
-}
-
-// A faint compass arc at foot level indicates facing when the actor comes to rest.
-export function footCompass(art) {
-  const m=art.paint('foot-compass',256,256,c=>{
-    c.translate(128,128);
-    c.strokeStyle='#ffda99';c.lineWidth=2.4;
-    for(let i=0;i<4;i++){
-      c.beginPath();c.arc(0,0,92,.084,Math.PI/2-.084);c.stroke();
-      c.rotate(Math.PI/2);
-    }
-    c.fillStyle='#ffda99';
-    for(let i=0;i<32;i++){
-      c.fillRect(-1,95,2,i%8===0?9:3);
-      c.rotate(Math.PI/16);
-    }
-    c.beginPath();c.moveTo(-15,99);c.lineTo(0,122);c.lineTo(15,99);c.lineTo(0,106);c.closePath();
-    c.fillStyle='#fff2cd';c.fill();
-  },false);
-  m.opacity=.76;
-  const ring=art.sheet(art.fixed,m,0,.063,0,1.39,1.39,true);
-  ring.rotation.order='YXZ';
-  return ring;
 }
 
 // The documents are legible at investigation distance without revealing the culprit.

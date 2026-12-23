@@ -2,14 +2,15 @@ import * as T from '../assets/vendor/three.js';
 import { studio } from './fieldArt.js';
 import { character } from './fieldActor.js';
 import { lightFloor, actorShadow, fixture } from './fieldLight.js';
-import { gymDetails, weather, footCompass, displaySurface } from './fieldDetail.js';
+import { gymDetails, weather, displaySurface } from './fieldDetail.js';
+import { patina, skyline, wallBase, outside } from './fieldSurfaces.js';
 import { navigation } from './fieldMap.js';
 
 export function buildField(sc) {
   const scene=new T.Scene();
   const art=studio(scene);
   const {box,cyl,oval,group,paint,sign,sheet,shade,pool,random,fixed:f}=art;
-  const blocks=[];
+  const blocks=[],windows=[];
   const bg=sc.bg, night=sc.bgOpts?.night || ['gym','car','motel','store','rainStation'].includes(bg);
   const street=['rainStation','river','training'].includes(bg);
   const warm=['bookshop','bookstore','home','restaurant','eunha'].includes(bg);
@@ -58,6 +59,7 @@ export function buildField(sc) {
         ctx.fillRect(random()*w,random()*h,plank?random()*84:random()*4,wall?random()*9:random()*3);
       }
       weather(ctx,w,h,kind,night,random);
+      if(!plank)patina(ctx,w,h,wall,night,random);
       const grad=ctx.createRadialGradient(540,480,130,510,500,675);
       grad.addColorStop(0,'#00000000');grad.addColorStop(1,'#050e19a8');
       ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
@@ -65,11 +67,11 @@ export function buildField(sc) {
     mat.transparent=false;mat.depthWrite=true;
     return mat;
   }
-  const floor=sheet(f,texture('floor',street?'#4b5661':warm?'#936849':night?'#465563':'#758996',warm?'wood':'tile'),0,0,0,street?24:15.4,street?22:13,true);
+  const floor=sheet(f,texture('floor',street?'#4b5661':warm?'#936849':night?'#465563':'#758996',warm?'wood':'tile'),0,0,0,street?24:15.4,street?(bg==='river'?11.3:22):13,true);
   function wall(x,z,width,angle=0) {
     const g=group(f,x,0,z); g.rotation.y=angle;
     sheet(g,texture('wall',warm?'#c5ae93':night?'#526776':'#b6c8cc','wall'),0,2.35,0,width,4.7);
-    box(g,warm?'#775443':night?'#26414d':'#607784',0,.57,.02,width,1.14,.06);
+    wallBase(art,g,width,night,warm);
     for(const y of [.09,1.16,4.12])box(g,dark,0,y,.06,width,.11,.09);
     for(let i=-width/2+.1;i<width/2;i+=width/5)box(g,steel,i,2.21,.09,.145,4.42,.15);
     box(g,'#132332',0,4.56,.08,width,.3,.32);
@@ -89,37 +91,40 @@ export function buildField(sc) {
   function windowAt(x,z,w) {
     const g=group(f,x,0,z);
     box(g,dark,0,2.33,0,w+.18,2.12,.125);
-    box(g,night?'!#255577':'!#b2d8e5',0,2.33,.073,w,1.98,.035);
-    for(let j=0;j<8;j++) {
-      const h=.25+random()*1.1;
-      box(g,night?'!#19324b':'!#7ca7b9',w*((j+.5)/8-.5),1.36+h/2,.103,w/8-.01,h,.014);
-      if(night)for(let k=0;k<3;k++)
-        box(g,k%2?'!#febc6e':'!#75b3bc',w*((j+.3)/8-.5),1.44+random()*(h-.15),.115,.077,.049,.008);
-    }
+    windows.push(skyline(art,g,x,z,w,night));
     for(let j=1;j<4;j++)box(g,dark,w*(j/4-.5),2.33,.16,.065,2.04,.065);
     for(let j=0;j<7;j++)box(g,steel,0,3.33-j*.13,.19,w+.08,.045,.135).rotation.x=.34;
     if(night) {
       fixture(art,x,2.35,z+.27,w*1.58,3.42,'#489be8',.25);
-      const glass=paint('rain-glass',512,256,ctx=>{
-        for(let i=0;i<380;i++) {
-          ctx.fillStyle=i%5?'#b7e6f856':'#b6def622';
-          ctx.fillRect(random()*512,random()*256,1+random(),1+random()*13);
-        }
-      },false);
-      sheet(g,glass,0,2.33,.148,w,1.96);
     }
     box(g,silver,0,1.28,.134,w+.32,.097,.4);
   }
   function door(x,z,label='비상구') {
-    add(dark,x,1.56,z,2.19,3.12,.16);
-    add('#3d665e',x,1.45,z+.1,1.92,2.9,.093);
-    add('#182f34',x,1.96,z+.16,.84,.79,.06);
-    add('!#38626c',x,1.96,z+.2,.74,.7,.035);
-    for(const y of [1.16,.17])add(silver,x,y,z+.2,1.81,.096,.085);
-    add(dark,x+.73,1.19,z+.23,.14,.35,.085);
-    add('!#3cb390',x,3.19,z+.09,1.45,.423,.125);
-    sign(f,label,x,3.19,z+.16,1.39,.378,'white','#128667');
-    fixture(art,x,3.16,z+.26,3.5,1.66,'#42f9c2',.26);
+    // A 2.2 m fire door, closer, inset wired glass, kick plate and crash bar.
+    const g=group(f,x,0,z);
+    box(g,dark,0,1.17,0,1.58,2.34,.16);
+    box(g,'#35554f',0,1.107,.1,1.37,2.214,.092);
+    const door=paint('steel-door',256,448,(c,w,h)=>{
+      c.fillStyle='#355952';c.fillRect(0,0,w,h);
+      patina(c,w,h,true,night,random);
+      c.strokeStyle='#14282c99';c.lineWidth=4;c.strokeRect(5,4,w-10,h-9);
+      c.fillStyle='#bcb0a32b';c.fillRect(9,7,2,h-8);
+    });
+    sheet(g,door,0,1.105,.149,1.368,2.21);
+    box(g,'#182f34',0,1.548,.153,.602,.643,.046);
+    box(g,'!#41626a',0,1.548,.181,.536,.573,.02);
+    for(let i=-3;i<=3;i++) {
+      box(g,steel,.07*i,1.548,.193,.007,.572,.007);
+      box(g,steel,0,1.548+.074*i,.193,.532,.007,.007);
+    }
+    box(g,steel,0,.139,.16,1.303,.218,.022);
+    box(g,'#829494',0,.981,.222,1.28,.071,.071);
+    for(const d of [-1,1])box(g,dark,d*.556,.981,.19,.124,.208,.104);
+    box(g,steel,-.307,2.123,.176,.466,.114,.087);
+    for(const y of [.33,1.12,2.01])box(g,silver,-.69,y,.137,.041,.118,.049);
+    box(g,'!#389376',0,2.57,.09,1.036,.318,.118);
+    sign(g,label,0,2.57,.16,1.014,.286,'white','#128667');
+    fixture(art,x,2.57,z+.26,2.86,1.2,'#42f9c2',.26);
     pool(x,.025,z+.56,2.55,3.1,'#50f7c4',.18);
     solid(x,z,2.1,.53);
   }
@@ -166,7 +171,15 @@ export function buildField(sc) {
   }
   function board(x,z,w=4.36) {
     add(dark,x,2.1,z,w+.16,2.32,.125);
-    add('#b4ac90',x,2.1,z+.07,w,2.19,.05);
+    const cork=paint('notice-board',512,256,(c,W,H)=>{
+      c.fillStyle=bg==='gym'?'#745c45':'#957d63';c.fillRect(0,0,W,H);
+      for(let i=0;i<14000;i++) {
+        c.fillStyle=i%2?'#34190236':'#e2bc8d37';c.fillRect(W*random(),H*random(),1+random()*2,1);
+      }
+      c.strokeStyle='#241a1166';c.lineWidth=7;c.strokeRect(0,0,W,H);
+    });
+    cork.transparent=false;cork.depthWrite=true;
+    sheet(f,cork,x,2.1,z+.09,w,2.19);
     for(const d of [-1,1]) {
       add('#6a5745',x+d*w*.496,2.1,z+.106,.056,2.218,.045);
       add('#775d46',x,2.1+d*1.087,z+.106,w,.055,.042);
@@ -174,9 +187,12 @@ export function buildField(sc) {
     const count=sc.bgOpts?.photos || 3;
     for(let i=0;i<6;i++) {
       const xx=x+w*((i%3-1)*.302),yy=i<3?2.52:1.59;
-      add('#f1ebd5',xx,yy,z+.11,w*.191,.701,.022).rotation.z=(random()-.5)*.14;
+      const angle=(random()-.5)*.16;
+      add('#443c37',xx+.021,yy-.021,z+.095,w*.191,.701,.005).rotation.z=angle;
+      add(i%2?'#e6e3d5':'#ddd4b8',xx,yy,z+.11,w*.191,.701,.022).rotation.z=angle;
       if(i<count) {
-        add(steel,xx,yy+.059,z+.13,.355,.433,.01);
+        add(['#515c60','#3f5354','#44515f'][i%3],xx,yy+.059,z+.13,.355,.433,.01);
+        oval(f,'#272523',xx,yy+.165,z+.143,.103,.11,.014);
         oval(f,'#a98166',xx,yy+.13,z+.15,.089,.109,.014);
         oval(f,dark,xx,yy-.08,z+.15,.149,.115,.014);
       } else for(let k=0;k<5;k++)
@@ -210,7 +226,7 @@ export function buildField(sc) {
     box(chair,wood,0,.923,-.251,.636,.222,.077);
   }
   function vehicle(x,z,van=false) {
-    const v=van?1.24:.76;
+    const v=van?.906:.613;
     solid(x,z,4.25,1.91);
     add(dark,x,.34,z,4.29,.21,1.92);
     add(van?'#98a4ad':'#455868',x,.67,z,4.38,.6,1.98);
@@ -225,6 +241,31 @@ export function buildField(sc) {
     }
     add(silver,x+.19,.97+v,z,van?3.91:3.15,.134,1.87);
     add(steel,x+.09,.955+v/2,z,.086,v,1.84);
+    const paintwork=van?'#98a4ad':'#455868';
+    for(const d of [-1,1]){
+      add(steel,x,.402,z+d*1.001,4.27,.081,.04);
+      add(silver,x,.923,z+d*.998,4.29,.045,.044);
+      add(dark,x+.122,.664,z+d*1.001,.019,.514,.019);
+      add(dark,x+.062,.845,z+d*1.013,.18,.034,.035);
+      add(dark,x+1.08,.845,z+d*1.013,.18,.034,.035);
+      add(paintwork,x-1.098,.943+v*.5,z+d*.912,.097,v+.04,.043).rotation.z=.26;
+      add(paintwork,x-1.42,1.066,z+d*1.044,.226,.125,.154);
+      add(steel,x+.178,.939+v,z+d*.904,van?3.78:3.06,.035,.051);
+      for(const s of [-1,1]){
+        const wx=x+1.33*s;
+        pole(dark,wx,.403,z+d*1.162,.133,.032).rotation.x=Math.PI/2;
+        for(let j=0;j<6;j++){
+          const a=j*Math.PI/3;
+          pole(silver,wx+.089*Math.sin(a),.403+.089*Math.cos(a),z+d*1.18,.025,.022).rotation.x=Math.PI/2;
+        }
+        shade(wx,z+d*.971,1.11,.633);
+      }
+    }
+    if(van) {
+      sign(f,'과 학 수 사',x+.51,.73,z+1.02,.795,.187,'#e3eae3','#19364c');
+      add(dark,x+.014,1.965,z,1.23,.077,.67);
+      for(const d of [-1,1])add(d<0?'!#397dae':'!#c34437',x+.27*d,2.04,z,.51,.096,.6);
+    }
   }
   function security(x,z) {
     solid(x,z,.28,.32);
@@ -241,14 +282,14 @@ export function buildField(sc) {
     for(const h of [3.65,3.83])pole('#7b453b',0,h,-5.01,.065,15.2).rotation.z=Math.PI/2;
     for(let i=-1;i<=1;i++) {
       const x=6.42+i*.552;
-      add(i===0?'#495b62':'#394f58',x,1.23,-4.95,.54,2.46,.77);
-      for(let j=0;j<5;j++)add(dark,x,2.25-j*.065,-4.555,.335,.034,.018);
-      add(silver,x-.14,1.19,-4.54,.073,.184,.033);
+      add(i===0?'#495b62':'#394f58',x,1.02,-4.95,.54,2.04,.77);
+      for(let j=0;j<5;j++)add(dark,x,1.87-j*.054,-4.555,.335,.034,.018);
+      add(silver,x-.14,.99,-4.54,.073,.184,.033);
     }
     solid(6.42,-4.95,1.7,.77);
     // Bench, squat rack and layered iron plates.
     add('#16262f',-4.8,.02,-.96,4,.048,4.18);
-    solid(-4.8,-1.11,3.06,2.75);
+    solid(-4.8,-1.11,2.69,2.14);
     gymDetails(art);
     for(let j=0;j<5;j++) {
       const x=-6.2+j*.684;
@@ -267,10 +308,13 @@ export function buildField(sc) {
     add(dark,tx,.697,-.06,1.13,.67,.081).rotation.x=-.18;
     for(let j=0;j<6;j++) {
       const x=tx-.461+j*.179;
-      pole(silver,x,.492,.247,.062,.244);pole('#41667b',x,.63,.247,.064,.054);
+      pole('#b0bdc3',x,.492,.247,.056,.244);
+      pole(j%2?'#3f506d':'#394050',x,.63,.247,.059,.054);
+      pole(silver,x,.596,.247,.058,.013);
     }
     for(const x of [tx-.44,tx+.44])add(silver,x,.283,.75,.094,.125,.024);
     add('#d9b975',tx,.403,.544,.448,.055,.253);
+    solid(-2.6,-.63,.48,.38);
     pole('#d7a24e',-2.6,.68,-.63,.046,1.36);
     add(dark,-2.6,1.39,-.63,.64,.464,.19);
     add('!#fff3c0',-2.6,1.39,-.526,.536,.337,.017);
@@ -293,7 +337,13 @@ export function buildField(sc) {
     }
     add('#121922',tx,.205,.784,.37,.057,.047);
     add('#6c7881',tx,.184,.786,.31,.026,.045);
-    for(let i=0;i<3;i++)add('#ffd778',tx-.3,.51+i*.13,.056,.421,.027,.018);
+    for(let i=0;i<3;i++)add('#ecb36d',tx-.3,.51+i*.13,.056,.421,.027,.018);
+    for(const x of [tx+.09,tx+.41]) {
+      pole(silver,x,.764,.026,.017,.26).rotation.x=-.18;
+      add(dark,x,.706,.047,.087,.049,.031);
+      pole(steel,x,.933,.014,.107,.031).rotation.x=1.4;
+      pole('#587789',x,.931,.032,.082,.018).rotation.x=1.4;
+    }
     // Police line along the room boundary.
     for(let j=0;j<2;j++) {
       const tape=group(f,6.61,0,.01+j*3.06);tape.rotation.y=-Math.PI/2;
@@ -303,7 +353,7 @@ export function buildField(sc) {
       solid(6.61,.01+j*3.06,.18,3.08);
     }
     const chalk=paint('chalk',704,452,ctx=>{
-      ctx.strokeStyle='#eae8d1';ctx.lineWidth=6;ctx.lineJoin='round';
+      ctx.strokeStyle='#eae8d1ba';ctx.lineWidth=4;ctx.lineJoin='round';
       ctx.beginPath();
       ctx.moveTo(162,176);ctx.bezierCurveTo(43,162,55,278,164,263);
       for(const p of [[198,300],[248,369],[354,360],[360,331],[279,329],[252,283],[371,282],
@@ -311,8 +361,12 @@ export function buildField(sc) {
         [614,139],[580,167],[401,179],[337,163],[277,155],[312,105],[279,48],[249,65],[266,105],
         [214,134],[175,153]])ctx.lineTo(...p);
       ctx.closePath();ctx.stroke();
+      ctx.globalCompositeOperation='destination-out';
+      for(let j=0;j<13000;j++){
+        ctx.fillStyle='#0008';ctx.fillRect(random()*704,random()*452,random()*4,random()*4);
+      }
     },false);
-    sheet(f,chalk,2.58,.029,-.12,3.34,2.16,true).rotation.z=.46;
+    sheet(f,chalk,2.58,.029,-.12,2.65,1.77,true).rotation.z=.46;
     for(const [x,z,n] of [[1,-.42,'1'],[3.74,.743,'2'],[2.7,-1.7,'3']]) {
       add('#efba35',x,.165,z,.341,.346,.08).rotation.x=-.26;
       const number=paint('number'+n,128,128,ctx=>{
@@ -328,12 +382,7 @@ export function buildField(sc) {
   }
 
   if(street) {
-    for(let i=-5;i<=5;i++) {
-      const x=i*2.44,h=2+random()*5;
-      add('#415569',x,h/2,-9.3,2.41,h,2.95);
-      for(let j=.85;j<h;j+=.85)
-        for(let k=-1;k<=1;k++)add(random()>.64?'!#f6c983':'#243c52',x+k*.69,j,-7.805,.482,.49,.025);
-    }
+    outside(art,night,bg==='river');
     for(let i=-3;i<=3;i++)add('#d3c9a0',i*2.28,.013,.54,.094,.021,4.1);
     for(let i=-3;i<=3;i++) {
       add(steel,i*2.49,.53,-5.42,.125,1.06,.125);
@@ -506,18 +555,20 @@ export function buildField(sc) {
   lightFloor(art,floor,night,warm,street,bg==='gym');
   art.batch();
   const hero=character(art,scene);
-  const shadow=shade(0,0,1.32,.84);
+  const shadow=shade(0,0,1.12,.7);
   const cast=actorShadow(art,hero,'player');
   // Directional work light stays tied to the investigator rather than the camera.
-  const beam=night?pool(0,.06,0,2.5,4.4,'#ffe8bb',.21):null;
+  const beam=night?pool(0,.06,0,2.28,3.83,'#ffe8bb',.115):null;
   const lightTarget=new T.Object3D();
   const lamp=night?new T.SpotLight(0xffe5bd,7,6.8,.52,.69,1.5):null;
   if(lamp) { scene.add(lamp,lightTarget);lamp.target=lightTarget; }
-  const ring=footCompass(art);
-  function update(pos,angle,phase,stride,t,run,turn,inspect,gaze) {
-    hero.root.position.set(pos.x,.014,pos.z);
+
+  function update(pos,angle,phase,stride,t,run,turn,inspect,gaze,pivot,pivotPhase,eye=pos) {
+    for(const shift of windows)shift(eye);
+    const onMat=bg==='gym' ? T.MathUtils.smoothstep(Math.min(2-Math.abs(pos.x+4.8),2.09-Math.abs(pos.z+.96)),-.18,.18):0;
+    hero.root.position.set(pos.x,.003+.046*onMat,pos.z);
     hero.root.rotation.y=angle;
-    hero.pose(phase,stride,t,run,turn,inspect,gaze);
+    hero.pose(phase,stride,t,run,turn,inspect,gaze,pivot,pivotPhase);
     cast();
     for(const {actor,rotation,x,z,cast} of bystanders) {
       actor.pose(0,0,t+x);
@@ -534,10 +585,7 @@ export function buildField(sc) {
       beam.position.set(pos.x+x*2.62,.038,pos.z+z*2.62);
     }
     shadow.position.set(pos.x,.058,pos.z);
-    ring.rotation.y=angle;
-    ring.material.opacity=.76*(1-stride)*(1-inspect);
-    ring.visible=ring.material.opacity>.03;
-    ring.position.set(pos.x,.063,pos.z);
+
   }
   return {scene,update,nav:navigation(blocks),blocks,dispose(){
     art.dispose();

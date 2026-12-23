@@ -7,7 +7,7 @@ export function fieldCPU(canvas) {
   const cache=new WeakMap(), vertexCache=new WeakMap();
   const view=new T.Matrix4(), m=new T.Matrix4(), normal=new T.Matrix3();
   const v=new T.Vector3(), color=new T.Color();
-  const light=new T.Vector3(-.51,.84,.18).normalize();
+  const light=new T.Vector3(-.49,1,-.32).normalize();
   let width,height,depth,frame,pixels;
   const setSize=(w,h)=>{
     width=canvas.width=w;
@@ -38,9 +38,23 @@ export function fieldCPU(canvas) {
     const {r:br,g:bg,b:bb,u:bu,v:bv,i:bi}=b;
     const {r:cr,g:cg,b:cb,u:cu,v:cv,i:ci}=c;
     for(let y=y0;y<y1;y++) {
-      const fy=y+.5-a.y,fx=x0+.5-a.x;
+      // Only visit the covered scanline. A wall crossing the near plane
+      // can span the viewport even when only a thin strip of it is visible.
+      const fy=y+.5-a.y;
+      let left=x0,right=x1;
+      if(x1-x0>18) {
+        const u0=-(da*a.x+vx*fy/det),v0=-db*a.x+ux*fy/det;
+        if(da>0)left=Math.max(left,Math.floor(-u0/da));
+        if(da<0)right=Math.min(right,Math.ceil(-u0/da));
+        if(db>0)left=Math.max(left,Math.floor(-v0/db));
+        if(db<0)right=Math.min(right,Math.ceil(-v0/db));
+        if(da+db<0)left=Math.max(left,Math.floor((1-u0-v0)/(da+db)));
+        if(da+db>0)right=Math.min(right,Math.ceil((1-u0-v0)/(da+db)));
+      }
+      if(left>=right)continue;
+      const fx=left+.5-a.x;
       let u=da*fx-vx*fy/det,vv=db*fx+ux*fy/det;
-      for(let x=x0,i=y*width+x0;x<x1;x++,i++,u+=da,vv+=db) {
+      for(let x=left,i=y*width+left;x<right;x++,i++,u+=da,vv+=db) {
         const t=1-u-vv;
         if(t<0||u<0||vv<0)continue;
         const z=ai*t+bi*u+ci*vv;
@@ -103,12 +117,12 @@ export function fieldCPU(canvas) {
       p.z=e[3]*x+e[7]*y+e[11]*z+e[15];
       p.x=e[0]*x+e[4]*y+e[8]*z+e[12];
       p.y=e[1]*x+e[5]*y+e[9]*z+e[13];
-      p.u=p.s;p.v=p.t;p.i=0;
+      p.u=tex?p.s*mat.map.repeat.x+mat.map.offset.x:p.s;p.v=p.t;p.i=0;
       if(changed) {
         let key=1,blue=0,amber=0;
         if(!mat.isMeshBasicMaterial) {
           v.fromBufferAttribute(n,j).applyNormalMatrix(normal);
-          key=brightness*(.57+.64*Math.max(0,v.dot(light)));
+          key=brightness*(.62+.6*Math.max(0,v.dot(light)));
           if(!tex) {
             blue=Math.max(0,.8*v.x+.51*v.y-.37*v.z);
             amber=Math.max(0,-v.x*.81+v.y*.24-.53*v.z);

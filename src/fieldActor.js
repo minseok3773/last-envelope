@@ -14,22 +14,32 @@ const badge='#ffca72', leather='#243141', seam='#101d2d';
 // A foot covers the travelled distance backwards during ground contact.
 // Swing returns it to the next heel strike with a raised toe. Solve the two
 // links analytically so the planted ankle doesn't bob with the pelvis.
-export function stepLength(run) { return mix(.79,1.24,run); }
-export function legPose(cycle,weight,run,hip,side,inspect) {
+export function stepLength(run) { return mix(.74,1.29,run); }
+export function legPose(cycle,weight,run,hip,side,inspect,pivotLift=0,offset=0) {
   const support=mix(.56,.32,run);
   const swing=clamp((cycle-support)/(1-support),0,1);
-  const arc=Math.sin(Math.PI*swing);
+  const t=clamp(cycle/support,0,1);
   const span=stepLength(run)*support;
-  const footZ=cycle<support ? span*(1-2*cycle/support) :
-    -span*Math.cos(Math.PI*swing)-.065*arc;
-  const z=mix(side*.046,footZ,weight)+inspect*(side*.105+.09);
-  const pitch=weight*(.48*arc*Math.cos(Math.PI*swing)+.36*run*arc-
-    .125*Math.cos(tau*cycle)*Math.max(0,1-cycle*6));
-  const lift=weight*(arc*arc*(.135+.17*run)+Math.max(0,pitch)*.14);
-  const down=hip-.088-lift;
+  // Match the ankle velocity at toe-off and touchdown. The recovering heel
+  // keeps travelling backwards briefly, then swings under the pelvis.
+  const arc=Math.sin(Math.PI*swing);
+  const footZ=cycle<support ? span*(1-2*t) :
+    span*(2*swing*swing*(3-2*swing)-1) -
+    2*stepLength(run)*(1-support)*swing*(1-swing)*(1-2*swing)*.58;
+  const heel=-.155+.11*run, toe=.34+.19*run;
+  const pitch=weight*(cycle<support ?
+    heel*(1-T.MathUtils.smoothstep(t,0,.22))+toe*T.MathUtils.smoothstep(t,.74,1) :
+    mix(toe,heel,T.MathUtils.smoothstep(swing,.19,.81))+(.24+.28*run)*arc*(1-swing));
+  // Roll on heel/toe with the lowest edge on the floor, not the ankle centre.
+  const contact=pitch>0?.185:-.092;
+  const z=mix(side*.044,footZ,weight)+inspect*(side*.105+.09)
+    +.088*Math.sin(pitch)+contact*(1-Math.cos(pitch));
+  const lift=weight*arc*arc*(.089+.195*run)+pivotLift+
+    .088*(Math.cos(pitch)-1)+contact*Math.sin(pitch);
+  const down=Math.sqrt((hip-.088-lift)**2+offset*offset);
   const knee=Math.acos(clamp((down*down+z*z-upper*upper-lower*lower)/(2*upper*lower),-1,1));
   const thigh=-Math.atan2(z,down)-Math.atan2(lower*Math.sin(knee),upper+lower*Math.cos(knee));
-  return [thigh,knee,pitch-thigh-knee];
+  return [thigh,knee,pitch-thigh-knee,Math.asin(clamp(offset/down,-1,1))];
 }
 
 export function character(art,parent,kind='detective') {
@@ -179,28 +189,32 @@ export function character(art,parent,kind='detective') {
   }
   for(const joint of joints)batch(joint);
   body.scale.x=width;
-  function pose(phase=0,stride=0,t=0,run=0,turn=0,inspect=0,gaze=0) {
-    const breath=Math.sin(t*2.48);
-    const wave=Math.cos(phase), sway=Math.sin(phase);
+  function pose(phase=0,stride=0,t=0,run=0,turn=0,inspect=0,gaze=0,pivot=0,pivotPhase=0) {
+    const breath=Math.sin(t*1.79);
     const weight=stride*(1-inspect);
-    const bounce=-Math.cos(2*phase-.28)*weight;
-    const hip=.923-weight*(.035+.035*run)+bounce*(.031+.019*run)-inspect*.245;
-    pelvis.position.set(.023*weight*sway,hip,-inspect*.103);
-    body.position.y=.0035*breath;
-    body.rotation.set(.035+.074*weight+.17*run+.44*inspect,
-      -.155*wave*weight+.1*turn+.13*inspect,-.039*sway*weight+.104*turn);
-    neck.rotation.set(-body.rotation.x*.73+.014*breath+inspect*.39+gaze,
-      -.55*body.rotation.y+.21*turn+.092*Math.sin(t*.79)*(1-weight),-body.rotation.z*.62);
+    const wave=Math.cos(phase+.11+.35*run), sway=Math.sin(phase+.24*run);
+    const cycleHeight=mix(.895-.035*Math.cos(2*phase-.19),
+      .877-.062*Math.sin(2*phase+.44),run)-.076*run*(1-run);
+    const hip=mix(.937,cycleHeight,weight)-inspect*.246-.019*pivot;
+    const shift=.032*weight*sway*(1-.58*run)+.009*Math.sin(t*.96)*(1-weight);
+    pelvis.position.set(shift,hip,-inspect*.103);
+    body.position.y=.0031*breath;
+    // Counter-rotate shoulders against the leading leg and take weight over
+    // the supporting side. Gaze anticipates the body when changing direction.
+    body.rotation.set(.038+.04*weight+.131*run+.46*inspect,
+      .118*wave*weight+.21*turn+.15*inspect,-.037*sway*weight-.061*turn);
+    neck.rotation.set(-body.rotation.x*.78+.013*breath+inspect*.42+gaze,
+      -.72*body.rotation.y+.47*turn+.065*Math.sin(t*.79)*(1-weight),-body.rotation.z*.73);
     for(const l of limbs) {
-      const d=l.d, pump=d*wave*weight;
+      const d=l.d, pump=d*Math.cos(phase-.13+.31*run)*weight;
       const cycle=((phase/tau+(d===1?0:.5))%1+1)%1;
-      const [a,b,c]=legPose(cycle,weight,run,hip,d,inspect);
-      l.thigh.rotation.x=a;l.shin.rotation.x=b;l.foot.rotation.x=c;
-      l.foot.rotation.y=.09*d*(1-weight);
-      l.shoulder.rotation.set(.126+(.405+.28*run)*pump+.135*run+.023*d*breath-(d===1?.56:.07)*inspect,
-        -.092*d,d*(.113+.035*run+.16*inspect));
-      l.elbow.rotation.x=-.25-.26*weight-.76*run+.094*pump-.26*inspect;
-      l.hand.rotation.x=.035-.15*pump;
+      const pivotLift=.066*pivot*Math.max(0,d*Math.sin(pivotPhase));
+      const [a,b,c,roll]=legPose(cycle,weight,run,hip,d,inspect,pivotLift,-shift-.021*d*weight);
+      l.thigh.rotation.set(a,0,roll,'ZXY');l.shin.rotation.x=b;l.foot.rotation.set(c,.068*d*(1-weight),-roll);
+      l.shoulder.rotation.set(.108+(.302+.269*run)*pump+.225*run+.013*d*breath-(d===1?.55:.08)*inspect,
+        -.108*d,d*(.098+.056*run+.15*inspect));
+      l.elbow.rotation.x=-.30-.13*weight-.81*run+.1*pump-.24*inspect;
+      l.hand.rotation.x=.035-.11*pump;
     }
   }
   pose();

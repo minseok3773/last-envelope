@@ -29,9 +29,9 @@ export function lightFloor(art,floor,night,warm,street,gym) {
     // Late-night light through the gym's venetian blinds.
     c.save(); c.transform(1,0,.52,1,-6.5,-4.4);
     const stripe=c.createLinearGradient(0,0,0,9);
-    stripe.addColorStop(0,'#6cd6ff58');stripe.addColorStop(1,'#50b6ff00');
+    stripe.addColorStop(0,'#6cd6ff29');stripe.addColorStop(1,'#50b6ff00');
     c.fillStyle=stripe;
-    for(let x=0;x<4;x++)for(let z=0;z<21;z++)c.fillRect(x*1.12,z*.43,1.045,.228);
+    for(let x=0;x<4;x++)for(let z=0;z<21;z++)c.fillRect(x*1.12,z*.43,1.045,.196);
     c.restore();
   }
   // Glints in damp concrete, concentrated beneath the lights.
@@ -104,7 +104,7 @@ export function actorShadow(art,actor,name) {
   const c=m.map.image.getContext('2d');
   const v=new T.Vector3();
   m.map.generateMipmaps=false;m.map.minFilter=T.LinearFilter;
-  m.opacity=.62;
+  m.opacity=.46;
   function joint(node,up=0,forward=0) {
     v.set(0,up,forward).applyMatrix4(node.matrixWorld);
     return [v.x-sheet.position.x+.49*v.y,v.z-sheet.position.z+.32*v.y];
@@ -128,6 +128,18 @@ export function actorShadow(art,actor,name) {
       stroke(joint(l.foot,-.061,-.03),joint(l.foot,-.061,.142),.149);
     }
     c.restore();
+    // Soft penumbra away from the contact point, with a short dense shadow
+    // directly under each boot that disappears as the foot lifts.
+    c.save();
+    c.globalCompositeOperation='destination-out';
+    const fade=c.createLinearGradient(69,78,161,114);
+    fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000b');
+    c.fillStyle=fade;c.fillRect(0,0,192,192);c.restore();
+    for(const l of actor.limbs) {
+      v.set(0,-.088,.036).applyMatrix4(l.foot.matrixWorld);
+      const density=Math.max(0,1-Math.max(0,v.y-.04)*6);
+      if(density)glow(c,96+(v.x-sheet.position.x)*53,96+(v.z-sheet.position.z)*53,16,12,'#000205',density);
+    }
     m.map.needsUpdate=true;
   };
 }
