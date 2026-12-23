@@ -1,5 +1,6 @@
 // The portrait, turntable and field share the same mesh and rig. Use a small
 // transparent software pass to avoid reserving another WebGL context on phones.
+import { localPoint } from './landscape.js';
 import * as T from '../assets/vendor/three.js';
 import { studio } from './fieldArt.js';
 import { character } from './fieldActor.js';
@@ -63,12 +64,15 @@ export function preparePortrait() {
     }
     e.stopPropagation();
   };
+  const stage=document.querySelector('#stage');
+  const point=e=>localPoint(e,panel,stage.classList.contains('turned'));
+  document.addEventListener('gameorientationchange',()=>{drag=null;});
   panel.onpointerdown=e=>{
     panel.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,yaw,id:e.pointerId};
+    drag={...point(e),yaw,id:e.pointerId};
   };
   panel.onpointermove=e=>{
-    if(drag?.id===e.pointerId)yaw=drag.yaw+(e.clientX-drag.x)*6/panel.getBoundingClientRect().width;
+    if(drag?.id===e.pointerId)yaw=drag.yaw+(point(e).x-drag.x)*6/drag.width;
   };
   panel.onlostpointercapture=()=>{drag=null;};
 }

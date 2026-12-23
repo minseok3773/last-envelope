@@ -1,3 +1,4 @@
+import { localPoint } from './landscape.js';
 import { cameraRig, advanceCamera, frameCamera, resetCamera, dragCamera, lens, basePitch } from './fieldCamera.js';
 import { preparePortrait } from './fieldPortrait.js';
 import * as T from '../assets/vendor/three.js';
@@ -9,19 +10,26 @@ import { blocked } from './watch.js';
 
 const $=s=>document.querySelector(s);
 const stage=$('#stage'), area=$('#field'), surface=$('#world'), markers=$('#field-pins');
-const view=$('#field-view'), list=$('#field-list');
+const view=$('#field-view'), list=$('#field-list'), places=$('#field-places');
+const pointIn=(e,el)=>localPoint(e,el,stage.classList.contains('turned'));
 const action=$('#field-action'), stick=$('#stick'), radar=$('#radar').getContext('2d');
 const camera=new T.PerspectiveCamera(lens,16/9,.09,52);
 const ray=new T.Raycaster(), floor=new T.Plane(new T.Vector3(0,1,0),0);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set();
 const clamp=T.MathUtils.clamp;
-let frameCost=34, movingWidth, fullWidth, viewHeight=900, economy=false;
+let frameCost=34, movingWidth, fullWidth, viewWidth=1600, viewHeight=900, economy=false;
 let focus, motion, inspection, tracking=false, recovering, lastDraw=0, idleInterval=64;
 function resizeView() {
   if (!active || !view.clientHeight) return;
+  viewWidth=view.clientWidth;
   viewHeight=view.clientHeight;
-  camera.aspect=1600/viewHeight;
+  camera.aspect=viewWidth/viewHeight;
+  if(!economy) {
+    const rect=view.getBoundingClientRect();
+    const display=Math.max(rect.width,rect.height)*devicePixelRatio;
+    movingWidth=fullWidth=Math.round(clamp(display,1152,1920)/16)*16;
+  }
   camera.updateProjectionMatrix();
   dirty=true;
 }
@@ -47,6 +55,7 @@ function closeField() {
   const wasActive=active;
   clearTimeout(inputTimer);inputTimer=null;
   active=false;inspection=null;cancelAnimationFrame(frame);stopInput();cancelTravel();
+  places.open=false;
   area.hidden=true;stage.classList.remove('roaming');
   if(wasActive&&player)savePosition?.({...player,facing});
 }
@@ -79,7 +88,7 @@ function drawMap() {
 const silhouette={};
 function locateActor() {
   vec.set(player.x,1.145,player.z).project(camera);
-  silhouette.x=800*(1+vec.x);
+  silhouette.x=viewWidth*.5*(1+vec.x);
   silhouette.top=viewHeight*.5*(1-vec.y);
   vec.set(player.x,0,player.z).project(camera);
   silhouette.bottom=viewHeight*.5*(1-vec.y);
@@ -87,34 +96,34 @@ function locateActor() {
 }
 function project(point,btn) {
   vec.set(point.x,point.y||.04,point.z).project(camera);
-  const x=800*(1+vec.x), y=viewHeight/2*(1-vec.y);
-  const upright=stage.classList.contains('upright');
-  const margin=upright?90:130;
-  const outside=vec.z>1 || y>viewHeight-margin || x<74 || x>1526 || y<margin;
+  const x=viewWidth*.5*(1+vec.x), y=viewHeight/2*(1-vec.y);
+  const touch=stage.classList.contains('touch');
+  const outside=vec.z>1 || y>viewHeight-130 || x<74 || x>viewWidth-74 || y<130;
   if(btn.id==='walk-destination') {
     btn.hidden=outside;
     if(outside)return;
   }
   btn.classList.toggle('offscreen',outside);
-  let xx=clamp(x,90,1510);
-  const min=upright?90:xx<332?245:xx>870?180:149;
-  const max=upright?viewHeight-90:xx<295||xx>1290?626:711;
+  let xx=clamp(x,90,viewWidth-90);
+  const min=xx<390?(touch?296:250):xx>viewWidth-870?(touch?208:180):149;
+  // Leave room along the bottom edge for both thumbs and the minimap.
+  const max=viewHeight-(xx<295?(touch?476:274):xx>viewWidth-310?344:189);
   const yy=clamp(y,min,max);
   let alignment=0;
-  if(point.button && yy>silhouette.top-(upright?61:22) && yy<silhouette.bottom+70) {
+  if(point.button && yy>silhouette.top-(touch?48:22) && yy<silhouette.bottom+70) {
     const dx=xx-silhouette.x;
     // Keep a little hysteresis as the marker crosses the actor's centreline.
     if(!point.side || Math.abs(dx)>30)point.side=dx<0?-1:1;
-    const clearance=silhouette.radius+(upright?57:32);
+    const clearance=silhouette.radius+(touch?51:32);
     if(Math.abs(dx)<clearance) {
-      xx=clamp(silhouette.x+point.side*clearance,90,1510);
+      xx=clamp(silhouette.x+point.side*clearance,90,viewWidth-90);
     }
-    if(!upright && Math.abs(dx)<clearance+143)alignment=point.side;
+    if(Math.abs(dx)<clearance+143)alignment=point.side;
   }
   btn.style.left=xx+'px';
   btn.style.top=yy+'px';
-  btn.classList.toggle('left-edge',xx<225 || (alignment===1 && xx<1280));
-  btn.classList.toggle('right-edge',xx>1375 || (alignment===-1 && xx>320));
+  btn.classList.toggle('left-edge',xx<225 || (alignment===1 && xx<viewWidth-320));
+  btn.classList.toggle('right-edge',xx>viewWidth-225 || (alignment===-1 && xx>320));
 }
 // Hold the same shot beneath dialogue. The photograph-based viewing mode
 // stays independent and the original scene is only released on a room change.
@@ -136,7 +145,7 @@ function draw() {
   const moving=inspection ? inspection.elapsed<.865 :
     tracking || stride>0 || pivot>0 || travel.length || recovering;
   const base=moving ? movingWidth : fullWidth;
-  const width = Math.round(base * Math.min(1,Math.sqrt(900/viewHeight)));
+  const width = Math.round(base * Math.min(1,Math.sqrt(camera.aspect*9/16)));
   const height = Math.round(width / camera.aspect);
   if(surface.width!==width || surface.height!==height)renderer.setSize(width,height,false);
   renderer.render(world.scene,camera);
@@ -297,7 +306,7 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
       const low=!gl || /swiftshader|llvmpipe/i.test(gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL||gl.RENDERER));
       renderer=gl ? new T.WebGLRenderer({canvas:surface,context:gl,...options}) : fieldCPU(surface);
       economy=low;
-      fullWidth=low?1280:Math.round(Math.min(1920,Math.max(1152,innerWidth*devicePixelRatio))/16)*16;
+      fullWidth=1280;
       movingWidth=low?(gl?864:800):fullWidth;
       surface.dataset.renderer=gl?'webgl':'cpu';
       renderer.setSize(fullWidth,fullWidth*9/16,false);
@@ -332,7 +341,7 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
       item.classList.toggle('checked',done);
       item.textContent=h.label;
       if(done)item.setAttribute('aria-label',h.label+' 조사 완료');
-      item.onclick=()=>button.click();
+      item.onclick=()=>{ places.open=false;button.click(); };
       list.append(item);
       const p={...spot(sc,h.id),h,select,done,button,label:button.querySelector('small')};
       button.onclick=()=>{button.blur();go(p,p);};
@@ -356,17 +365,21 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
 
 // A click on the map uses the same obstacle-aware path as a click on the floor.
 radar.canvas.onclick=e=>{
-  const r=radar.canvas.getBoundingClientRect();
-  const pos={x:((e.clientX-r.left)*244/r.width-122)/15,z:((e.clientY-r.top)*184/r.height-92)/15};
+  const p=pointIn(e,radar.canvas);
+  const pos={x:(p.x*244/p.width-122)/15,z:(p.y*184/p.height-92)/15};
   const closest=spots.find(p=>distance(p,pos)<.78);
   go(closest||pos,closest);
 };
+document.addEventListener('pointerdown',e=>{
+  if(places.open && !places.contains(e.target))places.open=false;
+},true);
+document.addEventListener('gameorientationchange',stopInput);
 const motionCodes=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 addEventListener('keydown',e=>{
   if(!running() || e.ctrlKey || e.metaKey || e.altKey)return;
   if(motionCodes.includes(e.code)) {keys.add(e.code);e.preventDefault();wakeInput();}
   if(e.code==='KeyR')resetView();
-  if(e.code==='Escape') {cancelTravel();dirty=true;}
+  if(e.code==='Escape') {places.open=false;cancelTravel();dirty=true;}
   if(e.code==='KeyE'||(e.code==='Space'&&!e.target.closest?.('button'))) {
     e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)investigate(current);
   }
@@ -390,15 +403,16 @@ surface.onwheel=e=>{
 };
 surface.onpointerdown=e=>{
   if(!running())return;
-  surface.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,yaw:focus.bearing,pitch:focus.pitch,id:e.pointerId};
+  surface.setPointerCapture(e.pointerId);
+  pointer={...pointIn(e,surface),yaw:focus.bearing,pitch:focus.pitch,id:e.pointerId};
 };
 surface.onpointermove=e=>{
   if(pointer?.id!==e.pointerId || !running() || reduce.matches)return;
-  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
+  const pos=pointIn(e,surface);
+  const dx=pos.x-pointer.x,dy=pos.y-pointer.y;
   if(Math.hypot(dx,dy)>6 || pointer.drag) {
     pointer.drag=true;
-    const rect=surface.getBoundingClientRect();
-    dragCamera(focus,pointer,dx/rect.width,dy/rect.height);dirty=true;wakeInput();
+    dragCamera(focus,pointer,dx/pos.width,dy/pos.height);dirty=true;wakeInput();
   }
 };
 surface.onpointercancel=()=>{pointer=null;};
@@ -406,14 +420,14 @@ surface.onpointerup=e=>{
   if(pointer?.id!==e.pointerId)return;
   const click=!pointer.drag&&e.button===0;pointer=null;
   if(!click||!running())return;
-  const r=surface.getBoundingClientRect();
-  ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera);
+  const p=pointIn(e,surface);
+  ray.setFromCamera({x:2*p.x/p.width-1,y:1-2*p.y/p.height},camera);
   if(ray.ray.intersectPlane(floor,vec))go({x:clamp(vec.x,-7,7),z:clamp(vec.z,-5,5)});
 };
 function drag(e) {
   if(stickId!==e.pointerId)return;
-  const r=stick.getBoundingClientRect();
-  const dx=e.clientX-r.left-r.width/2, dz=e.clientY-r.top-r.height/2;
+  const r=pointIn(e,stick);
+  const dx=r.x-r.width/2, dz=r.y-r.height/2;
   const scale=Math.max(r.width*.34,Math.hypot(dx,dz));
   analog={x:dx/scale,z:dz/scale,sprint:Math.hypot(dx,dz)>r.width*.53};
   wakeInput();
@@ -425,4 +439,7 @@ stick.onpointerdown=e=>{
   stickId=e.pointerId;stick.setPointerCapture(stickId);drag(e);
 };
 stick.onpointermove=drag;
-stick.onlostpointercapture=()=>{analog=null;stickId=null;stick.firstElementChild.style.transform='';};
+stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+  if(e && e.pointerId!==stickId)return;
+  analog=null;stickId=null;stick.firstElementChild.style.transform='';
+};

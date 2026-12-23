@@ -1,3 +1,4 @@
+import { landscapeLayout } from './landscape.js';
 import { enterField, leaveField } from './field.js';
 import { atmosphere } from './atmosphere.js';
 import { setLocation, inspect, overview } from './camera.js';
@@ -25,7 +26,10 @@ function el(tag, cls, text) {
   return e;
 }
 
-/* Keep the story artwork at 1600 × 900. A tall stage makes room for touch controls. */
+/* Landscape play, including browsers that cannot lock screen orientation. */
+const root = document.documentElement;
+const isTouch = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+stage.classList.toggle('touch', isTouch);
 function fit() {
   const viewport = window.visualViewport;
   const visible = viewport?.scale === 1 ? viewport : null;
@@ -34,25 +38,40 @@ function fit() {
   const w = (visible?.width || document.documentElement.clientWidth || innerWidth) - x - parseFloat(safe.paddingRight);
   const h = (visible?.height || document.documentElement.clientHeight || innerHeight) - y - parseFloat(safe.paddingBottom);
   if (w <= 0 || h <= 0) return;
-  const upright = h >= w;
-  const scale = Math.min(w / 1600, h / (upright ? 2440 : 900));
-  stage.classList.toggle('upright', upright);
-  stage.style.height = (upright ? Math.floor(h / scale) : 900) + 'px';
-  stage.style.left = (x + w / 2) + 'px';
-  stage.style.top = (y + h / 2) + 'px';
-  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  const layout = landscapeLayout(w, h, isTouch);
+  const turned = stage.classList.contains('turned');
+  stage.classList.toggle('turned', layout.turned);
+  stage.classList.toggle('compact', isTouch && layout.height < 540);
+  stage.style.setProperty('--field-width', layout.fieldWidth + 'px');
+  stage.style.setProperty('--field-height', layout.fieldHeight + 'px');
+  stage.style.setProperty('--play-width', layout.width + 'px');
+  stage.style.setProperty('--play-height', layout.height + 'px');
+  stage.style.setProperty('--center-x', (x + w / 2) + 'px');
+  stage.style.setProperty('--center-y', (y + h / 2) + 'px');
+  stage.style.setProperty('--scale', layout.scale);
+  if (turned !== layout.turned) document.dispatchEvent(new Event('gameorientationchange'));
 }
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 200));
-document.addEventListener('fullscreenchange', () => { setTimeout(fit, 100); updateFullBtn(); });
-document.addEventListener('webkitfullscreenchange', () => { setTimeout(fit, 100); updateFullBtn(); });
+function fullscreenChanged() {
+  fit();
+  updateFullBtn();
+  if (!isTouch || isStandalone) return;
+  // Orientation lock is optional, and often unavailable inside an iframe.
+  // CSS already provides a playable layout if the browser declines.
+  if (fsElement()) {
+    try { screen.orientation?.lock?.('landscape')?.catch(() => {}); } catch {}
+  } else {
+    try { screen.orientation?.unlock?.(); } catch {}
+  }
+}
+document.addEventListener('fullscreenchange', fullscreenChanged);
+document.addEventListener('webkitfullscreenchange', fullscreenChanged);
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 fit();
 
 /* ---------- mobile: fullscreen, home-screen app ---------- */
-const root = document.documentElement;
 const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
-const isTouch = matchMedia('(pointer: coarse)').matches;
 const isStandalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
