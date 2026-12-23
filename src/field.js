@@ -28,7 +28,7 @@ else addEventListener('resize',()=>requestAnimationFrame(resizeView));
 let renderer, world, room, spots, frame, current, active=false, disabled=false;
 let player, facing, travel, target, then, dirty, yaw=0, zoom=1;
 let pointer, analog, stickId, intro=[], introTime=0;
-let savePosition, onFallback;
+let savePosition, onFallback, inputTimer;
 const running=()=>active && !inspection && !blocked();
 const vec=new T.Vector3();
 const look=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
@@ -42,6 +42,7 @@ function cancelTravel() {
 }
 function closeField() {
   const wasActive=active;
+  clearTimeout(inputTimer);inputTimer=null;
   active=false;inspection=null;cancelAnimationFrame(frame);stopInput();cancelTravel();
   area.hidden=true;stage.classList.remove('roaming');
   if(wasActive&&player)savePosition?.({...player,facing});
@@ -174,6 +175,7 @@ function go(to,point=null) {
   cancelTravel();
   if(point && distance(player,point)<=reach) { investigate(point);return; }
   travel=world.nav.route(player,to,point?1.42:0);
+  wakeInput();
   target=point;
   point?.button.classList.add('enroute');
   $('#walk-destination').hidden=!travel.length;
@@ -187,6 +189,7 @@ function investigate(p) {
   recovering=null;
   if(reduce.matches) return finishInspection(p);
   inspection={point:p,elapsed:0};
+  wakeInput();
   area.classList.add('inspecting');
   dirty=true;
 }
@@ -206,9 +209,25 @@ function finishInspection(p) {
   p.select();
 }
 
+// A visible embedded browser may throttle animation callbacks to a few per
+// second, even when painting the canvas is fast. With the CPU renderer, let
+// a timer pick up an overdue input frame. The first callback cancels the
+// other, and there is no timer while idle, reading a panel, or off screen.
+function wakeInput() {
+  if(!active || inputTimer!=null || surface.dataset.renderer!=='cpu' || blocked())return;
+  const due=Math.max(8,55-(performance.now()-then));
+  inputTimer=setTimeout(()=>{
+    inputTimer=null;
+    if(!active || blocked())return;
+    cancelAnimationFrame(frame);
+    step(performance.now());
+  },due);
+}
 function step(now) {
   if(!active)return;
+  clearTimeout(inputTimer);inputTimer=null;
   frame=requestAnimationFrame(step);
+  now=Math.max(then,now);
   const dt=clamp((now-then)*.001,0,.1);
   then=now;
   if(blocked()) {stopInput();return;}
@@ -269,7 +288,9 @@ function step(now) {
     }
   }
   if(dirty || (!reduce.matches && !pointer && now-lastDraw>=idleInterval))draw();
-  if(inspection?.elapsed>=.8)finishInspection(inspection.point);
+  if(inspection?.elapsed>=.8)return finishInspection(inspection.point);
+  if(length>.1 || motion.speed || motion.stride || motion.pivot || travel.length ||
+    inspection || recovering || Math.abs(yaw-yawGoal)+Math.abs(zoom-zoomGoal)>.001)wakeInput();
 }
 
 export function enterField(sc,points,position,remember,failed,prologue=false) {
@@ -333,6 +354,7 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     active=true;resizeView();then=performance.now();
     draw();
     frame=requestAnimationFrame(step);
+    if(recovering)wakeInput();
     return true;
   } catch(error) {fallback(error);return false;}
 }
@@ -347,7 +369,7 @@ radar.canvas.onclick=e=>{
 const motionCodes=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
 addEventListener('keydown',e=>{
   if(!running() || e.ctrlKey || e.metaKey || e.altKey)return;
-  if(motionCodes.includes(e.code)) {keys.add(e.code);e.preventDefault();}
+  if(motionCodes.includes(e.code)) {keys.add(e.code);e.preventDefault();wakeInput();}
   if(e.code==='Escape') {cancelTravel();dirty=true;}
   if(e.code==='KeyE'||(e.code==='Space'&&!e.target.closest?.('button'))) {
     e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)investigate(current);
@@ -362,7 +384,7 @@ surface.addEventListener('webglcontextlost',()=>fallback('WebGL context lost'));
 surface.oncontextmenu=e=>e.preventDefault();
 surface.onwheel=e=>{
   if(!running() || reduce.matches)return;
-  e.preventDefault();zoomGoal=clamp(zoomGoal+e.deltaY*.00084,.76,1.42);dirty=true;
+  e.preventDefault();zoomGoal=clamp(zoomGoal+e.deltaY*.00084,.76,1.42);dirty=true;wakeInput();
 };
 surface.onpointerdown=e=>{
   if(!running())return;
@@ -373,7 +395,7 @@ surface.onpointermove=e=>{
   const delta=e.clientX-pointer.x;
   if(Math.abs(delta)>6 || pointer.drag) {
     pointer.drag=true;
-    yawGoal=clamp(pointer.yaw-delta*.004,-.65,.65);dirty=true;
+    yawGoal=clamp(pointer.yaw-delta*.004,-.65,.65);dirty=true;wakeInput();
   }
 };
 surface.onpointercancel=()=>{pointer=null;};
@@ -391,6 +413,7 @@ function drag(e) {
   const dx=e.clientX-r.left-r.width/2, dz=e.clientY-r.top-r.height/2;
   const scale=Math.max(r.width*.34,Math.hypot(dx,dz));
   analog={x:dx/scale,z:dz/scale,sprint:Math.hypot(dx,dz)>r.width*.53};
+  wakeInput();
   const radius=stick.clientWidth*.33;
   stick.firstElementChild.style.transform='translate('+analog.x*radius+'px,'+analog.z*radius+'px)';
 }
