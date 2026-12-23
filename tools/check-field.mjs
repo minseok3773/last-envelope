@@ -1,5 +1,6 @@
 // Run with Node 22+ from the repo root: node tools/check-field.mjs
 // Verify walkability using the actual scene builders. No browser or GPU is required.
+import { cameraRig, advanceCamera, dragCamera, resetCamera, frameCamera, lens, basePitch } from '../src/fieldCamera.js';
 import assert from 'node:assert/strict';
 import { STORY } from '../src/story.js';
 import { character, stepLength, actorScale } from '../src/fieldActor.js';
@@ -52,13 +53,11 @@ for (const run of Array.from({length:11},(_,i)=>i/10)) {
   assert.ok(highest > .1*actorScale, 'foot must clear the ground during swing');
 }
 // Project the actual vertices, including shoes and hair, into the starting
-// shot. The previous detective measured 191 px at 1088 x 612.
+// shot. The previous detective measured 127.67 px at 1088 x 612.
 actor.root.position.set(0,.003,3.1);
 actor.root.rotation.y=Math.PI;
-const camera=new T.PerspectiveCamera(48,16/9,.09,52);
-camera.position.set(0,3.67,8.66);
-camera.lookAt(0,.78,1.85);
-camera.updateMatrixWorld();
+const camera=new T.PerspectiveCamera(lens,16/9,.09,52);
+frameCamera(camera,cameraRig(start));
 function projectedHeight(study) {
   actor.pose(Math.PI*.5,0,1,0,0,study);
   actor.root.updateMatrixWorld(true);
@@ -75,26 +74,47 @@ function projectedHeight(study) {
 }
 const standing=projectedHeight(0),kneeling=projectedHeight(1);
 console.log('Projected height (px)', {standing,kneeling});
-assert.ok(Math.abs(standing/191-2/3)<.026,'detective screen height');
+assert.ok(Math.abs(standing/127.67-.88)<.026,'detective screen height');
 assert.ok(kneeling<standing,'inspect low objects');
 const lowHead=actor.head.getWorldPosition(sole).y;
 actor.pose();actor.root.updateMatrixWorld(true);
-assert.ok(actor.head.getWorldPosition(sole).y-lowHead>.27,'head drops toward the clue');
+assert.ok(actor.head.getWorldPosition(sole).y-lowHead>.205,'head drops toward the clue');
 rigArt.dispose();
+
+// Exercise a diagonal drag near both walls. The movement basis must follow
+// the actual camera heading, and reset must settle without a sudden cut.
+for(const x of [-7,-3,0,3,7])for(const direction of [-1,1]) {
+  const pos={x,z:2.7},cam=cameraRig(pos),m=locomotion(0);
+  dragCamera(cam,cam,direction*.68,-.46);
+  for(let i=0;i<90;i++) {
+    advanceCamera(cam,pos,m,[],1/60,false);
+    frameCamera(camera,cam);
+    assert.ok(Math.abs(camera.position.x)<=7.271,'camera crossed a wall');
+    const actual=camera.getWorldDirection(sole);
+    assert.ok(Math.abs(angleDiff(Math.atan2(-actual.x,-actual.z),cam.bearing))<1e-6);
+    const screen=sole.set(x,.51,2.7).project(camera);
+    assert.ok(Math.abs(screen.x)<.62 && Math.abs(screen.y)<.7,'lost the player');
+  }
+  assert.ok(cam.pitch>basePitch+.2);
+  resetCamera(cam);
+  for(let i=0;i<36;i++)advanceCamera(cam,pos,m,[],1/30,false);
+  assert.equal(cam.pitch,basePitch);
+  assert.equal(cam.yaw,0);
+}
 
 for(const fps of [12,30,60,120]) {
   const m=locomotion(0), p={x:0,z:0}, nav={free:()=>true};
   const advance=(input,frames)=>{
     for(let i=0;i<frames;i++)move(m,p,nav,[],input,1/fps);
   };
-  advance({speed:1.16,angle:0},fps);
-  assert.ok(Math.abs(p.z-1.06)<.02,'frame rate changed walk distance');
+  advance({speed:.98,angle:0},fps);
+  assert.ok(Math.abs(p.z-.91)<.02,'frame rate changed walk distance');
   const z=p.z;
-  advance({speed:2.91,angle:Math.PI},Math.floor(fps*.175));
+  advance({speed:2.37,angle:Math.PI},Math.floor(fps*.175));
   assert.ok(Math.abs(z-p.z)<.01,'slid backwards before pivot');
-  advance({speed:2.91,angle:Math.PI},fps);
+  advance({speed:2.37,angle:Math.PI},fps);
   assert.ok(Math.abs(angleDiff(Math.PI,m.heading))<.001);
-  assert.ok(m.run>.97 && p.z<z-1.9,'sprint');
+  assert.ok(m.run>.97 && p.z<z-1.47,'sprint');
   const end=p.z;
   advance({speed:0},fps);
   assert.ok(m.speed===0 && m.stride===0 && end-p.z<.4,'braking');

@@ -1,9 +1,9 @@
-// Anatomical coordinates use local +Z forward. The head and the
-// scale together produce a projected height around 2/3 of the previous rig.
+// Anatomical coordinates use local +Z forward. Use the same leg scale for
+// stride length and rendering, independent of the detective’s larger head.
 import { cloth, jacket } from './fieldCloth.js';
 import { detectiveHead, silk } from './fieldHero.js';
 import * as T from '../assets/vendor/three.js';
-export const actorScale=.626;
+export const actorScale=.49;
 const outfits={
   detective:['#21374c','#222d3b','#161923'], officer:['#cedfdc','#91afb6','#d5e1e3'],
   owner:['#43546b','#203549','#5e6269'], witness:['#9b6754','#4f4250','#392c27'],
@@ -53,7 +53,7 @@ export function character(art,parent,kind='detective') {
   const root=group(parent), pelvis=group(root), body=group(pelvis), neck=group(body,0,.574,0);
   const head=group(neck,0,.052,.017);
   root.scale.setScalar(police?actorScale:.703);
-  const width=kind==='worker'?.99:police?.90:.82;
+  const width=kind==='worker'?.99:police?1.076:.82;
   head.scale.set(.806,.769,.824);
   head.position.y=.049;
   const longHair=['witness','books','staff','yunju'].includes(kind);
@@ -76,8 +76,8 @@ export function character(art,parent,kind='detective') {
   }
   let expression;
   if(police) {
-    head.scale.set(1.52,1.319,1.42);
-    head.position.y=.066;
+    head.scale.set(2.05,1.813,2.09);
+    head.position.y=.103;
     expression=detectiveHead(art,head);
   } else {
     // Cheeks, chin, brow and ears. Eyes sit on the curved surface of the face.
@@ -198,7 +198,7 @@ export function character(art,parent,kind='detective') {
       box(thigh,seam,d*.113,-.198,0,.009,.026,.039);
     }
     const shin=group(thigh,0,-upper,0);
-    const foot=group(shin,0,-lower,0);foot.scale.x=.89;
+    const foot=group(shin,0,-lower,0);foot.scale.x=police?1.08:.89;
     form(foot,rubber,[[-.088,.068,.138,.046],[-.081,.076,.15,.046],[-.055,.076,.152,.046],
       [-.049,.071,.147,.046]],.62);
     form(foot,'#27313e',[[-.056,.074,.15,.045],[-.023,.074,.145,.042],[.006,.07,.115,.017],
@@ -210,12 +210,18 @@ export function character(art,parent,kind='detective') {
     limbs.push({shoulder,elbow,hand,thigh,shin,foot,d});
   }
   for(const joint of joints)batch(joint);
-  body.scale.set(width,1,.915);
+  body.scale.set(width,1,police?1.07:.915);
   const hem=police?jacket(art,body):null;
   for(const l of limbs) {
     l.sleeve=cloth(art,l.shoulder,l.elbow,l.d,shell,true);
     l.trouser=cloth(art,l.thigh,l.shin,l.d,pants,false);
     l.hand.scale.set(.89,.94,.96);
+    if(police) {
+      l.shoulder.scale.set(1.05,.92,1.09);
+      l.hand.scale.set(1.15,1.1,1.23);
+      l.thigh.position.x=l.d*.113;
+      l.thigh.scale.x=1.17;
+    }
   }
   function pose(phase=0,stride=0,t=0,run=0,turn=0,inspect=0,gaze=0,pivot=0,pivotPhase=0) {
     const breath=Math.sin(t*1.79);
@@ -225,6 +231,7 @@ export function character(art,parent,kind='detective') {
       .877-.062*Math.sin(2*phase+.44),run)-.076*run*(1-run);
     const idle=(1-weight)*(1-pivot)*(1-inspect);
     const rest=.5+.5*Math.sin(t*.69);
+    const curious=police?idle*Math.pow(.5+.5*Math.cos(t*1.18-1.2),6):0;
     // During a pivot the free leg steps round the load-bearing one.
     const transfer=Math.sin(pivotPhase)*pivot*(1-weight);
     const hip=mix(.938,cycleHeight,weight)-inspect*.344-.024*pivot;
@@ -239,8 +246,8 @@ export function character(art,parent,kind='detective') {
     body.rotation.set(.038+.04*weight+.131*run+.51*inspect,
       .138*wave*weight+.22*turn-.21*inspect+idle*(.062*rest-.078),
       -.031*sway*weight-.072*turn-.052*inspect+.036*transfer+idle*(.03*rest-.019));
-    neck.rotation.set(-body.rotation.x*.78+.013*breath+inspect*.42+gaze,
-      -.72*body.rotation.y+.47*turn+(.086*Math.sin(t*.72)+.042*Math.sin(t*1.46))*idle,-body.rotation.z*.73);
+    neck.rotation.set(-body.rotation.x*.78+.013*breath+inspect*.42-.052*curious+gaze,
+      -.72*body.rotation.y+.47*turn+(.086*Math.sin(t*.72)+.042*Math.sin(t*1.46))*idle,-body.rotation.z*.73+.119*curious-.04*turn);
     for(const l of limbs) {
       const d=l.d, pump=d*Math.cos(phase-.13+.31*run)*weight;
       const cycle=((phase/tau+(d===1?0:.5))%1+1)%1;
@@ -255,7 +262,7 @@ export function character(art,parent,kind='detective') {
       const swing=.88*pump+.12*pump*pump*pump;
       const follow=d*Math.sin(phase-.18+.31*run)*weight;
       l.shoulder.rotation.set(.136+(.36+.31*run)*swing+.237*run+.013*d*breath-(d===1?.79:.16)*inspect+relax,
-        -.108*d,d*(.084+.046*run+.107*inspect+.027*idle+.028*follow));
+        -.108*d,d*((police?.143:.084)+.046*run+.107*inspect+.027*idle+.028*follow));
       l.elbow.rotation.x=-.35-.075*weight-.81*run+.095*pump-.11*follow+(d===1?.075:-.46)*inspect+relax*1.4;
       l.sleeve(); l.trouser();
       l.hand.rotation.x=.035-.11*pump;

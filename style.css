@@ -620,15 +620,15 @@ button { font-family: inherit; }
 .pin.enroute i { outline:2px solid #fff3d5; outline-offset:7px; }
 #field-still {
   position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
-  object-fit:cover; filter:brightness(.84) saturate(.91);
+  object-fit:cover; filter:brightness(.94) saturate(.97);
 }
 .upright #field-still { top:var(--header); height:900px; object-position:50% 49%; }
 #field-still ~ #hotspots { display:none; }
 @media (prefers-reduced-motion:no-preference) {
-  #field.inspecting #field-view { animation:approach .8s ease-in both; }
+  #field.inspecting #field-view { animation:approach .96s ease-in both; }
   @keyframes approach {
     0%,68% { filter:none; }
-    100% { filter:brightness(.84) saturate(.91); }
+    100% { filter:brightness(.94) saturate(.97); }
   }
 }
 
@@ -673,3 +673,10 @@ button { font-family: inherit; }
   background:#0a1c32; border-radius:8px; cursor:pointer; padding:1.15dvh 1em;
 }
 .hero-card .back { color:#112032; background:linear-gradient(#ffebbe,#e5b870); }
+#reset-camera {
+  position:absolute; right:35px; bottom:241px; z-index:3;
+  padding:8px 18px; border:1px solid #96b7c7a6; background:#071b2ad9;
+  color:#fff3d5; cursor:pointer; font:500 21px/1.4 var(--sans); border-radius:8px;
+}
+#reset-camera:hover,#reset-camera:focus-visible { border-color:#ffc579; color:#ffda96; }
+.upright #reset-camera { right:32px; bottom:28px; font-size:47px; padding:18px 32px; border-radius:20px; }

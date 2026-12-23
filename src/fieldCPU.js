@@ -113,7 +113,7 @@ export function fieldCPU(canvas,portrait=false) {
     p.i=i;p.u*=i;p.v*=i;
     return p;
   }
-  function drawMesh(obj,brightness,workLamp) {
+  function drawMesh(obj,brightness,workLamp,eye) {
     const {material:mat,geometry:geo}=obj;
     const {position,normal:n,uv,color:cols}=geo.attributes;
     m.multiplyMatrices(view,obj.matrixWorld);
@@ -129,7 +129,7 @@ export function fieldCPU(canvas,portrait=false) {
     }
     // Static surfaces keep their lighting and vertex storage while the camera moves.
     const {verts,transform}=entry;
-    const changed=entry.revision!==position.version || !transform.equals(obj.matrixWorld);
+    const changed=obj.userData.actor || entry.revision!==position.version || !transform.equals(obj.matrixWorld);
     entry.revision=position.version;
     if(changed) {
       transform.copy(obj.matrixWorld);
@@ -141,6 +141,12 @@ export function fieldCPU(canvas,portrait=false) {
     const moving=changed && obj.userData.actor;
     const world=transform.elements;
     let lx=0,ly=0,lz=0,power=0;
+    let vx=0,vy=0,vz=1;
+    if(moving&&!portrait) {
+      vx=eye.x-world[12];vy=eye.y-world[13];vz=eye.z-world[14];
+      const length=Math.max(.01,Math.hypot(vx,vy,vz));
+      vx/=length;vy/=length;vz/=length;
+    }
     if(moving && workLamp) {
       lx=-2.48-world[12];ly=1.44-world[13];lz=-.24-world[14];
       const distance=Math.max(.1,Math.hypot(lx,ly,lz));
@@ -164,8 +170,10 @@ export function fieldCPU(canvas,portrait=false) {
             blue=blue*blue*blue; amber=amber*amber*amber;
             if(moving) {
               const glow=power*Math.max(0,lx*v.x+ly*v.y+lz*v.z);
-              const edge=portrait?Math.max(0,1-Math.abs(v.z))**3:0;
-              key+=(portrait?.163:.092)+.58*glow;
+              const facing=v.x*vx+v.y*vy+v.z*vz;
+              const edge=Math.max(0,1-Math.abs(facing))**3;
+              const fill=Math.max(0,.71*facing+.31*v.y+.21*(vz*v.x-vx*v.z));
+              key+=(portrait?.163:.05+.21*fill)+.58*glow;
               blue+=edge*Math.max(0,v.x+v.y)*.9;
               amber+=edge*Math.max(0,-v.x+v.y)*.64;
               amber+=glow*1.4;
@@ -211,7 +219,7 @@ export function fieldCPU(canvas,portrait=false) {
     const opaque=[],surfaces=[],decals=[];
     scene.traverseVisible(o=>{if(o.isMesh)(o.material.transparent?decals:o.material.map?surfaces:opaque).push(o);});
     const bright=scene.background.r<.05?.94:1.12;
-    for(const list of [opaque,surfaces,decals])for(const o of list)drawMesh(o,bright,scene.userData.workLamp);
+    for(const list of [opaque,surfaces,decals])for(const o of list)drawMesh(o,bright,scene.userData.workLamp,camera.position);
     ctx.putImageData(frame,0,0);
   }};
 }

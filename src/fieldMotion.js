@@ -7,7 +7,7 @@ export const damp=(v,goal,k,dt)=>goal+(v-goal)*Math.exp(-k*dt);
 export const angleDiff=(goal,from)=>Math.atan2(Math.sin(goal-from),Math.cos(goal-from));
 const advance=(v,to,amount)=>v+clamp(to-v,-amount,amount);
 export function locomotion(heading) {
-  return {heading,speed:0,phase:Math.PI*.5,stride:0,run:0,lean:0,pivot:0,pivotPhase:0,aim:heading};
+  return {heading,speed:0,phase:Math.PI*.5,stride:0,run:0,lean:0,pivot:0,pivotPhase:0,spin:0,aim:heading};
 }
 export function move(m,pos,nav,path,input,dt) {
   const count=Math.ceil(dt*90);
@@ -23,19 +23,30 @@ export function move(m,pos,nav,path,input,dt) {
       // Ease off before a tight corner, retain momentum along straight segments.
       const next=path[1];
       const bend=next ? Math.abs(angleDiff(Math.atan2(next.x-point.x,next.z-point.z),m.aim)) : Math.PI;
-      const exit=next ? 2.1*Math.max(0,Math.cos(bend*.83)) : 0;
-      requested=Math.min(2.13,Math.max(.22,Math.sqrt(13*dist+exit*exit)));
+      const exit=next ? 1.87*Math.max(0,Math.cos(bend*.83)) : 0;
+      requested=Math.min(1.87,Math.max(.22,Math.sqrt(13*dist+exit*exit)));
     } else if(input.angle!=null) m.aim=input.angle;
 
-    const turn=angleDiff(m.aim,m.heading);
-    const spin=clamp(turn*10,-7.4,7.4);
-    m.heading+=Math.abs(turn)<.001?turn:spin*h;
+    let turn=angleDiff(m.aim,m.heading);
+    if(Math.abs(turn)>3.11 && Math.abs(m.spin)>1 && turn*m.spin<0) {
+      turn+=Math.sign(m.spin)*2*Math.PI;
+    }
+    // Ease into a pivot, then brake as the feet come into alignment.
+    // A very fast reversal can change sign at pi, so keep the selected
+    // turning side until the new direction is unambiguous.
+    const desired=clamp(turn*9.5,-6.93,6.93);
+    m.spin=advance(m.spin,desired,68*h);
+    if(Math.abs(m.spin*h)>Math.abs(turn) || Math.abs(turn)<.001)m.spin=turn/h;
+    const spin=m.spin;
+    m.heading+=spin*h;
     // Lead with the head and shoulders. Plant and turn before a reversal.
     const alignment=Math.max(0,Math.cos(turn));
     const pace=requested*alignment;
     m.speed=advance(m.speed,pace,(pace>m.speed?6.5:11.9)*h);
     const step=Math.min(point?dist:Infinity,m.speed*h*(requested?alignment:1));
-    const bearing=requested?m.aim:m.heading;
+    // On manual turns, arc into the new bearing after planting the foot.
+    // Navigation segments keep their pre-validated bearing around obstacles.
+    const bearing=point?m.aim:requested?m.aim-.38*turn*alignment:m.heading;
     const x=pos.x,z=pos.z;
     if(step>0) {
       if(point) {
@@ -61,7 +72,7 @@ export function move(m,pos,nav,path,input,dt) {
       // A small step at low stick pressure should not take several seconds.
       m.phase=(m.phase+Math.PI*delta/(actorScale*stepLength(m.run)*Math.max(.23,amount)))%(2*Math.PI);
     }
-    m.lean=damp(m.lean,clamp(turn*1.15,-1,1),20,h);
+    m.lean=damp(m.lean,clamp(turn*.76+spin*.047,-1,1),14,h);
     m.pivot=advance(m.pivot,Math.min(1,Math.abs(spin)*.16)*(1-amount),10*h);
     m.pivotPhase=(m.pivotPhase+Math.abs(spin)*h*2.45)%(2*Math.PI);
     if(amount || wasMoving || Math.abs(turn)>.0001 || m.stride || m.pivot)dirty=true;

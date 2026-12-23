@@ -22,6 +22,7 @@ export function buildField(sc) {
     const l=new T.PointLight(color,intensity,range,1.65);
     l.position.set(x,y,z);scene.add(l);
     pool(x,.012,z,4.9,4.3,color,.115);
+    return l;
   }
   const bystanders=[];
   function person(x,z,kind,rotation=0) {
@@ -38,7 +39,7 @@ export function buildField(sc) {
   sun.position.set(-5,8,-3);scene.add(sun);
   light(-3.35,3,-1,warm?'#ffce93':'#85dfff',night?14:10);
   light(3.5,2.9,-3,warm?'#ffeab5':'#ffc989',night?17:10);
-  light(1.8,4,4,night?'#c1daff':'#e4f7ff',8);
+  const fill=light(1.8,4,4,night?'#c1daff':'#e4f7ff',8);
 
   function texture(name,base,kind) {
     const mat=paint(name,1536,kind==='wall'?512:1280,(ctx,w,h)=>{
@@ -81,10 +82,21 @@ export function buildField(sc) {
     for(let i=-width/2+.1;i<width/2;i+=width/5)box(g,steel,i,2.21,.09,.145,4.42,.15);
     box(g,'#132332',0,4.56,.08,width,.3,.32);
   }
+  // Continue the floor and side walls beyond the walkable rectangle so a
+  // wide oblique shot never reveals the edge of the set. Keep the original
+  // floor's texture coordinates intact (its light bake is in world space).
+  const floorDepth=floor.scale.y;
+  const apron=sheet(f,floor.material,0,0,floorDepth,floor.scale.x,floorDepth,true);
+  apron.rotation.z=Math.PI;
   if(!street) {
     wall(0,-5.53,15.4);
     wall(-7.69,.74,12.54,Math.PI/2);
     wall(7.69,.74,12.54,-Math.PI/2);
+    for(const d of [-1,1]) {
+      wall(7.69*d,13.28,12.54,-d*Math.PI/2);
+      add('#15273a',7.87*d,8.39,7,.47,7.56,25.1);
+    }
+    add('#15273a',0,8.08,-5.69,15.4,7.54,.35);
     for(let i=-6;i<=6;i+=4) {
       fixture(art,i,3.66,-4.81,5.4,1.51,warm?'#ffe2bf':'#8ddfff',.37);
       add(dark,i,3.83,-5.12,2.94,.13,.42);
@@ -613,8 +625,8 @@ export function buildField(sc) {
   art.batch();
   const dust=particles(art,scene,night,bg==='gym');
   const hero=character(art,scene);
-  const shadow=shade(0,0,.81,.53);
-  const cast=actorShadow(art,hero,'player');
+  const shadow=shade(0,0,.66,.43);
+  const cast=actorShadow(art,hero,'player',bg==='gym');
   // Directional work light stays tied to the investigator rather than the camera.
   const beam=night?pool(0,.06,0,2.28,3.83,'#ffe8bb',.115):null;
   const lightTarget=new T.Object3D();
@@ -622,6 +634,11 @@ export function buildField(sc) {
   if(lamp) { scene.add(lamp,lightTarget);lamp.target=lightTarget; }
 
   function update(pos,angle,phase,stride,t,run,turn,inspect,gaze,pivot,pivotPhase,eye=pos) {
+    // Broad, soft fill from the camera side. Its distance stays constant
+    // while orbiting, and the light on the floor remains tied to the room.
+    const azimuth=Math.atan2(eye.x-pos.x,eye.z-pos.z);
+    fill.position.set(pos.x+Math.sin(azimuth+.43)*2.5,3.42,pos.z+Math.cos(azimuth+.43)*2.5);
+    fill.intensity=(night?5.3:3.7)+inspect*1.55;
     dust(t);
     for(const shift of windows)shift(eye);
     const onMat=bg==='gym' ? T.MathUtils.smoothstep(Math.min(2-Math.abs(pos.x+4.8),2.09-Math.abs(pos.z+.96)),-.18,.18):0;
@@ -637,11 +654,15 @@ export function buildField(sc) {
     }
     if(lamp) {
       const x=Math.sin(angle),z=Math.cos(angle);
-      lamp.position.set(pos.x+x*.22,.96,pos.z+z*.22);
-      lightTarget.position.set(pos.x+x*3.3,.18,pos.z+z*3.3);
+      lamp.position.set(pos.x+x*.21,.715-.165*inspect,pos.z+z*.21);
+      const distance=3.1-2.1*inspect;
+      lightTarget.position.set(pos.x+x*distance,.08,pos.z+z*distance);
+      lamp.intensity=3.6-2.81*inspect;
       beam.rotation.order='YXZ';
       beam.rotation.y=angle;
-      beam.position.set(pos.x+x*2.62,.038,pos.z+z*2.62);
+      beam.scale.set(1.98-.99*inspect,3.44-2.21*inspect,1);
+      beam.material.opacity=.10+.125*inspect;
+      beam.position.set(pos.x+x*distance*.86,.055,pos.z+z*distance*.86);
     }
     shadow.position.set(pos.x,.058,pos.z);
 

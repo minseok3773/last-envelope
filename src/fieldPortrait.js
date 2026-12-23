@@ -19,8 +19,8 @@ export function preparePortrait() {
   let yaw=.27,full=false,drag,frame,last=0;
   function paint(now) {
     const time=matchMedia('(prefers-reduced-motion: reduce)').matches?1:now*.001;
-    camera.position.set(0,full?1.29:1.685,full?4.27:1.93);
-    camera.lookAt(0,full?1:1.573,0);
+    camera.position.set(0,full?1.42:1.927,full?5.03:2.63);
+    camera.lookAt(0,full?1.155:1.8,0);
     camera.updateMatrixWorld();
     hero.pose(0,0,time);
     hero.root.rotation.y=yaw;
@@ -29,7 +29,7 @@ export function preparePortrait() {
   renderer.setSize(560,560);
   paint(1000);
   const ctx=icon.getContext('2d');
-  ctx.drawImage(panel,54,54,452,452,0,0,icon.width,icon.height);
+  ctx.drawImage(panel,12,12,536,536,0,0,icon.width,icon.height);
   button.dataset.ready='true';
   button.hidden=false;
   function tick(now) {

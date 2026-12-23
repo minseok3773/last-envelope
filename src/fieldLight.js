@@ -98,23 +98,33 @@ export function fixture(art,x,y,z,w,h,color,opacity) {
 
 // A small, soft projected shadow follows the animated joints, including the
 // planted boot, on devices that don't expose GPU shadow maps.
-export function actorShadow(art,actor,name) {
+export function actorShadow(art,actor,name,workLight=false) {
   const m=art.paint('cast-'+name,192,192,()=>{},false);
   const sheet=art.sheet(art.fixed,m,0,.049,0,3.6,3.6,true);
   const c=m.map.image.getContext('2d');
   const v=new T.Vector3();
   m.map.generateMipmaps=false;m.map.minFilter=T.LinearFilter;
   m.opacity=.46;
+  let castX=.49,castZ=.32;
   function joint(node,up=0,forward=0) {
     v.set(0,up,forward).applyMatrix4(node.matrixWorld);
-    return [v.x-sheet.position.x+.49*v.y,v.z-sheet.position.z+.32*v.y];
+    return [v.x-sheet.position.x+castX*v.y,v.z-sheet.position.z+castZ*v.y];
   }
   function stroke(a,b,w) {
     c.lineWidth=w*actor.root.scale.x;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();
   }
   return ()=>{
     actor.root.updateMatrixWorld(true);
-    sheet.position.x=actor.root.position.x+.35;sheet.position.z=actor.root.position.z+.2;
+    const {x,z}=actor.root.position;
+    if(workLight) {
+      const dx=x+2.48,dz=z+.24,distance=Math.hypot(dx,dz);
+      const weight=1-T.MathUtils.smoothstep(distance,.35,4.55);
+      const scale=1.18*weight/Math.max(.76,distance);
+      castX=.49*(1-weight)+dx*scale;
+      castZ=.32*(1-weight)+dz*scale;
+      m.opacity=.44+.18*weight;
+    }
+    sheet.position.set(x+.51*castX,.049,z+.51*castZ);
     c.clearRect(0,0,192,192);c.save();
     c.translate(96,96);c.scale(192/3.6,192/3.6);
     c.lineCap='round';c.strokeStyle='#030814';
@@ -132,7 +142,7 @@ export function actorShadow(art,actor,name) {
     // directly under each boot that disappears as the foot lifts.
     c.save();
     c.globalCompositeOperation='destination-out';
-    const fade=c.createLinearGradient(69,78,161,114);
+    const fade=c.createLinearGradient(96-castX*27,96-castZ*27,96+castX*102,96+castZ*102);
     fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000b');
     c.fillStyle=fade;c.fillRect(0,0,192,192);c.restore();
     for(const l of actor.limbs) {

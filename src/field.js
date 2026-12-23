@@ -1,7 +1,8 @@
+import { cameraRig, advanceCamera, frameCamera, resetCamera, dragCamera, lens, basePitch } from './fieldCamera.js';
 import { preparePortrait } from './fieldPortrait.js';
 import * as T from '../assets/vendor/three.js';
 import { fieldCPU } from './fieldCPU.js';
-import { angleDiff, damp, locomotion, move } from './fieldMotion.js';
+import { angleDiff, locomotion, move } from './fieldMotion.js';
 import { buildField } from './fieldSets.js';
 import { spot, reach, distance, start } from './fieldMap.js';
 import { blocked } from './watch.js';
@@ -10,13 +11,13 @@ const $=s=>document.querySelector(s);
 const stage=$('#stage'), area=$('#field'), surface=$('#world'), markers=$('#field-pins');
 const view=$('#field-view'), list=$('#field-list');
 const action=$('#field-action'), stick=$('#stick'), radar=$('#radar').getContext('2d');
-const camera=new T.PerspectiveCamera(48,16/9,.09,52);
+const camera=new T.PerspectiveCamera(lens,16/9,.09,52);
 const ray=new T.Raycaster(), floor=new T.Plane(new T.Vector3(0,1,0),0);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set();
 const clamp=T.MathUtils.clamp;
 let frameCost=34, movingWidth, fullWidth, viewHeight=900, economy=false;
-let focus, motion, inspection, zoomGoal=1, yawGoal=0, recovering, lastDraw=0, idleInterval=64;
+let focus, motion, inspection, tracking=false, recovering, lastDraw=0, idleInterval=64;
 function resizeView() {
   if (!active || !view.clientHeight) return;
   viewHeight=view.clientHeight;
@@ -27,7 +28,7 @@ function resizeView() {
 if (window.ResizeObserver) new ResizeObserver(resizeView).observe(view);
 else addEventListener('resize',()=>requestAnimationFrame(resizeView));
 let renderer, world, room, spots, frame, current, active=false, disabled=false;
-let player, facing, travel, target, then, dirty, yaw=0, zoom=1;
+let player, facing, travel, target, then, dirty;
 document.addEventListener('fieldmaterialready',()=>{dirty=true;});
 let pointer, analog, stickId, intro=[], introTime=0;
 let savePosition, onFallback, inputTimer;
@@ -77,7 +78,7 @@ function drawMap() {
 // Reserve the projected silhouette, even while the camera is orbiting or zoomed.
 const silhouette={};
 function locateActor() {
-  vec.set(player.x,1.29,player.z).project(camera);
+  vec.set(player.x,1.145,player.z).project(camera);
   silhouette.x=800*(1+vec.x);
   silhouette.top=viewHeight*.5*(1-vec.y);
   vec.set(player.x,0,player.z).project(camera);
@@ -124,22 +125,16 @@ function draw() {
   const {phase,stride,run,lean,pivot,pivotPhase}=motion;
   const now=performance.now();
   lastDraw=now;
-  const study=inspection?T.MathUtils.smoothstep(inspection.elapsed,.14,.71):
-    recovering?1-T.MathUtils.smoothstep(recovering.elapsed,0,.56):0;
+  const study=inspection?T.MathUtils.smoothstep(inspection.elapsed,.082,.865):
+    recovering?1-T.MathUtils.smoothstep(recovering.elapsed,0,.73):0;
   const point=(inspection||recovering)?.point;
   const low=point?.y<1.23;
-  const depth=reduce.matches?1:zoom*(1-.112*study);
-  const toward=study*.34;
-  const cx=focus.x+Math.sin(facing)*toward,cz=focus.z+Math.cos(facing)*toward;
-  const dist=6.81*depth;
-  // A lagged dolly follows the actor, staying inside the two side walls.
-  camera.position.set(clamp(cx+Math.sin(yaw)*dist,-7.26,7.26),.62+3.05*depth,cz+Math.cos(yaw)*dist);
-  camera.lookAt(cx,.78-.17*study*(low?1:0),cz);
-  camera.updateMatrixWorld();
+  frameCamera(camera,focus,reduce.matches?0:study,point);
   world.update(player,facing,phase,stride,reduce.matches?0:now*.001,run,lean,
     low?study:0,low?0:study*(1.55-(point?.y??1.55))*.38,pivot,pivotPhase,camera.position);
   // Preserve the pixel budget as the phone changes shape.
-  const moving=stride>0 || pivot>0 || travel.length || (inspection && inspection.elapsed<.71) || recovering;
+  const moving=inspection ? inspection.elapsed<.865 :
+    tracking || stride>0 || pivot>0 || travel.length || recovering;
   const base=moving ? movingWidth : fullWidth;
   const width = Math.round(base * Math.min(1,Math.sqrt(900/viewHeight)));
   const height = Math.round(width / camera.aspect);
@@ -170,6 +165,7 @@ function draw() {
   const hint=p ? p.h.label : '';
   if(action.lastElementChild.textContent!==hint)action.lastElementChild.textContent=hint;
   if(travel.length)project(travel.at(-1),$('#walk-destination'));
+  reset.hidden=!!inspection || (Math.abs(focus.goal.yaw)+Math.abs(focus.goal.pitch-basePitch)+Math.abs(focus.goal.zoom-1)<.001);
   drawMap();dirty=false;
 }
 function go(to,point=null) {
@@ -190,7 +186,9 @@ function investigate(p) {
   motion.aim=look(player,p);
   recovering=null;
   if(reduce.matches) return finishInspection(p);
-  inspection={point:p,elapsed:0};
+  // Keep the same side of the subject throughout the move and its return.
+  const side=Math.sin(focus.bearing)*(p.z-player.z)-Math.cos(focus.bearing)*(p.x-player.x);
+  inspection={point:{...p,orbit:side<0?-1:1},elapsed:0};
   wakeInput();
   area.classList.add('inspecting');
   dirty=true;
@@ -199,7 +197,7 @@ function finishInspection(p) {
   facing=motion.heading=motion.aim;
   if(reduce.matches) {
     motion=locomotion(facing);
-    inspection={point:p,elapsed:.8};
+    inspection={point:p,elapsed:.95};
     draw();
   }
   // Copy immediately after drawing so a WebGL drawing buffer can be discarded.
@@ -244,15 +242,16 @@ function step(now) {
   }
   if(recovering) {
     recovering.elapsed+=dt;
-    if(recovering.elapsed>.56 || length>.1 || travel.length)recovering=null;
+    if(length>.1 || travel.length)recovering.elapsed+=dt*.84;
+    if(recovering.elapsed>.73)recovering=null;
     dirty=true;
   }
   if(length>.1 && travel.length)cancelTravel();
   const following=travel.length>0;
   const sprint=keys.has('ShiftLeft')||keys.has('ShiftRight')||analog?.sprint;
   const input=length>.1 && !inspection ? {
-    speed:Math.min(1,length)*(sprint?2.91:1.16),
-    angle:Math.atan2(dx,dz)+yaw,
+    speed:Math.min(1,length)*(sprint?2.37:.98),
+    angle:Math.atan2(dx,dz)+focus.bearing,
   } : {speed:0};
   if(move(motion,player,world.nav,travel,input,dt))dirty=true;
   facing=motion.heading;
@@ -262,15 +261,9 @@ function step(now) {
     if(target && distance(player,target)<=reach) {investigate(target);return;}
     cancelTravel();dirty=true;
   }
-  if(Math.abs(yawGoal-yaw)+Math.abs(zoomGoal-zoom)>.0001) {
-    yaw=damp(yaw,yawGoal,15,dt);zoom=damp(zoom,zoomGoal,12,dt);dirty=true;
-  }
-  const cx=player.x*.85,cz=clamp(player.z-1.25,-3.84,3.45);
-  if(Math.hypot(focus.x-cx,focus.z-cz)>.001) {
-    focus.x=reduce.matches?cx:damp(focus.x,cx,9,dt);
-    focus.z=reduce.matches?cz:damp(focus.z,cz,9,dt);
-    dirty=true;
-  }
+  const wasTracking=tracking;
+  tracking=advanceCamera(focus,player,motion,world.blocks,dt,reduce.matches);
+  if(tracking||wasTracking)dirty=true;
   if(!motion.stride && !inspection && !travel.length && !delta && focus.unsaved && Math.abs(angleDiff(motion.aim,facing))<.005) {
     savePosition({...player,facing});focus.unsaved=false;
   }
@@ -290,9 +283,9 @@ function step(now) {
     }
   }
   if(dirty || (!reduce.matches && !pointer && now-lastDraw>=idleInterval))draw();
-  if(inspection?.elapsed>=.8)return finishInspection(inspection.point);
+  if(inspection?.elapsed>=.96)return finishInspection(inspection.point);
   if(length>.1 || motion.speed || motion.stride || motion.pivot || travel.length ||
-    inspection || recovering || Math.abs(yaw-yawGoal)+Math.abs(zoom-zoomGoal)>.001)wakeInput();
+    inspection || recovering || tracking)wakeInput();
 }
 
 export function enterField(sc,points,position,remember,failed,prologue=false) {
@@ -314,14 +307,15 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     if(room!==sc) {
       leaveField();
       world=buildField(sc);room=sc;
-      yaw=yawGoal=0; zoom=zoomGoal=1;
+      focus=null;
     }
     savePosition=remember;
     const pos=position&&world.nav.free(position.x,position.z)?position:start;
     player={x:pos.x,z:pos.z}; facing=pos.facing??Math.PI;
     motion=locomotion(facing);inspection=null;
     still.remove();
-    focus={x:player.x*.85,z:clamp(player.z-1.25,-3.84,3.45)};
+    if(!recovering || !focus)focus=cameraRig(player);
+    tracking=false;
     area.classList.remove('inspecting');
     markers.replaceChildren();
     list.replaceChildren();
@@ -373,6 +367,7 @@ const motionCodes=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft'
 addEventListener('keydown',e=>{
   if(!running() || e.ctrlKey || e.metaKey || e.altKey)return;
   if(motionCodes.includes(e.code)) {keys.add(e.code);e.preventDefault();wakeInput();}
+  if(e.code==='KeyR')resetView();
   if(e.code==='Escape') {cancelTravel();dirty=true;}
   if(e.code==='KeyE'||(e.code==='Space'&&!e.target.closest?.('button'))) {
     e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)investigate(current);
@@ -385,20 +380,27 @@ addEventListener('pagehide',()=>{if(active && (focus.unsaved || motion.stride>0)
 action.onclick=()=>investigate(current);
 surface.addEventListener('webglcontextlost',()=>fallback('WebGL context lost'));
 surface.oncontextmenu=e=>e.preventDefault();
+const reset=$('#reset-camera');
+function resetView() {
+  if(!running())return;
+  resetCamera(focus);reset.blur();dirty=true;wakeInput();
+}
+reset.onclick=resetView;
 surface.onwheel=e=>{
   if(!running() || reduce.matches)return;
-  e.preventDefault();zoomGoal=clamp(zoomGoal+e.deltaY*.00084,.76,1.42);dirty=true;wakeInput();
+  e.preventDefault();focus.goal.zoom=clamp(focus.goal.zoom+e.deltaY*.00076,.71,1.36);dirty=true;wakeInput();
 };
 surface.onpointerdown=e=>{
   if(!running())return;
-  surface.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,yaw,id:e.pointerId};
+  surface.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,yaw:focus.bearing,pitch:focus.pitch,id:e.pointerId};
 };
 surface.onpointermove=e=>{
   if(pointer?.id!==e.pointerId || !running() || reduce.matches)return;
-  const delta=e.clientX-pointer.x;
-  if(Math.abs(delta)>6 || pointer.drag) {
+  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
+  if(Math.hypot(dx,dy)>6 || pointer.drag) {
     pointer.drag=true;
-    yawGoal=clamp(pointer.yaw-delta*.004,-.65,.65);dirty=true;wakeInput();
+    const rect=surface.getBoundingClientRect();
+    dragCamera(focus,pointer,dx/rect.width,dy/rect.height);dirty=true;wakeInput();
   }
 };
 surface.onpointercancel=()=>{pointer=null;};
