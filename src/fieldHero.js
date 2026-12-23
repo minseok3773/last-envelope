@@ -1,43 +1,10 @@
+import { softFace } from './fieldFace.js';
 // Original character for the field and the dossier. Sculpt the locks in
 // layers over a rounded crown so the outline reads even from a high camera.
 export function detectiveHead(art,head) {
   const {group,form,oval,batch}=art;
-  const skin='#ffdabd',hair='#392437',chestnut='#593546';
-  form(head,skin,[
-    [-.077,.026,.03,.05],[-.069,.066,.074,.044],[-.047,.106,.095,.03],
-    [-.021,.129,.113,.017],[.021,.137,.127,.005],[.071,.132,.129,.002],
-    [.118,.133,.127],[.18,.127,.121],[.229,.094,.097],[.26,0,0]
-  ],.89);
-  const eyes=group(head,0,.038,0);
-  for(const d of [-1,1]) {
-    oval(head,skin,d*.126,.017,-.002,.022,.036,.023);
-    oval(head,'#ed9984',d*.14,.017,.005,.009,.022,.016);
-    oval(head,'#ffd275',d*.136,-.012,.014,.01,.01,.01);
-    const eye=(c,y,z,w,h,depth,dx=0)=>{
-      const part=oval(eyes,c,d*.058+dx,y*1.09,z+.002,w*1.11,h*1.1,depth);
-      part.rotation.y=d*.34;
-    };
-    eye('#392539',.003,.122,.033,.034,.008);
-    eye('!#fff3e9',-.001,.124,.031,.029,.008);
-    eye('!#1c2037',.001,.128,.022,.030,.007);
-    eye('!#177e92',-.009,.131,.018,.019,.006);
-    eye('!#172238',.006,.134,.012,.02,.005);
-    eye('!#79f9eb',-.019,.134,.01,.005,.004);
-    eye('!#fffaff',.012,.138,.0085,.0087,.004,-.007);
-    eye('!#fff4bb',-.013,.141,.006,.0015,.002,.005);
-    eye('!#fff4bb',-.013,.141,.0015,.006,.002,.005);
-    eye('!#fcfef6',-.01,.139,.0037,.004,.003,.006);
-    oval(head,hair,d*.056,.094,.118,.032,.005,.006).rotation.set(0,.35*d,-.058*d);
-    oval(head,'#ff9d9b',d*.084,-.011,.107,.025,.009,.004).rotation.y=d*.6;
-    for(let j=-1;j<=1;j++)oval(head,'!#ffe1be',d*(.084+j*.009),-.011,.113-j*.006,.0014,.004,.0017).rotation.z=-.37;
-
-
-  }
-  batch(eyes);
-  oval(head,'#ffbb9b',0,.008,.13,.009,.008,.006);
-  // Smile follows the curve of the cheeks.
-  for(let i=-5;i<=5;i++)oval(head,'#8a4652',i*.00345,-.038+i*i*.00033,
-    .128-.000099*i*i,.0029,.0026,.0026);
+  const hair='#392437',chestnut='#593546';
+  const animateFace=softFace(art,head);
   form(head,hair,[[-.012,.09,.058,-.075],[.03,.131,.092,-.051],[.096,.147,.128,-.026],
     [.161,.155,.149,-.013],[.222,.143,.14,-.018],[.272,.094,.11,-.012],[.299,0,0,-.03]]);
   // Curving tapered sections, with a narrow copper glint along the ridge.
@@ -50,7 +17,7 @@ export function detectiveHead(art,head) {
   }
   for(let i=-4;i<=4;i++) {
     const x=i*.031,flow=i<2?-1:1;
-    lock(x,.176-.019*Math.abs(i),.135-4.05*x*x,.046,.091+.013*Math.cos(i*4),
+    lock(x,.183-.017*Math.abs(i),.14-3.64*x*x,.046,.077+.012*Math.cos(i*4),
       flow*.47,flow*.065,[chestnut,'#4a2f40','#674050'][(i+6)%3]);
     lock(x-.007,.205-.009*Math.abs(i),.146-3.99*x*x,.014,.062,flow*.63,-.14,'#885160');
   }
@@ -97,8 +64,7 @@ export function detectiveHead(art,head) {
     [.062,.01,.008,0,-.062],[.065,0,0,0,-.085]]);
   return (t,phase,weight,run)=>{
     cap.rotation.z=-.087+.027*weight*Math.sin(phase-.3);
-    const tick=(t+1.22)%4.16;
-    eyes.scale.y=1.05-.998*Math.max(0,1-Math.abs(tick-.18)*9.1);
+    animateFace(t,weight);
     curl.rotation.z=.23*Math.sin(t*1.8)+weight*(.26+.18*run)*Math.cos(phase*2-.26);
   };
 }

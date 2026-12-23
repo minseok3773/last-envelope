@@ -6,8 +6,15 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const damp=(v,goal,k,dt)=>goal+(v-goal)*Math.exp(-k*dt);
 export const angleDiff=(goal,from)=>Math.atan2(Math.sin(goal-from),Math.cos(goal-from));
 const advance=(v,to,amount)=>v+clamp(to-v,-amount,amount);
+// Walking tempo applies to both keyboard and stick. Navigation and sprint
+// keep their original speeds, strides and timing.
+const walkTempo=1.5;
+export function manualMotion(length,angle,sprint=false) {
+  const tempo=sprint?1:walkTempo;
+  return {speed:Math.min(1,length)*(sprint?2.37:.98*tempo),angle,tempo};
+}
 export function locomotion(heading) {
-  return {heading,speed:0,phase:Math.PI*.5,stride:0,run:0,lean:0,pivot:0,pivotPhase:0,spin:0,aim:heading};
+  return {heading,tempo:1,speed:0,phase:Math.PI*.5,stride:0,run:0,lean:0,pivot:0,pivotPhase:0,spin:0,aim:heading};
 }
 export function move(m,pos,nav,path,input,dt) {
   const count=Math.ceil(dt*90);
@@ -17,6 +24,7 @@ export function move(m,pos,nav,path,input,dt) {
     const point=path[0];
     const dist=point ? distance(pos,point) : 0;
     let requested=input.speed;
+    if(point || requested)m.tempo=point?1:(input.tempo??1);
     if(point) {
       if(dist<.0001){path.shift();continue;}
       m.aim=Math.atan2(point.x-pos.x,point.z-pos.z);
@@ -42,7 +50,7 @@ export function move(m,pos,nav,path,input,dt) {
     // Lead with the head and shoulders. Plant and turn before a reversal.
     const alignment=Math.max(0,Math.cos(turn));
     const pace=requested*alignment;
-    m.speed=advance(m.speed,pace,(pace>m.speed?6.5:11.9)*h);
+    m.speed=advance(m.speed,pace,(pace>m.speed?6.5:11.9)*h*m.tempo);
     const step=Math.min(point?dist:Infinity,m.speed*h*(requested?alignment:1));
     // On manual turns, arc into the new bearing after planting the foot.
     // Navigation segments keep their pre-validated bearing around obstacles.
@@ -63,7 +71,9 @@ export function move(m,pos,nav,path,input,dt) {
       }
     }
     const delta=Math.hypot(pos.x-x,pos.z-z),speed=delta/h;
-    const localSpeed=speed/actorScale;
+    // Select the pose from unscaled speed. Phase below follows actual
+    // distance, so faster walking adds steps without blending into a run.
+    const localSpeed=speed/(actorScale*m.tempo);
     const amount=speed<.001?0:clamp(localSpeed/1.48,0,1);
     const wasMoving=m.stride>0 || m.pivot>0 || Math.abs(m.lean)>.001;
     m.run=damp(m.run,clamp((localSpeed-1.76)/1.9,0,1),11,h);

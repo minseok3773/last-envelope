@@ -4,7 +4,7 @@ import { cameraRig, advanceCamera, dragCamera, resetCamera, frameCamera, lens, b
 import assert from 'node:assert/strict';
 import { STORY } from '../src/story.js';
 import { character, stepLength, actorScale } from '../src/fieldActor.js';
-import { move, locomotion, angleDiff } from '../src/fieldMotion.js';
+import { move, locomotion, manualMotion, angleDiff } from '../src/fieldMotion.js';
 import { studio } from '../src/fieldArt.js';
 import * as T from '../assets/vendor/three.js';
 import { buildField } from '../src/fieldSets.js';
@@ -107,12 +107,31 @@ for(const fps of [12,30,60,120]) {
   const advance=(input,frames)=>{
     for(let i=0;i<frames;i++)move(m,p,nav,[],input,1/fps);
   };
-  advance({speed:.98,angle:0},fps);
-  assert.ok(Math.abs(p.z-.91)<.02,'frame rate changed walk distance');
+  // Compare actual position and unwrapped foot phase with the previous
+  // walking speed, including the acceleration ramp and partial stick inputs.
+  for(const pressure of [.31,.65,1]) {
+    function trace(input) {
+      const state=locomotion(0),pos={x:0,z:0};
+      let radians=0;
+      for(let i=0;i<fps*2;i++) {
+        const prev=state.phase;
+        move(state,pos,nav,[],input,1/fps);
+        radians+=angleDiff(state.phase,prev);
+      }
+      return {metres:pos.z,radians,run:state.run};
+    }
+    const old=trace({speed:.98*pressure,angle:0});
+    const fast=trace(manualMotion(pressure,0));
+    for(const k of ['metres','radians'])assert.ok(Math.abs(fast[k]/old[k]-1.5)<.00001,k);
+    assert.ok(Math.abs(fast.run-old.run)<.00001,'walking changed gait');
+  }
+  assert.equal(manualMotion(1,0,true).speed,2.37);
+  advance(manualMotion(1,0),fps);
+  assert.ok(Math.abs(p.z-1.365)<.02,'frame rate changed walk distance');
   const z=p.z;
-  advance({speed:2.37,angle:Math.PI},Math.floor(fps*.175));
+  advance(manualMotion(1,Math.PI,true),Math.floor(fps*.175));
   assert.ok(Math.abs(z-p.z)<.01,'slid backwards before pivot');
-  advance({speed:2.37,angle:Math.PI},fps);
+  advance(manualMotion(1,Math.PI,true),fps);
   assert.ok(Math.abs(angleDiff(Math.PI,m.heading))<.001);
   assert.ok(m.run>.97 && p.z<z-1.47,'sprint');
   const end=p.z;

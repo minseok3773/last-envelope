@@ -78,8 +78,8 @@ export function studio(scene) {
   }
   const shade=(x,z,w,d)=>pool(x,.016,z,w,d,'#000000',.82);
   // Cross sections allow a tapered coat, folded trouser legs and fitted shoulders.
-  function form(p,color,rings,power=1) {
-    const verts=[], indices=[], n=16;
+  function form(p,color,rings,power=1,n=16) {
+    const verts=[], indices=[];
     const curve=x=>Math.sign(x)*Math.pow(Math.abs(x),power);
     rings.forEach(([y,rx,rz,offset=0,lateral=0],k)=>{
       for (let i=0;i<n;i++) {
@@ -120,7 +120,11 @@ export function studio(scene) {
         for(let j=0;j<position.count;j++) {
           v.fromBufferAttribute(position,j).applyMatrix4(transform).toArray(pos,pos.length);
           v.fromBufferAttribute(normal,j).applyNormalMatrix(n).toArray(norm,norm.length);
-          m.material.color.toArray(colors,colors.length);
+          const tint=m.geometry.attributes.color;
+          if(tint) {
+            const base=m.material.color;
+            colors.push(base.r*tint.getX(j),base.g*tint.getY(j),base.b*tint.getZ(j));
+          } else m.material.color.toArray(colors,colors.length);
         }
         for(const id of m.geometry.index.array) ids.push(id+offset);
         m.removeFromParent();
@@ -139,5 +143,5 @@ export function studio(scene) {
     for(const item of [...materials.values(),...geometries,...textures])item.dispose();
     scene.clear();
   }
-  return {box,oval,cyl,form,finishCloth,group,paint,sheet,sign,shade,pool,fixed,batch,dispose,random};
+  return {mesh,box,oval,cyl,form,finish,finishCloth,group,paint,sheet,sign,shade,pool,fixed,batch,dispose,random};
 }

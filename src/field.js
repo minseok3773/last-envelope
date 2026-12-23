@@ -2,7 +2,7 @@ import { cameraRig, advanceCamera, frameCamera, resetCamera, dragCamera, lens, b
 import { preparePortrait } from './fieldPortrait.js';
 import * as T from '../assets/vendor/three.js';
 import { fieldCPU } from './fieldCPU.js';
-import { angleDiff, locomotion, move } from './fieldMotion.js';
+import { angleDiff, locomotion, manualMotion, move } from './fieldMotion.js';
 import { buildField } from './fieldSets.js';
 import { spot, reach, distance, start } from './fieldMap.js';
 import { blocked } from './watch.js';
@@ -249,10 +249,8 @@ function step(now) {
   if(length>.1 && travel.length)cancelTravel();
   const following=travel.length>0;
   const sprint=keys.has('ShiftLeft')||keys.has('ShiftRight')||analog?.sprint;
-  const input=length>.1 && !inspection ? {
-    speed:Math.min(1,length)*(sprint?2.37:.98),
-    angle:Math.atan2(dx,dz)+focus.bearing,
-  } : {speed:0};
+  const input=length>.1 && !inspection ?
+    manualMotion(length,Math.atan2(dx,dz)+focus.bearing,sprint) : {speed:0};
   if(move(motion,player,world.nav,travel,input,dt))dirty=true;
   facing=motion.heading;
   const delta=distance(player,old);
