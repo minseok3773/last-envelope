@@ -80,7 +80,7 @@ function bench(art) {
   sheet(g,mat,0,.046,-.14,3.99,4.17,true);
   // Standard bench height, bar span and plate diameters in metres.
   const rack=group(g,0,0,-.096);
-  rack.scale.set(.735,.77,.85);
+  rack.scale.set(.592,.583,.69);
   const pad=group(rack,0,.575,0);
   form(pad,'#672124',[[-.095,0,0],[-.094,.306,1.121],[-.072,.32,1.14],
     [.046,.32,1.14],[.081,.3,1.115],[.082,0,0]],.24);
@@ -138,12 +138,12 @@ export function gymDetails(art) {
       c.save();c.rotate(a);if(w===4)c.fillStyle='#b5311a';c.fillRect(-w/2,-h,w,18+h);c.restore();
     }
   },false);
-  cyl(f,'#111c26',2.02,2.515,-5.26,.35,.148).rotation.x=Math.PI/2;
-  sheet(f,dial,2.02,2.515,-5.169,.66,.66);
-  sign(f,'GYM   •   B1',2.02,1.937,-5.267,1.02,.183,'#f1d199','#20323e');
+  cyl(f,'#111c26',2.02,2.225,-5.26,.311,.148).rotation.x=Math.PI/2;
+  sheet(f,dial,2.02,2.225,-5.169,.584,.584);
+  sign(f,'GYM   •   B1',2.02,1.71,-5.267,1.02,.183,'#f1d199','#20323e');
   // Locker seams, number plates, hinges and vents.
   for(let j=-1;j<=1;j++){
-    const g=group(f,6.42+j*.552,0,-4.55);g.scale.y=.83;
+    const g=group(f,6.42+j*.502,0,-4.55);g.scale.set(.91,.678,1);
     for(const d of [-1,1])box(g,'#30404b',d*.252,1.24,.004,.018,2.37,.02);
     for(const y of [.38,1.76])box(g,'#7f8d92',.249,y,.032,.034,.095,.042);
     sign(g,'0'+(j+5),0,1.81,.024,.183,.097,'#fff6da','#22313d');

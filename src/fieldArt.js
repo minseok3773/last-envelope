@@ -35,6 +35,13 @@ export function studio(scene) {
     }
     return materials.get(color);
   }
+  function finishCloth(color) {
+    const key='cloth-'+color;
+    if(!materials.has(key))materials.set(key,new T.MeshPhongMaterial({
+      color,vertexColors:true,shininess:12,specular:0x10151d
+    }));
+    return materials.get(key);
+  }
   function mesh(parent,geo,color,x,y,z,w,h,d) {
     const obj=new T.Mesh(geom(geo),finish(color));
     obj.position.set(x,y,z); obj.scale.set(w,h,d); parent.add(obj);return obj;
@@ -132,5 +139,5 @@ export function studio(scene) {
     for(const item of [...materials.values(),...geometries,...textures])item.dispose();
     scene.clear();
   }
-  return {box,oval,cyl,form,group,paint,sheet,sign,shade,pool,fixed,batch,dispose,random};
+  return {box,oval,cyl,form,finishCloth,group,paint,sheet,sign,shade,pool,fixed,batch,dispose,random};
 }

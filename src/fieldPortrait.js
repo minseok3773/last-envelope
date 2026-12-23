@@ -1,0 +1,74 @@
+// The portrait, turntable and field share the same mesh and rig. Use a small
+// transparent software pass to avoid reserving another WebGL context on phones.
+import * as T from '../assets/vendor/three.js';
+import { studio } from './fieldArt.js';
+import { character } from './fieldActor.js';
+import { fieldCPU } from './fieldCPU.js';
+
+export function preparePortrait() {
+  const button=document.querySelector('#hero-badge');
+  const viewer=document.querySelector('#hero-viewer');
+  if(!viewer.showModal || button.dataset.ready)return;
+  const panel=viewer.querySelector('canvas'),icon=button.querySelector('canvas');
+  const close=viewer.querySelector('.back'),switchMode=viewer.querySelector('.zoom');
+  const scene=new T.Scene(),hero=character(studio(scene),scene);
+  scene.background=new T.Color('#92bdd0');
+  const camera=new T.PerspectiveCamera(30,1,.025,10);
+  const renderer=fieldCPU(panel,true);
+  hero.root.scale.setScalar(1);
+  let yaw=.27,full=false,drag,frame,last=0;
+  function paint(now) {
+    const time=matchMedia('(prefers-reduced-motion: reduce)').matches?1:now*.001;
+    camera.position.set(0,full?1.29:1.685,full?4.27:1.93);
+    camera.lookAt(0,full?1:1.573,0);
+    camera.updateMatrixWorld();
+    hero.pose(0,0,time);
+    hero.root.rotation.y=yaw;
+    renderer.render(scene,camera);
+  }
+  renderer.setSize(560,560);
+  paint(1000);
+  const ctx=icon.getContext('2d');
+  ctx.drawImage(panel,54,54,452,452,0,0,icon.width,icon.height);
+  button.dataset.ready='true';
+  button.hidden=false;
+  function tick(now) {
+    if(!viewer.open)return;
+    if(!document.hidden && now-last>(drag?16:66)) {
+      paint(now);last=now;
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  button.onclick=()=>{
+    if(viewer.open)return;
+    yaw=.28;
+    viewer.hidden=false;viewer.showModal();
+    paint(performance.now());frame=requestAnimationFrame(tick);
+  };
+  close.onclick=()=>viewer.close();
+  switchMode.onclick=()=>{
+    full=!full;
+    switchMode.textContent=full?'얼굴 보기':'전신 보기';
+    paint(performance.now());
+  };
+  viewer.onclose=()=>{
+    viewer.hidden=true;
+    cancelAnimationFrame(frame);drag=null;button.blur();
+  };
+  viewer.onclick=e=>{if(e.target===viewer)viewer.close();};
+  viewer.onkeydown=e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();
+      yaw+=e.key==='ArrowRight'?.23:-.23;
+    }
+    e.stopPropagation();
+  };
+  panel.onpointerdown=e=>{
+    panel.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,yaw,id:e.pointerId};
+  };
+  panel.onpointermove=e=>{
+    if(drag?.id===e.pointerId)yaw=drag.yaw+(e.clientX-drag.x)*6/panel.getBoundingClientRect().width;
+  };
+  panel.onlostpointercapture=()=>{drag=null;};
+}

@@ -2,8 +2,8 @@
 // Simpler diffuse light, texture sampling and a smaller moving frame keep input responsive.
 import * as T from '../assets/vendor/three.js';
 
-export function fieldCPU(canvas) {
-  const ctx=canvas.getContext('2d',{alpha:false});
+export function fieldCPU(canvas,portrait=false) {
+  const ctx=canvas.getContext('2d',{alpha:portrait});
   const cache=new WeakMap(), vertexCache=new WeakMap();
   const view=new T.Matrix4(), m=new T.Matrix4(), normal=new T.Matrix3();
   const v=new T.Vector3(), color=new T.Color();
@@ -16,13 +16,36 @@ export function fieldCPU(canvas) {
     frame=ctx.createImageData(width,height);
     pixels=frame.data;
   };
-  function texture(map) {
-    if(cache.get(map)?.version!==map.version) {
-      const c=map.image;
-      const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
-      cache.set(map,{version:map.version,bitmap:{data,width:c.width,height:c.height}});
+  function texture(map,e) {
+    let stored=cache.get(map);
+    if(stored?.version!==map.version) {
+      stored={version:map.version,levels:[]};
+      cache.set(map,stored);
     }
-    return cache.get(map).bitmap;
+    const c=map.image;
+    let level=0;
+    if(map.generateMipmaps && c.width>=128 && e[15]>.09) {
+      // Pre-filter small details (chalk lines, signs, cloth patches and
+      // concrete grain) over the footprint of a screen pixel. Quantise
+      // the chosen level so most moving frames need no new bitmap.
+      const projected=Math.hypot(e[0]*width,e[1]*height,e[3]*height*.62)*.5/e[15];
+      const ratio=c.width*map.repeat.x/Math.max(1,projected);
+      level=Math.min(4,Math.max(0,Math.floor(Math.log2(ratio)+.26)));
+    }
+    if(!stored.levels[level]) {
+      let bitmap=c;
+      if(level) {
+        bitmap=document.createElement('canvas');
+        bitmap.width=Math.max(1,c.width>>level);
+        bitmap.height=Math.max(1,c.height>>level);
+        const layer=bitmap.getContext('2d',{willReadFrequently:true});
+        layer.imageSmoothingQuality='high';
+        layer.drawImage(c,0,0,bitmap.width,bitmap.height);
+      }
+      const data=bitmap.getContext('2d').getImageData(0,0,bitmap.width,bitmap.height).data;
+      stored.levels[level]={data,width:bitmap.width,height:bitmap.height};
+    }
+    return stored.levels[level];
   }
   function triangle(a,b,c,mat,tex) {
     // Evaluate barycentric coordinates at pixel centres, interpolating 1/z and uv/z.
@@ -73,7 +96,7 @@ export function fieldCPU(canvas) {
         const k=i*4;
         if(depthWrite) {
           depth[i]=z;
-          pixels[k]=r; pixels[k+1]=g; pixels[k+2]=blue;
+          pixels[k]=r; pixels[k+1]=g; pixels[k+2]=blue;if(portrait)pixels[k+3]=255;
         } else {
           const keep=additive?1:1-alpha;
           pixels[k]=r*alpha+pixels[k]*keep;
@@ -90,11 +113,11 @@ export function fieldCPU(canvas) {
     p.i=i;p.u*=i;p.v*=i;
     return p;
   }
-  function drawMesh(obj,brightness) {
+  function drawMesh(obj,brightness,workLamp) {
     const {material:mat,geometry:geo}=obj;
     const {position,normal:n,uv,color:cols}=geo.attributes;
-    const tex=mat.map?texture(mat.map):null;
     m.multiplyMatrices(view,obj.matrixWorld);
+    const tex=mat.map?texture(mat.map,m.elements):null;
     let entry=vertexCache.get(obj);
     if(!entry) {
       const verts=Array.from({length:position.count},(_,j)=>({
@@ -106,12 +129,24 @@ export function fieldCPU(canvas) {
     }
     // Static surfaces keep their lighting and vertex storage while the camera moves.
     const {verts,transform}=entry;
-    const changed=!transform.equals(obj.matrixWorld);
+    const changed=entry.revision!==position.version || !transform.equals(obj.matrixWorld);
+    entry.revision=position.version;
     if(changed) {
       transform.copy(obj.matrixWorld);
       normal.getNormalMatrix(transform);
     }
+    // Approximate the key and work lights on moving clothes and faces on
+    // devices rendering without WebGL. Keep all static geometry cached.
     const e=m.elements,indices=geo.index.array;
+    const moving=changed && obj.userData.actor;
+    const world=transform.elements;
+    let lx=0,ly=0,lz=0,power=0;
+    if(moving && workLamp) {
+      lx=-2.48-world[12];ly=1.44-world[13];lz=-.24-world[14];
+      const distance=Math.max(.1,Math.hypot(lx,ly,lz));
+      power=1.16*Math.max(0,1-distance/4.7)**2;
+      lx/=distance;ly/=distance;lz/=distance;
+    }
     for(let j=0;j<position.count;j++) {
       const p=verts[j],x=position.getX(j),y=position.getY(j),z=position.getZ(j);
       p.z=e[3]*x+e[7]*y+e[11]*z+e[15];
@@ -127,9 +162,18 @@ export function fieldCPU(canvas) {
             blue=Math.max(0,.8*v.x+.51*v.y-.37*v.z);
             amber=Math.max(0,-v.x*.81+v.y*.24-.53*v.z);
             blue=blue*blue*blue; amber=amber*amber*amber;
+            if(moving) {
+              const glow=power*Math.max(0,lx*v.x+ly*v.y+lz*v.z);
+              const edge=portrait?Math.max(0,1-Math.abs(v.z))**3:0;
+              key+=(portrait?.163:.092)+.58*glow;
+              blue+=edge*Math.max(0,v.x+v.y)*.9;
+              amber+=edge*Math.max(0,-v.x+v.y)*.64;
+              amber+=glow*1.4;
+              blue*=1.26;
+            }
           }
         }
-        if(cols)color.fromBufferAttribute(cols,j);else color.copy(mat.color);
+        if(cols)color.fromBufferAttribute(cols,j).multiply(mat.color);else color.copy(mat.color);
         color.convertLinearToSRGB().multiplyScalar(key*255);
         p.r=color.r+blue*10+amber*47;
         p.g=color.g+blue*32+amber*28;
@@ -163,11 +207,11 @@ export function fieldCPU(canvas) {
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     depth.fill(0);
     const fog=scene.background.getHex();
-    new Uint32Array(pixels.buffer).fill(0xff000000|(fog&255)<<16|(fog&0xff00)|(fog>>>16));
+    new Uint32Array(pixels.buffer).fill(portrait?0:0xff000000|(fog&255)<<16|(fog&0xff00)|(fog>>>16));
     const opaque=[],surfaces=[],decals=[];
     scene.traverseVisible(o=>{if(o.isMesh)(o.material.transparent?decals:o.material.map?surfaces:opaque).push(o);});
     const bright=scene.background.r<.05?.94:1.12;
-    for(const list of [opaque,surfaces,decals])for(const o of list)drawMesh(o,bright);
+    for(const list of [opaque,surfaces,decals])for(const o of list)drawMesh(o,bright,scene.userData.workLamp);
     ctx.putImageData(frame,0,0);
   }};
 }

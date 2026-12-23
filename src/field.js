@@ -1,3 +1,4 @@
+import { preparePortrait } from './fieldPortrait.js';
 import * as T from '../assets/vendor/three.js';
 import { fieldCPU } from './fieldCPU.js';
 import { angleDiff, damp, locomotion, move } from './fieldMotion.js';
@@ -27,6 +28,7 @@ if (window.ResizeObserver) new ResizeObserver(resizeView).observe(view);
 else addEventListener('resize',()=>requestAnimationFrame(resizeView));
 let renderer, world, room, spots, frame, current, active=false, disabled=false;
 let player, facing, travel, target, then, dirty, yaw=0, zoom=1;
+document.addEventListener('fieldmaterialready',()=>{dirty=true;});
 let pointer, analog, stickId, intro=[], introTime=0;
 let savePosition, onFallback, inputTimer;
 const running=()=>active && !inspection && !blocked();
@@ -75,7 +77,7 @@ function drawMap() {
 // Reserve the projected silhouette, even while the camera is orbiting or zoomed.
 const silhouette={};
 function locateActor() {
-  vec.set(player.x,1.88,player.z).project(camera);
+  vec.set(player.x,1.29,player.z).project(camera);
   silhouette.x=800*(1+vec.x);
   silhouette.top=viewHeight*.5*(1-vec.y);
   vec.set(player.x,0,player.z).project(camera);
@@ -132,7 +134,7 @@ function draw() {
   const dist=6.81*depth;
   // A lagged dolly follows the actor, staying inside the two side walls.
   camera.position.set(clamp(cx+Math.sin(yaw)*dist,-7.26,7.26),.62+3.05*depth,cz+Math.cos(yaw)*dist);
-  camera.lookAt(cx,.955-.21*study*(low?1:0),cz);
+  camera.lookAt(cx,.78-.17*study*(low?1:0),cz);
   camera.updateMatrixWorld();
   world.update(player,facing,phase,stride,reduce.matches?0:now*.001,run,lean,
     low?study:0,low?0:study*(1.55-(point?.y??1.55))*.38,pivot,pivotPhase,camera.position);
@@ -174,7 +176,7 @@ function go(to,point=null) {
   if(!running())return;
   cancelTravel();
   if(point && distance(player,point)<=reach) { investigate(point);return; }
-  travel=world.nav.route(player,to,point?1.42:0);
+  travel=world.nav.route(player,to,point?1.13:0);
   wakeInput();
   target=point;
   point?.button.classList.add('enroute');
@@ -249,7 +251,7 @@ function step(now) {
   const following=travel.length>0;
   const sprint=keys.has('ShiftLeft')||keys.has('ShiftRight')||analog?.sprint;
   const input=length>.1 && !inspection ? {
-    speed:Math.min(1,length)*(sprint?4.03:1.62),
+    speed:Math.min(1,length)*(sprint?2.91:1.16),
     angle:Math.atan2(dx,dz)+yaw,
   } : {speed:0};
   if(move(motion,player,world.nav,travel,input,dt))dirty=true;
@@ -352,6 +354,7 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     $('#field-total').textContent=spots.filter(p=>!p.done).length;
     area.hidden=false;stage.classList.add('roaming');
     active=true;resizeView();then=performance.now();
+    try { preparePortrait(); } catch(error) {console.warn('Portrait unavailable',error);}
     draw();
     frame=requestAnimationFrame(step);
     if(recovering)wakeInput();

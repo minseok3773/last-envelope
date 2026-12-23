@@ -1,3 +1,4 @@
+import { materialDetail } from './fieldMaterials.js';
 // Surfaces are authored in scene space. Build the layers once, then let the
 // perspective camera and depth buffer handle them in both rendering paths.
 
@@ -75,6 +76,7 @@ export function wallBase(art,g,width,night,warm) {
     patina(c,w,h,true,night,random);
   });
   m.transparent=false;m.depthWrite=true;
+  materialDetail(m,'metal',5,1,.68);
   sheet(g,m,0,.57,.048,width,1.14);
 }
 

@@ -1,9 +1,10 @@
 import * as T from '../assets/vendor/three.js';
 import { studio } from './fieldArt.js';
 import { character } from './fieldActor.js';
-import { lightFloor, actorShadow, fixture } from './fieldLight.js';
+import { lightFloor, actorShadow, fixture, windowLight, particles } from './fieldLight.js';
 import { gymDetails, weather, displaySurface } from './fieldDetail.js';
 import { patina, skyline, wallBase, outside } from './fieldSurfaces.js';
+import { materialDetail } from './fieldMaterials.js';
 import { navigation } from './fieldMap.js';
 
 export function buildField(sc) {
@@ -29,6 +30,7 @@ export function buildField(sc) {
     bystanders.push({actor,rotation,x,z,cast:actorShadow(art,actor,bystanders.length)});
     solid(x,z,.63,.55);
   }
+  scene.userData.workLamp=bg==='gym';
   scene.background=new T.Color(night?'#0e1c2b':warm?'#cab598':'#8ba8b8');
   scene.fog=new T.FogExp2(night?0x102132:warm?0xbeab96:0x9fb9c4,night?.035:.023);
   scene.add(new T.HemisphereLight(night?0xb3d5fa:0xe6f3ff,warm?0xaf8560:0x758392,night?1.09:1.7));
@@ -39,16 +41,16 @@ export function buildField(sc) {
   light(1.8,4,4,night?'#c1daff':'#e4f7ff',8);
 
   function texture(name,base,kind) {
-    const mat=paint(name,1024,1024,(ctx,w,h)=>{
+    const mat=paint(name,1536,kind==='wall'?512:1280,(ctx,w,h)=>{
       ctx.fillStyle=base; ctx.fillRect(0,0,w,h);
       const plank=kind==='wood',wall=kind==='wall';
-      const step=plank?41:wall?256:128;
+      const step=plank?40:wall?256:128;
       for(let y=0;y<h;y+=step) {
         const dx=plank?331:step;
         for(let x=plank?-Math.floor(random()*340):0;x<w;x+=dx) {
           ctx.fillStyle='rgba(255,255,255,'+random()*.057+')';
           ctx.fillRect(x,y,dx,step);
-          ctx.strokeStyle='#090f1544';ctx.lineWidth=2;
+          ctx.strokeStyle=wall?'#090f1526':'#090f1536';ctx.lineWidth=2;
           ctx.strokeRect(x,y,dx,step);
           ctx.strokeStyle='#ffffff19';ctx.lineWidth=1;
           ctx.strokeRect(x+2,y+2,dx-4,step-4);
@@ -60,11 +62,14 @@ export function buildField(sc) {
       }
       weather(ctx,w,h,kind,night,random);
       if(!plank)patina(ctx,w,h,wall,night,random);
-      const grad=ctx.createRadialGradient(540,480,130,510,500,675);
+      const grad=ctx.createRadialGradient(w*.5,h*.44,w*.15,w*.5,h*.5,w*.68);
       grad.addColorStop(0,'#00000000');grad.addColorStop(1,'#050e19a8');
       ctx.fillStyle=grad; ctx.fillRect(0,0,w,h);
     });
     mat.transparent=false;mat.depthWrite=true;
+    if(kind==='wall')materialDetail(mat,'wall',3,1,night?.63:.36);
+    else if(kind==='wood')materialDetail(mat,'wood',3,3,.66);
+    else materialDetail(mat,street?'road':'floor',3,3,street?.53:night?.36:.28);
     return mat;
   }
   const floor=sheet(f,texture('floor',street?'#4b5661':warm?'#936849':night?'#465563':'#758996',warm?'wood':'tile'),0,0,0,street?24:15.4,street?(bg==='river'?11.3:22):13,true);
@@ -89,19 +94,21 @@ export function buildField(sc) {
     for(let i=-7;i<8;i+=2)shade(i,-5.32,4,1.43);
   }
   function windowAt(x,z,w) {
-    const g=group(f,x,0,z);
+    windowLight(art,x,z,w,night,warm);
+    const g=group(f,x,-.27,z);
     box(g,dark,0,2.33,0,w+.18,2.12,.125);
     windows.push(skyline(art,g,x,z,w,night));
     for(let j=1;j<4;j++)box(g,dark,w*(j/4-.5),2.33,.16,.065,2.04,.065);
     for(let j=0;j<7;j++)box(g,steel,0,3.33-j*.13,.19,w+.08,.045,.135).rotation.x=.34;
     if(night) {
-      fixture(art,x,2.35,z+.27,w*1.58,3.42,'#489be8',.25);
+      fixture(art,x,2.08,z+.27,w*1.58,3.42,'#489be8',.25);
     }
     box(g,silver,0,1.28,.134,w+.32,.097,.4);
   }
   function door(x,z,label='비상구') {
-    // A 2.2 m fire door, closer, inset wired glass, kick plate and crash bar.
+    // Fire door, closer, inset wired glass, kick plate and crash bar.
     const g=group(f,x,0,z);
+    g.scale.set(.82,.77,1);
     box(g,dark,0,1.17,0,1.58,2.34,.16);
     box(g,'#35554f',0,1.107,.1,1.37,2.214,.092);
     const door=paint('steel-door',256,448,(c,w,h)=>{
@@ -110,6 +117,7 @@ export function buildField(sc) {
       c.strokeStyle='#14282c99';c.lineWidth=4;c.strokeRect(5,4,w-10,h-9);
       c.fillStyle='#bcb0a32b';c.fillRect(9,7,2,h-8);
     });
+    materialDetail(door,'metal',1,1,.78);
     sheet(g,door,0,1.105,.149,1.368,2.21);
     box(g,'#182f34',0,1.548,.153,.602,.643,.046);
     box(g,'!#41626a',0,1.548,.181,.536,.573,.02);
@@ -124,9 +132,9 @@ export function buildField(sc) {
     for(const y of [.33,1.12,2.01])box(g,silver,-.69,y,.137,.041,.118,.049);
     box(g,'!#389376',0,2.57,.09,1.036,.318,.118);
     sign(g,label,0,2.57,.16,1.014,.286,'white','#128667');
-    fixture(art,x,2.57,z+.26,2.86,1.2,'#42f9c2',.26);
+    fixture(art,x,1.98,z+.26,2.38,1.12,'#42f9c2',.26);
     pool(x,.025,z+.56,2.55,3.1,'#50f7c4',.18);
-    solid(x,z,2.1,.53);
+    solid(x,z,1.53,.53);
   }
   function shelf(x,z,w,books=false) {
     solid(x,z,w,.68);
@@ -274,22 +282,37 @@ export function buildField(sc) {
     add(dark,x,3.216,z+.715,.283,.267,.048).rotation.x=.35;
     add('!#ff4a31',x+.082,3.28,z+.76,.043,.041,.032);
   }
+  // Keep dependent objects together when fitting a countertop or a case to
+  // the actor's reach. Floor markings, light pools and navigation stay fixed.
+  function fitProps(first,x,z,sx,sy,sz) {
+    const props=f.children.slice(first).filter(o=>o.position.y>.075 && !o.material?.isSpriteMaterial);
+    const frame=group(f,x,0,z);
+    frame.scale.set(sx,sy,sz);
+    for(const obj of props) {
+      obj.position.x-=x;obj.position.z-=z;
+      frame.add(obj);
+    }
+  }
   function gym() {
     door(4.25,-5.21);
     windowAt(-4.44,-5.27,4.57);
+    const firstBoard=f.children.length;
     board(-.36,-5.28,2.79);
-    sign(f,'대 한 체 육 관',-.36,3.51,-5.135,2.48,.42,'#f2e5bf','#183548');
+    fitProps(firstBoard,-.36,-5.28,.96,.79,1);
+    sign(f,'대 한 체 육 관',-.36,2.85,-5.135,2.48,.38,'#f2e5bf','#183548');
     for(const h of [3.65,3.83])pole('#7b453b',0,h,-5.01,.065,15.2).rotation.z=Math.PI/2;
+    const firstLocker=f.children.length;
     for(let i=-1;i<=1;i++) {
       const x=6.42+i*.552;
       add(i===0?'#495b62':'#394f58',x,1.02,-4.95,.54,2.04,.77);
       for(let j=0;j<5;j++)add(dark,x,1.87-j*.054,-4.555,.335,.034,.018);
       add(silver,x-.14,.99,-4.54,.073,.184,.033);
     }
-    solid(6.42,-4.95,1.7,.77);
+    fitProps(firstLocker,6.42,-4.95,.91,.817,1);
+    solid(6.42,-4.95,1.54,.77);
     // Bench, squat rack and layered iron plates.
     add('#16262f',-4.8,.02,-.96,4,.048,4.18);
-    solid(-4.8,-1.11,2.69,2.14);
+    solid(-4.8,-1.11,2.15,1.86);
     gymDetails(art);
     for(let j=0;j<5;j++) {
       const x=-6.2+j*.684;
@@ -300,8 +323,9 @@ export function buildField(sc) {
     for(const x of [-6.55,-3.23])add(dark,x,.402,-4,.119,.804,.326);
     solid(-4.86,-4,3.84,.54);
     // Open forensic case and portable work light.
+    const firstCase=f.children.length;
     const tx=-1.65;
-    solid(tx,.3,1.37,.96);
+    solid(tx,.3,1.05,.75);
     add('#0d1921',tx,.182,.3,1.31,.347,.881);
     add('#354857',tx,.35,.3,1.17,.05,.742);
     add('#1d2f39',tx,.685,-.126,1.31,.81,.116).rotation.x=-.18;
@@ -314,6 +338,7 @@ export function buildField(sc) {
     }
     for(const x of [tx-.44,tx+.44])add(silver,x,.283,.75,.094,.125,.024);
     add('#d9b975',tx,.403,.544,.448,.055,.253);
+    fitProps(firstCase,tx,.3,.79,.76,.79);
     solid(-2.6,-.63,.48,.38);
     pole('#d7a24e',-2.6,.68,-.63,.046,1.36);
     add(dark,-2.6,1.39,-.63,.64,.464,.19);
@@ -326,6 +351,7 @@ export function buildField(sc) {
       add(dark,-2.6+d*.16,.22,-.63,.044,.51,.07).rotation.z=d*.66;
     }
     for(let j=0;j<4;j++)add('#ab793b',-2.8+.13*j,1.39,-.514,.012,.335,.015);
+    const caseLabels=f.children.length;
     for(let j=0;j<6;j++) {
       const x=tx-.461+j*.179;
       pole('#eee9cc',x,.521,.247,.063,.077);
@@ -344,16 +370,33 @@ export function buildField(sc) {
       pole(steel,x,.933,.014,.107,.031).rotation.x=1.4;
       pole('#587789',x,.931,.032,.082,.018).rotation.x=1.4;
     }
+    fitProps(caseLabels,tx,.3,.79,.76,.79);
+    fixture(art,-2.6,1.39,-.46,3.65,.124,'#ffdfa4',.36);
+    fixture(art,-2.6,1.39,-.45,2.87,1.87,'#ff9f42',.23);
+    fixture(art,4.25,1.92,-4.88,3.8,1.6,'#26ffdc',.21);
+    // Safety stripes and recessed vents in the steel plinth.
+    for(const x of [-7.18,1.37,2.44]) {
+      add('#172c3a',x,.42,-5.33,.778,.44,.04);
+      for(let j=0;j<6;j++)add('#435968',x,.261+.057*j,-5.29,.73,.026,.037);
+    }
+    {
+      const left=1.22;
+      for(let i=0;i<3;i++) {
+        const h=2.85+i*.124;
+        add(i===1?'#89684e':'#334458',left+1.21,h,-5.287,2.42,.081,.063);
+        for(const dx of [.11,1.33,2.27])add('#162939',left+dx,h,-5.26,.071,.093,.068);
+      }
+    }
     // Police line along the room boundary.
     for(let j=0;j<2;j++) {
-      const tape=group(f,6.61,0,.01+j*3.06);tape.rotation.y=-Math.PI/2;
+      const tape=group(f,6.61,0,.01+j*3.06);tape.rotation.y=-Math.PI/2;tape.scale.y=.81;
       box(tape,'#dbaf4c',0,1,0,3.08,.171,.032);
       sign(tape,'경찰 통제선     POLICE LINE',0,1,.02,3.04,.155,'#1f2421','#e6b640');
       for(const d of [-1,1])cyl(tape,dark,d*1.536,.626,0,.056,1.252);
       solid(6.61,.01+j*3.06,.18,3.08);
     }
     const chalk=paint('chalk',704,452,ctx=>{
-      ctx.strokeStyle='#eae8d1ba';ctx.lineWidth=4;ctx.lineJoin='round';
+      ctx.strokeStyle='#eae8d1ba';ctx.lineWidth=6;ctx.lineJoin='round';
       ctx.beginPath();
       ctx.moveTo(162,176);ctx.bezierCurveTo(43,162,55,278,164,263);
       for(const p of [[198,300],[248,369],[354,360],[360,331],[279,329],[252,283],[371,282],
@@ -366,8 +409,9 @@ export function buildField(sc) {
         ctx.fillStyle='#0008';ctx.fillRect(random()*704,random()*452,random()*4,random()*4);
       }
     },false);
-    sheet(f,chalk,2.58,.029,-.12,2.65,1.77,true).rotation.z=.46;
-    for(const [x,z,n] of [[1,-.42,'1'],[3.74,.743,'2'],[2.7,-1.7,'3']]) {
+    sheet(f,chalk,2.58,.029,-.12,2.13,1.48,true).rotation.z=.46;
+    for(const [x,z,n] of [[1.36,-.42,'1'],[3.61,.631,'2'],[2.7,-1.43,'3']]) {
+      const markerStart=f.children.length;
       add('#efba35',x,.165,z,.341,.346,.08).rotation.x=-.26;
       const number=paint('number'+n,128,128,ctx=>{
         ctx.fillStyle='#ffcb45';ctx.fillRect(0,0,128,128);
@@ -375,7 +419,8 @@ export function buildField(sc) {
       },false);
       sheet(f,number,x,.171,z+.052,.329,.349).rotation.x=-.26;
       add('#e39e21',x,.166,z-.095,.332,.342,.042).rotation.x=.26;
-      shade(x,z,.74,.664);
+      fitProps(markerStart,x,z,.72,.72,.72);
+      shade(x,z,.52,.47);
     }
     for(const x of [-6,-3,0,3,6])add('#9c7630',x,.017,4.64,2.79,.014,.074);
     pole(silver,5.5,1.02,-4.85,.093,.136);
@@ -389,6 +434,7 @@ export function buildField(sc) {
       add(steel,i*2.49,.9,-5.42,2.52,.13,.09);
     }
   }
+  const furnitureStart=f.children.length;
   switch(bg) {
     case 'gym':gym(); break;
     case 'office':
@@ -552,10 +598,22 @@ export function buildField(sc) {
       add(steel,x,.028,4.62,.165,.021,.144);
     }
   }
+  // The same transform lowers the furniture, papers and monitor together.
+  if(!street && bg!=='car' && bg!=='gym') {
+    const props=f.children.slice(furnitureStart);
+    const frame=group(f);
+    frame.scale.y=.8;
+    for(const obj of props) {
+      if(obj.position.y<.075 && !obj.isGroup || obj.material?.blending===T.AdditiveBlending)continue;
+      if(obj.isGroup && (obj.scale.y!==1 || obj.position.y<0))continue;
+      frame.add(obj);
+    }
+  }
   lightFloor(art,floor,night,warm,street,bg==='gym');
   art.batch();
+  const dust=particles(art,scene,night,bg==='gym');
   const hero=character(art,scene);
-  const shadow=shade(0,0,1.12,.7);
+  const shadow=shade(0,0,.81,.53);
   const cast=actorShadow(art,hero,'player');
   // Directional work light stays tied to the investigator rather than the camera.
   const beam=night?pool(0,.06,0,2.28,3.83,'#ffe8bb',.115):null;
@@ -564,6 +622,7 @@ export function buildField(sc) {
   if(lamp) { scene.add(lamp,lightTarget);lamp.target=lightTarget; }
 
   function update(pos,angle,phase,stride,t,run,turn,inspect,gaze,pivot,pivotPhase,eye=pos) {
+    dust(t);
     for(const shift of windows)shift(eye);
     const onMat=bg==='gym' ? T.MathUtils.smoothstep(Math.min(2-Math.abs(pos.x+4.8),2.09-Math.abs(pos.z+.96)),-.18,.18):0;
     hero.root.position.set(pos.x,.003+.046*onMat,pos.z);
@@ -578,7 +637,7 @@ export function buildField(sc) {
     }
     if(lamp) {
       const x=Math.sin(angle),z=Math.cos(angle);
-      lamp.position.set(pos.x+x*.34,1.34,pos.z+z*.34);
+      lamp.position.set(pos.x+x*.22,.96,pos.z+z*.22);
       lightTarget.position.set(pos.x+x*3.3,.18,pos.z+z*3.3);
       beam.rotation.order='YXZ';
       beam.rotation.y=angle;

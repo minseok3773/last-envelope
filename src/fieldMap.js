@@ -46,12 +46,12 @@ export const start = {x:0, z:3.1};
 // The walls and furniture use the same measurements as their rendered meshes.
 export function navigation(blocks) {
   const free = (x,z) => Math.abs(x) <= 7.05 && Math.abs(z) <= 5 &&
-    blocks.every(([cx,cz,w,d]) => Math.abs(cx-x) >= w/2+.31 || Math.abs(cz-z) >= d/2+.31);
+    blocks.every(([cx,cz,w,d]) => Math.abs(cx-x) >= w/2+.235 || Math.abs(cz-z) >= d/2+.235);
   // Intersect the entire line segment against each expanded obstacle.
   // Sampling only points along the segment can miss a thin corner.
   const clear = (a,b) => blocks.every(([x,z,w,d]) => {
     let lo=0,hi=1;
-    for(const [offset,delta,r] of [[a.x-x,b.x-a.x,w/2+.31],[a.z-z,b.z-a.z,d/2+.31]]) {
+    for(const [offset,delta,r] of [[a.x-x,b.x-a.x,w/2+.235],[a.z-z,b.z-a.z,d/2+.235]]) {
       if (delta===0) { if(Math.abs(offset)>=r)return true; continue; }
       const u=(-r-offset)/delta, v=(r-offset)/delta;
       lo=Math.max(lo,Math.min(u,v)); hi=Math.min(hi,Math.max(u,v));

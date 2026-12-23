@@ -8,7 +8,7 @@ export const watch = {
 const controls = document.querySelector('#playback');
 const pause = document.querySelector('#pause');
 const speed = document.querySelector('#speed');
-const panels = [...document.querySelectorAll('#help, #settings, #notebook, #install')];
+const panels = [...document.querySelectorAll('#help, #settings, #notebook, #install, #hero-viewer')];
 
 export function showControls(viewing) {
   watch.active = viewing;

@@ -1,13 +1,13 @@
 // Shared locomotion for keyboard, stick, floor taps and investigations.
 // Integrate steering in short steps so turns and braking also work at low FPS.
 import { distance } from './fieldMap.js';
-import { stepLength } from './fieldActor.js';
+import { stepLength, actorScale } from './fieldActor.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const damp=(v,goal,k,dt)=>goal+(v-goal)*Math.exp(-k*dt);
 export const angleDiff=(goal,from)=>Math.atan2(Math.sin(goal-from),Math.cos(goal-from));
 const advance=(v,to,amount)=>v+clamp(to-v,-amount,amount);
 export function locomotion(heading) {
-  return {heading,speed:0,phase:0,stride:0,run:0,lean:0,pivot:0,pivotPhase:0,aim:heading};
+  return {heading,speed:0,phase:Math.PI*.5,stride:0,run:0,lean:0,pivot:0,pivotPhase:0,aim:heading};
 }
 export function move(m,pos,nav,path,input,dt) {
   const count=Math.ceil(dt*90);
@@ -23,17 +23,17 @@ export function move(m,pos,nav,path,input,dt) {
       // Ease off before a tight corner, retain momentum along straight segments.
       const next=path[1];
       const bend=next ? Math.abs(angleDiff(Math.atan2(next.x-point.x,next.z-point.z),m.aim)) : Math.PI;
-      const exit=next ? 2.95*Math.max(0,Math.cos(bend*.83)) : 0;
-      requested=Math.min(3.06,Math.max(.22,Math.sqrt(13*dist+exit*exit)));
+      const exit=next ? 2.1*Math.max(0,Math.cos(bend*.83)) : 0;
+      requested=Math.min(2.13,Math.max(.22,Math.sqrt(13*dist+exit*exit)));
     } else if(input.angle!=null) m.aim=input.angle;
 
     const turn=angleDiff(m.aim,m.heading);
-    const spin=clamp(turn*11,-8.8,8.8);
+    const spin=clamp(turn*10,-7.4,7.4);
     m.heading+=Math.abs(turn)<.001?turn:spin*h;
     // Lead with the head and shoulders. Plant and turn before a reversal.
     const alignment=Math.max(0,Math.cos(turn));
     const pace=requested*alignment;
-    m.speed=advance(m.speed,pace,(pace>m.speed?8.2:14.8)*h);
+    m.speed=advance(m.speed,pace,(pace>m.speed?6.5:11.9)*h);
     const step=Math.min(point?dist:Infinity,m.speed*h*(requested?alignment:1));
     const bearing=requested?m.aim:m.heading;
     const x=pos.x,z=pos.z;
@@ -52,13 +52,14 @@ export function move(m,pos,nav,path,input,dt) {
       }
     }
     const delta=Math.hypot(pos.x-x,pos.z-z),speed=delta/h;
-    const amount=speed<.001?0:clamp(speed/1.48,0,1);
+    const localSpeed=speed/actorScale;
+    const amount=speed<.001?0:clamp(localSpeed/1.48,0,1);
     const wasMoving=m.stride>0 || m.pivot>0 || Math.abs(m.lean)>.001;
-    m.run=damp(m.run,clamp((speed-1.76)/1.9,0,1),11,h);
+    m.run=damp(m.run,clamp((localSpeed-1.76)/1.9,0,1),11,h);
     m.stride=advance(m.stride,amount,(amount>m.stride?7.5:5.2)*h);
     if(amount>0) {
       // A small step at low stick pressure should not take several seconds.
-      m.phase=(m.phase+Math.PI*delta/(stepLength(m.run)*Math.max(.23,amount)))%(2*Math.PI);
+      m.phase=(m.phase+Math.PI*delta/(actorScale*stepLength(m.run)*Math.max(.23,amount)))%(2*Math.PI);
     }
     m.lean=damp(m.lean,clamp(turn*1.15,-1,1),20,h);
     m.pivot=advance(m.pivot,Math.min(1,Math.abs(spin)*.16)*(1-amount),10*h);

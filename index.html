@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="마지막 봉투">
+<link rel="preload" as="image" href="assets/materials/concrete_floor_02.webp">
+<link rel="preload" as="image" href="assets/materials/blue_plaster_weathered.webp">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -25,6 +27,15 @@
       <div id="walk-destination" hidden></div>
       <div id="field-pins"></div>
     </div>
+    <button id="hero-badge" type="button" aria-label="형사 순용 캐릭터 보기" title="순용 · 캐릭터 보기" hidden><canvas width="320" height="320"></canvas><span>순용</span></button>
+    <dialog id="hero-viewer" aria-label="형사 순용" hidden>
+      <div class="hero-card">
+        <h2>형사 <strong>순용</strong></h2>
+        <canvas aria-label="순용의 3D 모습"></canvas>
+        <p>좌우로 드래그하거나 방향키로 돌려보세요</p>
+        <div><button type="button" class="zoom">전신 보기</button><button class="back" type="button" autofocus>현장으로</button></div>
+      </div>
+    </dialog>
     <div id="field-objective">현장 수사 <span>미조사 <b id="field-total"></b></span></div>
     <div id="field-list" role="group" aria-label="조사할 곳"></div>
     <div id="field-guide">번호나 장소 이름을 누르면 형사가 이동해 조사합니다.</div>

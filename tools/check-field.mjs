@@ -2,7 +2,7 @@
 // Verify walkability using the actual scene builders. No browser or GPU is required.
 import assert from 'node:assert/strict';
 import { STORY } from '../src/story.js';
-import { character, stepLength } from '../src/fieldActor.js';
+import { character, stepLength, actorScale } from '../src/fieldActor.js';
 import { move, locomotion, angleDiff } from '../src/fieldMotion.js';
 import { studio } from '../src/fieldArt.js';
 import * as T from '../assets/vendor/three.js';
@@ -49,8 +49,37 @@ for (const run of Array.from({length:11},(_,i)=>i/10)) {
       if (cycle < .56 - .24 * run) assert.ok(soleY < .002, 'heel and toe floating in stance');
     }
   }
-  assert.ok(highest > .1, 'foot must clear the ground during swing');
+  assert.ok(highest > .1*actorScale, 'foot must clear the ground during swing');
 }
+// Project the actual vertices, including shoes and hair, into the starting
+// shot. The previous detective measured 191 px at 1088 x 612.
+actor.root.position.set(0,.003,3.1);
+actor.root.rotation.y=Math.PI;
+const camera=new T.PerspectiveCamera(48,16/9,.09,52);
+camera.position.set(0,3.67,8.66);
+camera.lookAt(0,.78,1.85);
+camera.updateMatrixWorld();
+function projectedHeight(study) {
+  actor.pose(Math.PI*.5,0,1,0,0,study);
+  actor.root.updateMatrixWorld(true);
+  let top=-Infinity,bottom=Infinity;
+  actor.root.traverse(o=>{
+    if(!o.isMesh)return;
+    const pos=o.geometry.attributes.position;
+    for(let i=0;i<pos.count;i++) {
+      sole.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld).project(camera);
+      top=Math.max(top,sole.y);bottom=Math.min(bottom,sole.y);
+    }
+  });
+  return 306*(top-bottom);
+}
+const standing=projectedHeight(0),kneeling=projectedHeight(1);
+console.log('Projected height (px)', {standing,kneeling});
+assert.ok(Math.abs(standing/191-2/3)<.026,'detective screen height');
+assert.ok(kneeling<standing,'inspect low objects');
+const lowHead=actor.head.getWorldPosition(sole).y;
+actor.pose();actor.root.updateMatrixWorld(true);
+assert.ok(actor.head.getWorldPosition(sole).y-lowHead>.27,'head drops toward the clue');
 rigArt.dispose();
 
 for(const fps of [12,30,60,120]) {
@@ -58,17 +87,17 @@ for(const fps of [12,30,60,120]) {
   const advance=(input,frames)=>{
     for(let i=0;i<frames;i++)move(m,p,nav,[],input,1/fps);
   };
-  advance({speed:1.62,angle:0},fps);
-  assert.ok(Math.abs(p.z-1.47)<.02,'frame rate changed walk distance');
+  advance({speed:1.16,angle:0},fps);
+  assert.ok(Math.abs(p.z-1.06)<.02,'frame rate changed walk distance');
   const z=p.z;
-  advance({speed:4.03,angle:Math.PI},Math.floor(fps*.175));
+  advance({speed:2.91,angle:Math.PI},Math.floor(fps*.175));
   assert.ok(Math.abs(z-p.z)<.01,'slid backwards before pivot');
-  advance({speed:4.03,angle:Math.PI},fps);
+  advance({speed:2.91,angle:Math.PI},fps);
   assert.ok(Math.abs(angleDiff(Math.PI,m.heading))<.001);
-  assert.ok(m.run>.97 && p.z<z-2,'sprint');
+  assert.ok(m.run>.97 && p.z<z-1.9,'sprint');
   const end=p.z;
   advance({speed:0},fps);
-  assert.ok(m.speed===0 && m.stride===0 && end-p.z<.56,'braking');
+  assert.ok(m.speed===0 && m.stride===0 && end-p.z<.4,'braking');
 }
 
 let scenes = 0, points = 0, routes = 0;
@@ -81,12 +110,12 @@ for (const [id, scene] of Object.entries(STORY.scenes)) {
   const { free, route } = field.nav;
   assert.ok(free(start.x, start.z), id + ' spawn is blocked');
   const goals = scene.hotspots.map(h => ({ ...spot(scene, h.id), id: h.id }));
-  const origins = [start, ...goals.map(g => route(start, g, 1.42).at(-1) || start)];
+  const origins = [start, ...goals.map(g => route(start, g, 1.13).at(-1) || start)];
   for (const from of origins) {
     for (const goal of goals) {
       const context = id + ' > ' + goal.id;
       let p = from;
-      for (const q of route(from, goal, 1.42)) {
+      for (const q of route(from, goal, 1.13)) {
         const samples = Math.ceil(distance(p, q) * 100);
         for (let i = 1; i <= samples; i++) {
           const t = i / samples;
@@ -95,9 +124,9 @@ for (const [id, scene] of Object.entries(STORY.scenes)) {
         p = q;
       }
       assert.ok(distance(p, goal) <= reach, context + ' is unreachable');
-      const path=route(from,goal,1.42),m=locomotion(Math.PI),walk={...from};
+      const path=route(from,goal,1.13),m=locomotion(Math.PI),walk={...from};
       let n=0;
-      while(path.length && ++n<500) {
+      while(path.length && ++n<600) {
         move(m,walk,field.nav,path,{speed:0},1/24);
         assert.ok(free(walk.x,walk.z),context+' moving through furniture');
       }

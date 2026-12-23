@@ -110,7 +110,7 @@ export function actorShadow(art,actor,name) {
     return [v.x-sheet.position.x+.49*v.y,v.z-sheet.position.z+.32*v.y];
   }
   function stroke(a,b,w) {
-    c.lineWidth=w;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();
+    c.lineWidth=w*actor.root.scale.x;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();
   }
   return ()=>{
     actor.root.updateMatrixWorld(true);
@@ -119,7 +119,7 @@ export function actorShadow(art,actor,name) {
     c.translate(96,96);c.scale(192/3.6,192/3.6);
     c.lineCap='round';c.strokeStyle='#030814';
     stroke(joint(actor.body),joint(actor.body,.36),.43);
-    stroke(joint(actor.head),joint(actor.head,.14),.25);
+    stroke(joint(actor.head),joint(actor.head,.14),.29*actor.head.scale.x);
     for(const l of actor.limbs) {
       stroke(joint(l.shoulder),joint(l.elbow),.174);
       stroke(joint(l.elbow),joint(l.hand,-.08),.13);
@@ -138,8 +138,64 @@ export function actorShadow(art,actor,name) {
     for(const l of actor.limbs) {
       v.set(0,-.088,.036).applyMatrix4(l.foot.matrixWorld);
       const density=Math.max(0,1-Math.max(0,v.y-.04)*6);
-      if(density)glow(c,96+(v.x-sheet.position.x)*53,96+(v.z-sheet.position.z)*53,16,12,'#000205',density);
+      if(density)glow(c,96+(v.x-sheet.position.x)*53,96+(v.z-sheet.position.z)*53,11,8,'#000205',density);
     }
     m.map.needsUpdate=true;
+  };
+}
+
+// A fan of light cut by the window mullions. The near and far edges of
+// each beam sit at different depths, so furniture and people occlude it.
+export function windowLight(art,x,z,w,night,warm) {
+  const color=night?'#73dcff':warm?'#ffe19f':'#e8faff';
+  const mat=art.paint('rays'+x,768,384,(c,W,H)=>{
+    const direction=x<0?1:-1;
+    for(let j=0;j<H;j++) {
+      const t=j/H;
+      const width=W*(.605+t*.14),left=(W-width)/2+(t-.45)*direction*.238*W;
+      for(let column=0;column<4;column++){
+        const edge=left+column*width/4,step=width/4;
+        const grad=c.createLinearGradient(edge,0,edge+step,0);
+        const strength=(1-t)**1.72*(night?.31:.2)*(.7+.26*Math.cos(column*1.98));
+        for(const [offset,alpha] of [[0,0],[.075,.29],[.13,.85],[.37,.53],[.66,.82],[.78,.94],[.94,.34],[1,0]]) {
+          grad.addColorStop(offset,hue(color,strength*alpha));
+        }
+        c.fillStyle=grad;c.fillRect(edge,j,step,1);
+      }
+    }
+  },false);
+  mat.blending=T.AdditiveBlending;
+  const panel=art.sheet(art.fixed,mat,x+(x<0?.81:-.81),1.36,z+2.77,w*1.65,5.62);
+  panel.rotation.x=-1.082;
+  fixture(art,x,1.99,z+.36,w*1.46,1.83,color,.29);
+  art.pool(x+(x<0?1.68:-1.68),.058,z+4.2,w*1.36,4.8,color,.106);
+}
+
+// Slow luminous dust in the shafts. No screen-space specks over menus.
+export function particles(art,scene,night,gym) {
+  const grains=[];
+  for(const [color,num] of [[night?'#91edff':'#fbeec7',26],['#ffd492',14]]) {
+    const mat=art.paint('dust'+color,32,32,c=>{
+      glow(c,16,16,16,16,color,.44);
+      glow(c,16,16,5,5,'#fffad9',1);
+    },false);
+    mat.blending=T.AdditiveBlending;
+    for(let i=0;i<num;i++){
+      const near=gym&&num===14;
+      const x=near?-2.54+(art.random()-.5)*2:art.random()*12-6;
+      const z=near?-.5+art.random()*2:art.random()*6-4.4;
+      const size=(.045+art.random()**3*.092)*(near?1.16:1);
+      const flake=art.sheet(scene,mat,x,art.random()*3,z,size,size);
+      grains.push({flake,x,y:flake.position.y,r:art.random()*6.28,size});
+    }
+  }
+  return t=>{
+    for(const {flake,x,y,r,size} of grains) {
+      const p=t*(.24+.041*r)+r;
+      flake.position.x=x+.22*Math.sin(p);
+      flake.position.y=.15+y+.14*Math.cos(p*.78);
+      const scale=size*(.62+.37*Math.cos(p*2));
+      flake.scale.set(scale,scale,1);
+    }
   };
 }
