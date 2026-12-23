@@ -71,17 +71,23 @@ if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 fit();
 
 /* ---------- mobile: fullscreen, home-screen app ---------- */
-const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+const canFull = root.requestFullscreen
+  ? document.fullscreenEnabled !== false
+  : !!root.webkitRequestFullscreen && document.webkitFullscreenEnabled !== false;
 const isStandalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
 
-async function enterFullscreen() {
+async function enterFullscreen(manual = false) {
   if (!canFull || fsElement()) return;
   try {
     if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
-    else root.webkitRequestFullscreen();
-  } catch {}
+    else await root.webkitRequestFullscreen();
+  } catch {
+    // Embedded browsers can expose the API but deny fullscreen requests.
+    // The game stays playable in the same landscape layout.
+    if (manual) toast('전체화면을 열 수 없어 현재 창에서 가로로 계속합니다.');
+  }
 }
 function exitFullscreen() {
   if (!fsElement()) return;
@@ -94,7 +100,7 @@ function updateFullBtn() {
   b.hidden = !canFull || isStandalone;
   b.textContent = fsElement() ? '창 모드' : '전체화면';
 }
-$('#btn-full').onclick = () => (fsElement() ? exitFullscreen() : enterFullscreen());
+$('#btn-full').onclick = () => (fsElement() ? exitFullscreen() : enterFullscreen(true));
 updateFullBtn();
 
 /* ---------- install as an app (QR code opens ?install) + offline play ---------- */
