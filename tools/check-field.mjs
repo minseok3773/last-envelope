@@ -107,36 +107,48 @@ for(const fps of [12,30,60,120]) {
   const advance=(input,frames)=>{
     for(let i=0;i<frames;i++)move(m,p,nav,[],input,1/fps);
   };
-  // Compare actual position and unwrapped foot phase with the previous
-  // walking speed, including the acceleration ramp and partial stick inputs.
-  for(const pressure of [.31,.65,1]) {
-    function trace(input) {
+  // Check real travel after acceleration, including partial joystick input.
+  // The previous version walked at 1.47, sprinted at 2.37 and routed at 1.87.
+  for(const [sprint,previous] of [[false,1.47],[true,2.37]]) {
+    for(const pressure of [.31,.65,1]) {
       const state=locomotion(0),pos={x:0,z:0};
+      const input=manualMotion(pressure,0,sprint);
+      const expected=2*previous*pressure;
+      for(let i=0;i<fps;i++)move(state,pos,nav,[],input,1/fps);
+      const startZ=pos.z;
       let radians=0;
-      for(let i=0;i<fps*2;i++) {
+      for(let i=0;i<fps;i++) {
         const prev=state.phase;
         move(state,pos,nav,[],input,1/fps);
         radians+=angleDiff(state.phase,prev);
       }
-      return {metres:pos.z,radians,run:state.run};
+      assert.ok(Math.abs(pos.z-startZ-expected)<1e-6,'manual movement speed');
+      assert.ok(radians>0,'moving without stepping');
+      if(pressure===1) {
+        const stride=Math.PI*expected/(actorScale*stepLength(state.run));
+        assert.ok(Math.abs(radians-stride)<1e-5,'foot phase lost distance');
+      }
     }
-    const old=trace({speed:.98*pressure,angle:0});
-    const fast=trace(manualMotion(pressure,0));
-    for(const k of ['metres','radians'])assert.ok(Math.abs(fast[k]/old[k]-1.5)<.00001,k);
-    assert.ok(Math.abs(fast.run-old.run)<.00001,'walking changed gait');
   }
-  assert.equal(manualMotion(1,0,true).speed,2.37);
+  const auto=locomotion(0),dest={x:0,z:9},walk={x:0,z:0},path=[dest];
+  for(let i=0;i<fps;i++)move(auto,walk,nav,path,{speed:0},1/fps);
+  const atOne=walk.z;
+  for(let i=0;i<fps;i++)move(auto,walk,nav,path,{speed:0},1/fps);
+  assert.ok(Math.abs(walk.z-atOne-2*1.87)<1e-6,'route speed');
+  for(let i=0;i<fps;i++)move(auto,walk,nav,path,{speed:0},1/fps);
+  assert.deepEqual(walk,dest);
+  assert.equal(auto.speed,0);
   advance(manualMotion(1,0),fps);
-  assert.ok(Math.abs(p.z-1.365)<.02,'frame rate changed walk distance');
+  assert.ok(Math.abs(p.z-2.837)<.01,'frame rate changed walk distance');
   const z=p.z;
-  advance(manualMotion(1,Math.PI,true),Math.floor(fps*.175));
+  advance(manualMotion(1,Math.PI,true),Math.floor(fps*.0875));
   assert.ok(Math.abs(z-p.z)<.01,'slid backwards before pivot');
   advance(manualMotion(1,Math.PI,true),fps);
   assert.ok(Math.abs(angleDiff(Math.PI,m.heading))<.001);
-  assert.ok(m.run>.97 && p.z<z-1.47,'sprint');
+  assert.ok(m.run>.97 && p.z<z-3.85,'sprint');
   const end=p.z;
   advance({speed:0},fps);
-  assert.ok(m.speed===0 && m.stride===0 && end-p.z<.4,'braking');
+  assert.ok(m.speed===0 && m.stride===0 && end-p.z<.25,'braking');
 }
 
 let scenes = 0, points = 0, routes = 0;
