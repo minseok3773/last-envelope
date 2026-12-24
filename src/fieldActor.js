@@ -57,7 +57,7 @@ export function character(art,parent,kind='detective') {
   head.scale.set(.806,.769,.824);
   head.position.y=.049;
   const longHair=['witness','books','staff','yunju'].includes(kind);
-  const shell=police?'#27496a':coat;
+  const shell=police?'#243854':coat;
   const joints=[body,head];
   form(body,coat,[[-.133,0,0],[-.13,.219,.157],[-.104,.224,.153],[-.058,.206,.132],
     [.015,.194,.134],[.071,.206,.142],[.102,.199,.14],[.29,.223,.159],
@@ -148,10 +148,7 @@ export function character(art,parent,kind='detective') {
     box(body,ink,0,.302,-.165,.409,.211,.029);
     form(body,shell,[[.4,.084,.055,-.12],[.43,.178,.086,-.094],
       [.482,.198,.109,-.071],[.512,.156,.096,-.059],[.546,.102,.065,-.06]],.78);
-    box(body,brass,-.115,.337,.177,.088,.079,.018);
-    oval(body,badge,-.115,.327,.19,.034,.047,.009);
-    box(body,ink,.137,.337,.169,.108,.049,.02);
-    box(body,'#b8d0dc',.137,.34,.18,.072,.015,.007);
+    // The envelope pin and folded lapels are fitted with the scarf below.
     form(body,ink,[[-.048,.215,.154],[-.043,.219,.159],[.018,.218,.16],[.024,.214,.153]],.63);
     box(body,trim,0,-.008,.164,.096,.056,.019);
     for(const d of [-1,1]) {
@@ -163,7 +160,7 @@ export function character(art,parent,kind='detective') {
     }
     box(body,ink,-.215,.38,-.121,.078,.154,.076);
     for(let i=0;i<5;i++)box(body,trim,-.215,.346+.014*i,-.163,.058,.006,.006);
-    cyl(body,ink,-.232,.533,-.128,.009,.185);
+    cyl(body,ink,-.232,.485,-.128,.009,.095);
     box(body,'!#87fcec',-.191,.438,-.164,.018,.013,.007);
   }
   const scarf=police?silk(art,body):null;
@@ -181,7 +178,7 @@ export function character(art,parent,kind='detective') {
     cyl(elbow,pants,0,-.254,0,.058,.055);
     if(police){
       cyl(elbow,brass,0,-.236,0,.065,.012);
-      cyl(elbow,'#0d929d',0,-.256,0,.064,.019);
+      cyl(elbow,'#167171',0,-.256,0,.064,.019);
     }
     const hand=group(elbow,0,-.27,0);
     form(hand,police?leather:skin,[[-.158,0,0,.013],[-.147,.035,.044,.016],[-.111,.044,.061],
@@ -223,7 +220,7 @@ export function character(art,parent,kind='detective') {
       l.thigh.scale.x=1.17;
     }
   }
-  function pose(phase=0,stride=0,t=0,run=0,turn=0,inspect=0,gaze=0,pivot=0,pivotPhase=0) {
+  function pose(phase=0,stride=0,t=0,run=0,turn=0,inspect=0,gaze=0,pivot=0,pivotPhase=0,greeting=0) {
     const breath=Math.sin(t*1.79);
     const weight=stride*(1-inspect);
     const wave=Math.cos(phase+.11+.35*run), sway=Math.sin(phase+.24*run);
@@ -240,14 +237,14 @@ export function character(art,parent,kind='detective') {
     body.position.y=.0039*breath;
     hem?.(phase,weight,run,inspect);
     scarf?.(phase,weight,t,run,turn);
-    expression?.(t,phase,weight,run);
+    expression?.(t,phase,weight,run,inspect,greeting);
     // Counter-rotate shoulders against the leading leg and take weight over
     // the supporting side. Gaze anticipates the body when changing direction.
     body.rotation.set(.038+.04*weight+.131*run+.51*inspect,
       .138*wave*weight+.22*turn-.21*inspect+idle*(.062*rest-.078),
       -.031*sway*weight-.072*turn-.052*inspect+.036*transfer+idle*(.03*rest-.019));
     neck.rotation.set(-body.rotation.x*.78+.013*breath+inspect*.42-.052*curious+gaze,
-      -.72*body.rotation.y+.47*turn+(.086*Math.sin(t*.72)+.042*Math.sin(t*1.46))*idle,-body.rotation.z*.73+.119*curious-.04*turn);
+      -.72*body.rotation.y+.47*turn+(.086*Math.sin(t*.72)+.042*Math.sin(t*1.46))*idle,-body.rotation.z*.73+.119*curious+.083*greeting-.04*turn);
     for(const l of limbs) {
       const d=l.d, pump=d*Math.cos(phase-.13+.31*run)*weight;
       const cycle=((phase/tau+(d===1?0:.5))%1+1)%1;

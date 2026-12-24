@@ -17,13 +17,18 @@ export function preparePortrait() {
   const camera=new T.PerspectiveCamera(30,1,.025,10);
   const renderer=fieldCPU(panel,true);
   hero.root.scale.setScalar(1);
-  let yaw=.27,full=false,drag,frame,last=0;
+  let yaw=.27,full=false,drag,frame,last=0,openedAt=0;
   function paint(now) {
-    const time=matchMedia('(prefers-reduced-motion: reduce)').matches?1:now*.001;
-    camera.position.set(0,full?1.42:1.927,full?5.03:2.63);
-    camera.lookAt(0,full?1.155:1.8,0);
+    // The little greeting plays once when opening the viewer, never in a case scene.
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const elapsed=(now-openedAt)*.001;
+    const time=still?1:elapsed;
+    const greeting=still||!viewer.open?0:T.MathUtils.smoothstep(elapsed,.34,.62)
+      * (1-T.MathUtils.smoothstep(elapsed,.94,1.26));
+    camera.position.set(0,full?1.42:1.895,full?5.03:2.34);
+    camera.lookAt(0,full?1.155:1.73,0);
     camera.updateMatrixWorld();
-    hero.pose(0,0,time);
+    hero.pose(0,0,time,0,0,0,0,0,0,greeting);
     hero.root.rotation.y=yaw;
     renderer.render(scene,camera);
   }
@@ -44,7 +49,8 @@ export function preparePortrait() {
     if(viewer.open)return;
     yaw=.28;
     viewer.hidden=false;viewer.showModal();
-    paint(performance.now());frame=requestAnimationFrame(tick);
+    openedAt=performance.now();
+    paint(openedAt);frame=requestAnimationFrame(tick);
   };
   close.onclick=()=>viewer.close();
   switchMode.onclick=()=>{
