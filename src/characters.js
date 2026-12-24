@@ -5,17 +5,17 @@ const yunju = { photo: photo('yunju'), expressions: { soft: photo('yunju-soft'),
 
 export const CHARACTERS = {
   // 순용: 40대, 근육질, 흰머리:검은머리 = 2:8
-  순용: { name: '순용', photo: photo('sunyong-serious'), expressions: { smile: photo('sunyong') }, look: { skin: '#dfb592', hair: '#1c1b1a', salt: 0.2, style: 'crop', coat: '#6e5641', shirt: '#d8d0bf', bg: '#33302b', lines: true, big: true } },
-  // 민석: 30대, 잔근육, 짧은 검은 머리
-  민석: { name: '민석', photo: photo('minseok'), expressions: { thought: photo('minseok-thought') }, look: { skin: '#e6c19f', hair: '#151515', style: 'crop', coat: '#243149', shirt: '#cdd5dd', tie: '#5b2b2d', bg: '#25303d' } },
-  팀장: { name: '차 팀장', photo: photo('timjang'), look: { skin: '#dbb592', hair: '#8b8b8b', style: 'neat', coat: '#2a2a2f', shirt: '#e3e3e3', tie: '#1f3654', bg: '#2a2c33', lines: true } },
+  순용: { name: '순용', photo: photo('sunyong-serious'), expressions: { smile: photo('sunyong') }, look: { skin: '#dfb592', hair: '#1c1b1a', salt: 0.2, style: 'crop', coat: '#22283b', shirt: '#354542', bg: '#33302b', lines: true, big: true } },
+  // 민석: 30대, 웨이브 머리와 둥근 안경
+  민석: { name: '민석', photo: photo('minseok'), expressions: { thought: photo('minseok-thought') }, look: { skin: '#e6c19f', hair: '#332222', style: 'side', glasses: true, coat: '#592e2b', shirt: '#cbd8e8', lanyard: true, bg: '#25303d' } },
+  팀장: { name: '차 팀장', photo: photo('timjang'), look: { skin: '#dbb592', hair: '#8b8b8b', style: 'neat', coat: '#2a2a2f', shirt: '#e3e3e3', tie: '#78272c', bg: '#2a2c33', lines: true } },
   감식: { name: '감식요원', photo: photo('gamsik'), look: { skin: '#e2bd99', suit: true, coat: '#e7eaec', bg: '#28323a' } },
   수사관: { name: '수사관', photo: photo('susagwan'), look: { skin: '#e3be9b', hair: '#1c1c1c', style: 'buzz', coat: '#3c4048', shirt: '#cfcfcf', bg: '#2b2f36' } },
-  유경: { name: '한유경', photo: photo('yugyeong'), look: { skin: '#e2bc98', hair: '#3b2f2a', grey: true, style: 'perm', coat: '#7a6a55', shirt: '#efe6d6', bg: '#3a3127', glasses: true, lines: true } },
+  유경: { name: '한유경', photo: photo('yugyeong'), look: { skin: '#e2bc98', hair: '#3b2f2a', grey: true, style: 'perm', coat: '#8b5036', shirt: '#efe6d6', bg: '#3a3127', glasses: true, lines: true } },
   지연: { name: '박지연', photo: photo('jiyeon'), look: { skin: '#e8c4a2', hair: '#241c18', style: 'tied', coat: '#5d7a6a', shirt: '#f0eee6', bg: '#2e3a34', lanyard: true } },
   윤주: { name: '윤주', ...yunju, look: { skin: '#e9c9ab', hair: '#2a2421', style: 'loose', coat: '#8b8d90', shirt: '#e8e4dc', bg: '#34363a', thin: true } },
   은별: { name: '정은별', photo: photo('eunbyeol'), look: { skin: '#e6c4a3', hair: '#1f1a17', style: 'bob', coat: '#3f5a73', shirt: '#ece7dd', bg: '#2b3540' } },
-  현식: { name: '조현식', photo: photo('hyeonsik'), look: { skin: '#d4a988', hair: '#1a1a1a', style: 'buzz', coat: '#4d5236', shirt: '#9a9a8a', bg: '#2d2f25', big: true, lines: true } },
+  현식: { name: '조현식', photo: photo('hyeonsik'), expressions: { protest: photo('hyeonsik-protest') }, look: { skin: '#d4a988', hair: '#1a1a1a', style: 'buzz', coat: '#4d5236', shirt: '#9a9a8a', bg: '#2d2f25', big: true, lines: true } },
   인쇄소: { name: '인쇄소 주인', photo: photo('printshop'), look: { skin: '#dcb391', hair: '#9a9a9a', style: 'bald', coat: '#2f4a5e', shirt: '#d8d8d0', bg: '#2d3338', glasses: true, lines: true } },
   생활인: { name: '은하의집 생활인', photo: photo('resident') },
   서윤주: { name: '서윤주', ...yunju, look: { skin: '#e9c9ab', hair: '#2a2421', style: 'loose', coat: '#8b8d90', shirt: '#e8e4dc', bg: '#34363a', thin: true } },

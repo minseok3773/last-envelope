@@ -370,7 +370,7 @@ button { font-family: inherit; }
              linear-gradient(to right,transparent 1%,#000 10%,#000 83%,transparent 99%);
   mask-composite:intersect;
 }
-#d-portrait.cutout[data-light="cool"] img { filter:brightness(.91) saturate(.82) hue-rotate(-5deg); }
+#d-portrait.cutout[data-light="cool"] img { filter:brightness(.98) saturate(.94) hue-rotate(-4deg); }
 #d-portrait.cutout[data-light="warm"] img { filter:sepia(.12) brightness(1.04); }
 #dialog:not([hidden],.narration,.no-portrait) + #choices { left:60%; }
 @media (prefers-reduced-motion:no-preference) {

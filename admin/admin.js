@@ -232,7 +232,7 @@ $('#play-here').onclick = () => {
 };
 
 /* ---------- people ---------- */
-const expressionNames = { smile: '미소', thought: '생각', soft: '온화', sad: '슬픔' };
+const expressionNames = { smile: '미소', thought: '생각', soft: '온화', sad: '슬픔', protest: '항의' };
 const people = Object.entries(CHARACTERS).flatMap(([key, c]) => {
   if (!c.photo && !c.look) return [];
   const variants = Object.entries(c.expressions || {}).map(([expression, photo]) =>

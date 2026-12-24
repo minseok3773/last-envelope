@@ -222,7 +222,11 @@ function showSpeaker(box, ch, expression) {
   if (p.firstElementChild?.getAttribute('src') === src) return;
   const img = new Image();
   img.alt = ch.name;
-  img.onerror = () => { if (img.parentNode === p) fallback(); };
+  img.onerror = () => {
+    if (img.parentNode !== p) return;
+    if (ch.photo && src !== ch.photo) return showSpeaker(box, ch);
+    fallback();
+  };
   p.classList.add('cutout');
   p.replaceChildren(img);
   img.src = src;
