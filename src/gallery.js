@@ -80,7 +80,9 @@ export function openGallery(render,fit) {
       img.alt='';img.src='assets/tour/'+s.id+'.webp';img.loading='lazy';
       const number=document.createElement('small');
       number.textContent=s.label.split('　')[0];
-      button.append(img,number,document.createTextNode(s.label.split('　')[1]));
+      const caption=document.createElement('span');
+      caption.textContent=s.label.split('　')[1];
+      button.append(img,number,caption);
       scenes.append(button);
     } else {
       button.textContent=s.label;
@@ -91,6 +93,7 @@ export function openGallery(render,fit) {
   document.body.append(nav,grid);fit();
   function play() {
     clearTimeout(timer);
+    document.body.classList.toggle('tour-running',auto);
     get('.auto').textContent=auto?'Ⅱ  멈춤':'▶  자동';
     get('.auto').setAttribute('aria-pressed',String(auto));
     if(auto&&!document.hidden)timer=setTimeout(()=>{

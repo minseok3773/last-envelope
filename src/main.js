@@ -757,6 +757,14 @@ $('#set-vibe').onclick = () => {
 // an investigation, or writing to either the player or automatic-view slot.
 function displaySlide({id, room, field, chapter, script}, photo) {
   const viewer=$('#hero-viewer');
+  const characterView=id==='face'||id==='body';
+  const adjustPortrait=()=>{
+    const zoom=viewer.querySelector('.zoom');
+    if ((zoom.textContent==='전신 보기')===(id==='body'))zoom.click();
+  };
+  // Keep the dialog open across adjacent portrait slides. A delayed close
+  // event would otherwise hide the new portrait after it has been drawn.
+  if (viewer.open && characterView) {adjustPortrait();return;}
   if (viewer.open) viewer.close();
   leaveField();
   advance=null;
@@ -784,10 +792,9 @@ function displaySlide({id, room, field, chapter, script}, photo) {
   if ((field&&!photo)||['face','body','places'].includes(id)) {
     renderHotspots();
     if (id==='places') $('#field-places').open=true;
-    if (id==='face'||id==='body') {
+    if (characterView) {
       $('#hero-badge').click();
-      const zoom=viewer.querySelector('.zoom');
-      if ((zoom.textContent==='전신 보기')===(id==='body'))zoom.click();
+      adjustPortrait();
     }
   } else if (id==='chapter') {
     const {chapter,title}=scene.onEnter[0];

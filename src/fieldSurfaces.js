@@ -230,8 +230,13 @@ export function outside(art,night,river) {
     }
   },false);
   scenery(water,'city',(c,img,w,h)=>{
-    c.globalAlpha=.79;
-    c.drawImage(img,0,621,1536,45,0,0,w,h);
+    c.globalAlpha=.51;
+    // Offset narrow horizontal strips so reflected lights break into
+    // ripples instead of stretching in straight lines across the water.
+    for(let j=0;j<h;j++) {
+      const offset=13+8*Math.sin(j*1.84)+4*Math.sin(j*.27);
+      c.drawImage(img,offset,621+44*j/h,1508,1,0,j,w,1);
+    }
   });
   water.transparent=false;water.depthWrite=true;
   sheet(f,water,0,-.37,-12.62,56,14.1,true);

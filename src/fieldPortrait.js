@@ -51,7 +51,7 @@ export function preparePortrait() {
     viewer.hidden=false;
     if(stage.inert)viewer.show();else viewer.showModal();
     openedAt=performance.now();
-    paint(openedAt);frame=requestAnimationFrame(tick);
+    paint(openedAt);cancelAnimationFrame(frame);frame=requestAnimationFrame(tick);
   };
   close.onclick=()=>viewer.close();
   switchMode.onclick=()=>{
@@ -60,6 +60,7 @@ export function preparePortrait() {
     paint(performance.now());
   };
   viewer.onclose=()=>{
+    if(viewer.open)return;
     viewer.hidden=true;
     cancelAnimationFrame(frame);drag=null;button.blur();
   };

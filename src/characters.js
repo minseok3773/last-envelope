@@ -4,8 +4,8 @@ const photo = id => `assets/portraits/hd/${id}.webp`;
 const yunju = { photo: photo('yunju'), expressions: { soft: photo('yunju-soft'), sad: photo('yunju-sad') } };
 
 export const CHARACTERS = {
-  // 순용: 40대, 근육질, 흰머리:검은머리 = 2:8
-  순용: { name: '순용', photo: photo('sunyong-serious'), expressions: { smile: photo('sunyong') }, look: { skin: '#dfb592', hair: '#1c1b1a', salt: 0.2, style: 'crop', coat: '#22283b', shirt: '#354542', bg: '#33302b', lines: true, big: true } },
+  // 순용의 3D 모델과 같은 갈색 앞머리, 청록색 목도리와 봉투 배지
+  순용: { name: '순용', photo: photo('sunyong-serious'), expressions: { smile: photo('sunyong') }, look: { skin: '#ffdac0', hair: '#442938', style: 'side', coat: '#22283b', shirt: '#11585a', bg: '#203645' } },
   // 민석: 30대, 웨이브 머리와 둥근 안경
   민석: { name: '민석', photo: photo('minseok'), expressions: { thought: photo('minseok-thought') }, look: { skin: '#e6c19f', hair: '#332222', style: 'side', glasses: true, coat: '#592e2b', shirt: '#cbd8e8', lanyard: true, bg: '#25303d' } },
   팀장: { name: '차 팀장', photo: photo('timjang'), look: { skin: '#dbb592', hair: '#8b8b8b', style: 'neat', coat: '#2a2a2f', shirt: '#e3e3e3', tie: '#78272c', bg: '#2a2c33', lines: true } },

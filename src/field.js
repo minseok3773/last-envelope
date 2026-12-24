@@ -259,6 +259,10 @@ function step(now) {
     zoomCamera(focus,focus.goal.zoom+zoom*.68*dt);
     dirty=true;
   }
+  if(focus.tour && !reduce.matches && document.body.classList.contains('tour-running')) {
+    focus.goal.yaw+=dt*.062;
+    dirty=true;
+  }
   const old={...player};
   const length=Math.hypot(dx,dz);
   if(inspection) {
@@ -338,6 +342,11 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     motion=locomotion(facing);inspection=null;
     still.remove();
     if(!recovering || !focus)focus=cameraRig(player,world.street);
+    if(stage.inert) {
+      focus.tour=true;
+      Object.assign(focus.goal,{yaw:-.16,pitch:world.street?.314:.394,zoom:.948});
+      Object.assign(focus,focus.goal);
+    }
     tracking=false;
     area.classList.remove('inspecting');
     markers.replaceChildren();
