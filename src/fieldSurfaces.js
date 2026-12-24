@@ -1,4 +1,4 @@
-import { materialDetail } from './fieldMaterials.js';
+import { materialDetail, scenery } from './fieldMaterials.js';
 // Surfaces are authored in scene space. Build the layers once, then let the
 // perspective camera and depth buffer handle them in both rendering paths.
 
@@ -120,6 +120,10 @@ export function skyline(art,g,x,z,w,night) {
     copy.getContext('2d').drawImage(c.canvas,0,0);
     c.save();c.filter='blur(2.4px)';c.drawImage(copy,0,0);c.restore();
   },false);
+  scenery(city,'city',(c,img,W,H)=>{
+    c.drawImage(img,0,365,1536,249,0,0,W,H);
+    c.fillStyle=night?'#071b3970':'#ffedcc28';c.fillRect(0,0,W,H);
+  });
   city.transparent=false;city.depthWrite=true;
   city.map.repeat.x=.56;
   const view=sheet(g,city,0,2.33,.097,w,1.98);
@@ -151,35 +155,65 @@ export function skyline(art,g,x,z,w,night) {
 // Buildings on the far bank stay behind the railing, water and bridge.
 export function outside(art,night,river) {
   const {fixed:f,group,box,sheet,paint,random}=art;
-  const g=group(f,0,0,river?-19:-12.8);
-  const faces=[0,1,2].map(k=>paint('facade'+k,256,512,(c,w,h)=>{
-    c.fillStyle=(night?['#1f3545','#263549','#152837']:['#647684','#80919b','#879da6'])[k];
-    c.fillRect(0,0,w,h);
-    const gloss=c.createLinearGradient(0,0,0,h);
-    gloss.addColorStop(0,night?'#36698d26':'#ffe3d551');gloss.addColorStop(1,'#101e2ad8');
-    c.fillStyle=gloss;c.fillRect(0,0,w,h);
-    for(let j=0;j<12;j++) {
-      const y=j*46+19;
-      c.fillStyle='#0e243546';c.fillRect(0,y-8,w,2);
-      for(let i=0;i<6;i++) {
-        const x=i*42+8;
-        c.fillStyle='#1a2637ab';c.fillRect(x,y,31,29);
-        const lit=random()<(night?.32:.08);
-        c.fillStyle=lit?(random()<.7?'#ffe4aa':'#cef8ff'):'#83a5bf53';
-        c.fillRect(x+2,y+2,27,23);
-        c.fillStyle='#14253092';c.fillRect(x+18,y,2,26);
-        if(lit)haze(c,x+12,y+13,36,34,'#ffb054',.24);
+  const bank=group(f,0,0,river?-24:-17.5);
+  function panorama(band) {
+    const m=paint('block'+band,1536,band===1?304:352,(c,W,H)=>{
+      const sky=c.createLinearGradient(0,0,0,H);
+      sky.addColorStop(0,'#8b9cba');sky.addColorStop(1,'#26394c');
+      c.fillStyle=sky;c.fillRect(0,0,W,H);
+      for(let j=0;j<W;j+=55) {
+        const y=random()*H*.7;
+        c.fillStyle='#354754';c.fillRect(j,y,51,H-y);
+        for(let k=y+5;k<H;k+=14) {
+          c.fillStyle=random()>.6?'#fcd799':'#162b3e';c.fillRect(j+9,k,23,8);
+        }
+      }
+    },false);
+    m.transparent=false;m.depthWrite=true;
+    scenery(m,'city',(c,img,W,H)=>{
+      const [sy,h]=[[0,358],[364,301],[671,352]][band];
+      c.drawImage(img,0,sy,1536,h,0,0,W,H);
+      c.fillStyle=night?'#06132945':'#7b92a016';c.fillRect(0,0,W,H);
+    });
+    return m;
+  }
+  const shops=panorama(0),city=panorama(1),homes=panorama(2);
+  sheet(bank,river?city:homes,0,river?4.32:5.32,0,river?67:47,river?12:10.7);
+  if(!river)box(bank,'#434f5b',0,.061,2,41,.128,4.7);
+  const leaves=paint('zelkova',768,768,()=>{},false);
+  scenery(leaves,'zelkova',(c,img,w,h)=>{
+    c.drawImage(img,0,0,w,h);
+    c.globalCompositeOperation='source-atop';
+    c.fillStyle=night?'#0316288f':'#1e40513d';c.fillRect(0,0,w,h);
+  });
+  leaves.transparent=false;leaves.alphaTest=.28;leaves.depthWrite=true;
+  // A continuous street frontage with a separate curb, trees and lit street
+  // furniture gives the closer planes real parallax as the camera turns.
+  for(const d of [-1,0,1]) {
+    const block=group(f,d*19,0,d?0:21);
+    block.rotation.y=d?-d*Math.PI/2:Math.PI;
+    sheet(block,d===1?homes:shops,0,5.55,0,49,11.18);
+    const offset=d?(river?7:4):0,width=d?(river?25:32):35;
+    box(block,'#4b5864',offset*d,.076,1.94,width,.19,3.84);
+    box(block,'#929797',offset*d,.103,3.86,width,.138,.165);
+    for(let i=-2;i<=2;i++) {
+      const x=i*5.37+offset*d;
+      if(i%2===0) {
+        const h=5.9+random()*2.5;
+        sheet(block,leaves,x,.14+h/2,3.15,h*.94,h);
+        box(block,'#344249',x,.21,3.1,1.33,.21,1.26);
+        box(block,'#343637',x,.34,3.1,1.23,.073,1.16);
+      } else {
+        box(block,'#223646',x,2.08,3.44,.091,4.02,.091);
+        box(block,'#293443',x,4.14,3.86,.119,.1,.94);
+        box(block,'!#ffe2ac',x,4.044,4.22,.31,.115,.61);
+        const lamp=paint('streetglow',128,128,c=>haze(c,64,64,64,64,'#ffd899',.64),false);
+        sheet(block,lamp,x,4.02,4.6,2.39,1.8);
+        sheet(block,lamp,x,.016,5.32,4.83,2.87,true).material.opacity=.6;
       }
     }
-  },false));
-  for(const m of faces){m.transparent=false;m.depthWrite=true;}
-  for(let i=-8;i<=8;i++) {
-    const x=i*5.2,height=3.4+random()*7.6,z=-(i%3)*.9-2;
-    box(g,'#304756',x,height/2,z,4.93,height,3.1);
-    box(g,'#4f6370',x+.3,height+.27,z,2.17,.57,2.48);
-    sheet(g,faces[(i+9)%3],x,height/2,z+1.56,4.93,height);
+    for(let i=-4;i<=4;i++)box(block,'#c2c1af',i*3.95,.003,6.18,2.31,.011,.054);
   }
-  box(g,'#334b58',0,-.22,2.3,88,.91,6.91);
   if(!river)return;
   const water=paint('river',1024,256,(c,w,h)=>{
     const sky=c.createLinearGradient(0,0,0,h);
@@ -195,6 +229,10 @@ export function outside(art,night,river) {
       c.fillRect(50+i*93+(random()+random()-1)*17,j+random()*9,random()*5,random()*2);
     }
   },false);
+  scenery(water,'city',(c,img,w,h)=>{
+    c.globalAlpha=.79;
+    c.drawImage(img,0,621,1536,45,0,0,w,h);
+  });
   water.transparent=false;water.depthWrite=true;
   sheet(f,water,0,-.37,-12.62,56,14.1,true);
   box(f,'#263c51',0,1.47,-14.5,55,.42,1.2);

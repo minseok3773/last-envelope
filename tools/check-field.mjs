@@ -1,6 +1,6 @@
 // Run with Node 22+ from the repo root: node tools/check-field.mjs
 // Verify walkability using the actual scene builders. No browser or GPU is required.
-import { cameraRig, advanceCamera, dragCamera, resetCamera, frameCamera, lens, basePitch } from '../src/fieldCamera.js';
+import { cameraRig, advanceCamera, dragCamera, zoomCamera, resetCamera, frameCamera, lens, basePitch } from '../src/fieldCamera.js';
 import assert from 'node:assert/strict';
 import { STORY } from '../src/story.js';
 import { character, stepLength, actorScale } from '../src/fieldActor.js';
@@ -101,6 +101,32 @@ for(const x of [-7,-3,0,3,7])for(const direction of [-1,1]) {
   assert.equal(cam.pitch,basePitch);
   assert.equal(cam.yaw,0);
 }
+
+// Swipe twice through the wrap seam in each direction, at both zoom stops,
+// including all corners. The player's feet and head must stay inside the lens.
+for(const x of [-7.05,0,7.05])for(const z of [-5,3.1,5])for(const dir of [-1,1]) {
+  const pos={x,z},cam=cameraRig(pos);
+  zoomCamera(cam,dir===1?.1:2);
+  assert.equal(cam.goal.zoom,dir===1?.57:1.36);
+  const delta=dir*Math.PI/60;
+  for(let i=0;i<247;i++) {
+    const previous=cam.bearing;
+    dragCamera(cam,cam.goal,-dir/120,Math.cos(i*Math.PI/60)*.035);
+    advanceCamera(cam,pos,null,[],1/60,true);
+    frameCamera(camera,cam);
+    assert.ok(Math.abs(angleDiff(cam.bearing,previous)-delta)<1e-6,'rotation interrupted');
+    assert.ok(Math.abs(camera.position.x)<=7.251 && camera.position.z>=-5.221 && camera.position.z<=10.181);
+    for(const y of [0,.65,1.13]) {
+      const projected=sole.set(x,y,z).project(camera);
+      assert.ok(Math.abs(projected.x)<1 && Math.abs(projected.y)<1 && Math.abs(projected.z)<1,'camera clipped the player');
+    }
+  }
+  assert.ok(Math.abs(cam.yaw)>4*Math.PI);
+  const before=cam.bearing;
+  resetCamera(cam);
+  assert.ok(Math.abs(before-cam.yaw)<1e-6 && Math.abs(cam.yaw)<Math.PI,'long-way reset');
+}
+console.log('Continuous orbit and zoom OK');
 
 for(const fps of [12,30,60,120]) {
   const m=locomotion(0), p={x:0,z:0}, nav={free:()=>true};

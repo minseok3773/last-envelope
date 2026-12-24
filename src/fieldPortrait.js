@@ -48,7 +48,8 @@ export function preparePortrait() {
   button.onclick=()=>{
     if(viewer.open)return;
     yaw=.28;
-    viewer.hidden=false;viewer.showModal();
+    viewer.hidden=false;
+    if(stage.inert)viewer.show();else viewer.showModal();
     openedAt=performance.now();
     paint(openedAt);frame=requestAnimationFrame(tick);
   };

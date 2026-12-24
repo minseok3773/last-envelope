@@ -45,3 +45,28 @@ export function materialDetail(material,kind,repeatX=1,repeatY=1,amount=.6) {
     document.dispatchEvent?.(new Event('fieldmaterialready'));
   });
 }
+
+// Project selected bands of the same local panorama onto separate surfaces.
+// Keep the painted placeholder if a device can't decode the WebP asset.
+export function scenery(material,kind,draw) {
+  if(typeof Image==='undefined')return;
+  const map=material.map;
+  if(pending.has(map))return;
+  pending.add(map);
+  if(!cache.has(kind)) {
+    const img=new Image();
+    img.src=new URL('../assets/materials/'+kind+'.webp',import.meta.url).href;
+    cache.set(kind,img.decode().then(()=>img,()=>null));
+  }
+  let live=true;
+  map.addEventListener('dispose',()=>{live=false;});
+  cache.get(kind).then(img=>{
+    if(!live||!img)return;
+    const c=map.image.getContext('2d');
+    c.save();
+    draw(c,img,map.image.width,map.image.height);
+    c.restore();
+    map.needsUpdate=true;
+    document.dispatchEvent?.(new Event('fieldmaterialready'));
+  });
+}

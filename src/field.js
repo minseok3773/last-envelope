@@ -1,5 +1,5 @@
 import { localPoint } from './landscape.js';
-import { cameraRig, advanceCamera, frameCamera, resetCamera, dragCamera, lens, basePitch } from './fieldCamera.js';
+import { cameraRig, advanceCamera, frameCamera, resetCamera, dragCamera, zoomCamera, lens, basePitch } from './fieldCamera.js';
 import { preparePortrait } from './fieldPortrait.js';
 import * as T from '../assets/vendor/three.js';
 import { fieldCPU } from './fieldCPU.js';
@@ -16,7 +16,7 @@ const action=$('#field-action'), stick=$('#stick'), radar=$('#radar').getContext
 const camera=new T.PerspectiveCamera(lens,16/9,.09,52);
 const ray=new T.Raycaster(), floor=new T.Plane(new T.Vector3(0,1,0),0);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-const keys=new Set();
+const keys=new Set(),contacts=new Map();
 const clamp=T.MathUtils.clamp;
 let frameCost=34, movingWidth, fullWidth, viewWidth=1600, viewHeight=900, economy=false;
 let focus, motion, inspection, tracking=false, recovering, lastDraw=0, idleInterval=64;
@@ -44,7 +44,7 @@ const running=()=>active && !inspection && !blocked();
 const vec=new T.Vector3();
 const look=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
 function stopInput() {
-  keys.clear(); if(motion)motion.speed=0; analog=null; pointer=null; stickId=null;
+  keys.clear();contacts.clear(); if(motion)motion.speed=0; analog=null; pointer=null; stickId=null;
   stick.firstElementChild.style.transform='';
 }
 function cancelTravel() {
@@ -80,7 +80,11 @@ function drawMap() {
     c.fillStyle=p.done?'#88a0a5':p===target?'#fff5cb':'#ffba54';
     c.beginPath();c.arc(15*p.x,15*p.z,5,0,2*Math.PI);c.fill();
   }
-  c.translate(15*player.x,15*player.z);c.rotate(-facing);
+  c.translate(15*player.x,15*player.z);
+  c.save();c.rotate(-focus.bearing);
+  c.beginPath();c.moveTo(0,0);c.arc(0,0,38,-2.18,-.96);c.closePath();
+  c.fillStyle='#76eaff4d';c.fill();c.restore();
+  c.rotate(-facing);
   c.beginPath();c.moveTo(0,11);c.lineTo(7,-7);c.lineTo(0,-4);c.lineTo(-7,-7);c.closePath();
   c.strokeStyle='#0a1622';c.lineWidth=3;c.stroke();c.fillStyle='#69f9eb';c.fill();c.restore();
 }
@@ -98,7 +102,11 @@ function project(point,btn) {
   vec.set(point.x,point.y||.04,point.z).project(camera);
   const x=viewWidth*.5*(1+vec.x), y=viewHeight/2*(1-vec.y);
   const touch=stage.classList.contains('touch');
-  const outside=vec.z>1 || y>viewHeight-130 || x<74 || x>viewWidth-74 || y<130;
+  // A point behind the lens projects onto the opposite edge. Keep it on
+  // the north-up map and in the places list until it returns to view.
+  btn.hidden=vec.z>1 || vec.z< -1;
+  if(btn.hidden)return;
+  const outside=y>viewHeight-130 || x<74 || x>viewWidth-74 || y<130;
   if(btn.id==='walk-destination') {
     btn.hidden=outside;
     if(outside)return;
@@ -174,7 +182,7 @@ function draw() {
   const hint=p ? p.h.label : '';
   if(action.lastElementChild.textContent!==hint)action.lastElementChild.textContent=hint;
   if(travel.length)project(travel.at(-1),$('#walk-destination'));
-  reset.hidden=!!inspection || (Math.abs(focus.goal.yaw)+Math.abs(focus.goal.pitch-basePitch)+Math.abs(focus.goal.zoom-1)<.001);
+  reset.hidden=!!inspection || (Math.abs(angleDiff(focus.goal.yaw,0))+Math.abs(focus.goal.pitch-basePitch)+Math.abs(focus.goal.zoom-1)<.001);
   drawMap();dirty=false;
 }
 function go(to,point=null) {
@@ -243,6 +251,14 @@ function step(now) {
   const down=(a,b)=>+(keys.has(a)||keys.has(b));
   const dx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+(analog?.x||0);
   const dz=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+(analog?.z||0);
+  const yaw=down('KeyL')-down('KeyJ'),tilt=down('KeyK')-down('KeyI');
+  const zoom=down('KeyO')-down('KeyU');
+  const orbiting=!inspection && (yaw || tilt || zoom);
+  if(orbiting) {
+    dragCamera(focus,focus.goal,yaw*.38*dt,tilt*.76*dt);
+    zoomCamera(focus,focus.goal.zoom+zoom*.68*dt);
+    dirty=true;
+  }
   const old={...player};
   const length=Math.hypot(dx,dz);
   if(inspection) {
@@ -292,7 +308,7 @@ function step(now) {
   if(dirty || (!reduce.matches && !pointer && now-lastDraw>=idleInterval))draw();
   if(inspection?.elapsed>=.96)return finishInspection(inspection.point);
   if(length>.1 || motion.speed || motion.stride || motion.pivot || travel.length ||
-    inspection || recovering || tracking)wakeInput();
+    inspection || recovering || tracking || orbiting)wakeInput();
 }
 
 export function enterField(sc,points,position,remember,failed,prologue=false) {
@@ -321,7 +337,7 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     player={x:pos.x,z:pos.z}; facing=pos.facing??Math.PI;
     motion=locomotion(facing);inspection=null;
     still.remove();
-    if(!recovering || !focus)focus=cameraRig(player);
+    if(!recovering || !focus)focus=cameraRig(player,world.street);
     tracking=false;
     area.classList.remove('inspecting');
     markers.replaceChildren();
@@ -374,7 +390,8 @@ document.addEventListener('pointerdown',e=>{
   if(places.open && !places.contains(e.target))places.open=false;
 },true);
 document.addEventListener('gameorientationchange',stopInput);
-const motionCodes=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'];
+const motionCodes=['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight',
+  'KeyI','KeyK','KeyJ','KeyL','KeyU','KeyO'];
 addEventListener('keydown',e=>{
   if(!running() || e.ctrlKey || e.metaKey || e.altKey)return;
   if(motionCodes.includes(e.code)) {keys.add(e.code);e.preventDefault();wakeInput();}
@@ -394,31 +411,51 @@ surface.oncontextmenu=e=>e.preventDefault();
 const reset=$('#reset-camera');
 function resetView() {
   if(!running())return;
-  resetCamera(focus);reset.blur();dirty=true;wakeInput();
+  resetCamera(focus);contacts.clear();pointer=null;reset.blur();dirty=true;wakeInput();
 }
 reset.onclick=resetView;
 surface.onwheel=e=>{
-  if(!running() || reduce.matches)return;
-  e.preventDefault();focus.goal.zoom=clamp(focus.goal.zoom+e.deltaY*.00076,.71,1.36);dirty=true;wakeInput();
-};
-surface.onpointerdown=e=>{
   if(!running())return;
+  e.preventDefault();
+  const unit=e.deltaMode===1?16:e.deltaMode===2?surface.clientHeight:1;
+  zoomCamera(focus,focus.goal.zoom+e.deltaY*unit*.00076);
+  if(pointer)anchor(true);
+  dirty=true;wakeInput();
+};
+// A pinch also rotates around its midpoint. Re-anchor on every change in
+// finger count so releasing a finger never jumps or issues a walk command.
+function gesture() {
+  const [a,b]=contacts.values();
+  if(!b)return a;
+  return {...a,x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))};
+}
+function anchor(drag) {
+  pointer=contacts.size?{...gesture(),...focus.goal,drag}:null;
+}
+surface.onpointerdown=e=>{
+  if(!running() || contacts.size>=2)return;
   surface.setPointerCapture(e.pointerId);
-  pointer={...pointIn(e,surface),yaw:focus.bearing,pitch:focus.pitch,id:e.pointerId};
+  contacts.set(e.pointerId,pointIn(e,surface));
+  anchor(contacts.size===2);
 };
 surface.onpointermove=e=>{
-  if(pointer?.id!==e.pointerId || !running() || reduce.matches)return;
-  const pos=pointIn(e,surface);
-  const dx=pos.x-pointer.x,dy=pos.y-pointer.y;
+  if(!contacts.has(e.pointerId) || !running())return;
+  contacts.set(e.pointerId,pointIn(e,surface));
+  const pos=gesture(),dx=pos.x-pointer.x,dy=pos.y-pointer.y;
   if(Math.hypot(dx,dy)>6 || pointer.drag) {
     pointer.drag=true;
-    dragCamera(focus,pointer,dx/pos.width,dy/pos.height);dirty=true;wakeInput();
+    dragCamera(focus,pointer,dx/pos.width,dy/pos.height);
+    if(pos.span)zoomCamera(focus,pointer.zoom*pointer.span/pos.span);
+    dirty=true;wakeInput();
   }
 };
-surface.onpointercancel=()=>{pointer=null;};
+surface.onpointercancel=surface.onlostpointercapture=e=>{
+  if(contacts.delete(e.pointerId))anchor(true);
+};
 surface.onpointerup=e=>{
-  if(pointer?.id!==e.pointerId)return;
-  const click=!pointer.drag&&e.button===0;pointer=null;
+  if(!contacts.delete(e.pointerId))return;
+  const click=!pointer.drag&&e.button===0;
+  anchor(true);
   if(!click||!running())return;
   const p=pointIn(e,surface);
   ray.setFromCamera({x:2*p.x/p.width-1,y:1-2*p.y/p.height},camera);
@@ -435,7 +472,7 @@ function drag(e) {
   stick.firstElementChild.style.transform='translate('+analog.x*radius+'px,'+analog.z*radius+'px)';
 }
 stick.onpointerdown=e=>{
-  if(!running())return;
+  if(!running() || stickId!=null)return;
   stickId=e.pointerId;stick.setPointerCapture(stickId);drag(e);
 };
 stick.onpointermove=drag;

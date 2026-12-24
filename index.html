@@ -43,7 +43,7 @@
     </details>
     <div id="field-map"><canvas id="radar" width="244" height="184" aria-label="현장 약도"></canvas></div>
     <div id="field-caption" hidden><b></b><span></span></div>
-    <div id="move-hints"><kbd>W A S D</kbd> 이동　<kbd>Shift</kbd> 달리기　<kbd>E</kbd> 조사　<span>표시를 누르면 자동 이동</span></div>
+    <div id="move-hints"><kbd>W A S D</kbd> 이동　<kbd>Shift</kbd> 달리기　<kbd>E</kbd> 조사　<span>드래그로 360° 회전</span></div>
     <div id="stick" aria-label="이동 조이스틱"><i></i></div>
     <button type="button" id="field-action" hidden><kbd>E</kbd> <span></span></button>
   </section>
@@ -91,6 +91,7 @@
         <button id="btn-continue" type="button" hidden>3D 수사 이어하기</button>
         <button id="btn-new" type="button" class="primary">3D 수사 시작</button>
         <button id="btn-watch" type="button">자동 감상 · 2배속</button>
+        <button id="btn-gallery" type="button">화면 모아보기</button>
         <button id="btn-help" type="button">게임 방법</button>
         <button id="btn-install" type="button" hidden>앱으로 설치</button>
       </div>
@@ -104,7 +105,7 @@
       <p class="help-lead">형사 순용과 민석이 되어 현장을 조사하고, 사람들의 말을 듣고, 모은 단서로 추리해 사건의 진실에 다가갑니다.</p>
       <ol class="help-steps">
         <li><b>대화 넘기기</b><span>화면 아무 곳이나 누르면 다음 대사로 넘어가요. 키보드는 <kbd>스페이스</kbd> 또는 <kbd>Enter</kbd>.</span></li>
-        <li><b>3D 현장 수사</b><span>WASD·방향키나 왼쪽 조이스틱으로 이동하세요. Shift를 누르거나 조이스틱을 테두리 밖까지 밀면 달려요. 가까이서 E나 조사 버튼을 누르세요. 바닥을 누르면 그곳으로 이동해요. 금색 표시를 누르거나 왼쪽 위 현장 수사에서 장소를 고르면 형사가 이동해 조사합니다. 드래그로 시점을 돌리고 휠로 거리를 조절해요.</span></li>
+        <li><b>3D 현장 수사</b><span>WASD·방향키나 왼쪽 조이스틱으로 이동하세요. Shift를 누르거나 조이스틱을 테두리 밖까지 밀면 달려요. 가까이서 E나 조사 버튼을 누르세요. 바닥을 누르면 그곳으로 이동해요. 금색 표시를 누르거나 왼쪽 위 현장 수사에서 장소를 고르면 형사가 이동해 조사합니다. 이동 중에도 화면을 좌우로 밀어 360° 돌리거나 위아래로 밀어 높이를 바꿔요. 거리 조절은 두 손가락이나 마우스 휠로 할 수 있어요. 키보드는 J·L로 회전, I·K로 높이, U·O로 거리를 조절하고 R로 시점을 되돌려요.</span></li>
         <li><b>질문과 선택</b><span>누구에게 무엇을 물을지 고르는 선택지가 나와요. 여러 개를 다 물어봐도 돼요.</span></li>
         <li><b>수사 수첩</b><span>조사하다 얻은 단서는 오른쪽 위 <kbd>수첩</kbd>에 모여요. 숫자는 모은 단서 개수예요. <kbd>Esc</kbd>로 닫아요.</span></li>
         <li><b>추리</b><span>‘추리’ 창이 뜨면 알맞은 답을 고르거나, 수첩의 단서를 골라 <kbd>제시하기</kbd>를 눌러요. 틀려도 힌트를 듣고 다시 고를 수 있어요.</span></li>

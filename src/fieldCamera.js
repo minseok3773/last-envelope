@@ -1,11 +1,11 @@
-// A damped camera boom. Keep the orbit radius constant near walls, limiting
-// the angle instead of abruptly shortening the arm or changing the lens.
+// The goal and spring share an unwrapped yaw. Only the world-space bearing
+// wraps, so dragging through north or reversing a swipe cannot flip the view.
 import { MathUtils } from '../assets/vendor/three.js';
 const {clamp,smoothstep}=MathUtils;
 export const basePitch=.433;
 export const lens=44;
-export function cameraRig(player) {
-  return {x:player.x,z:player.z,yaw:0,pitch:basePitch,zoom:1,pace:0,clearance:0,
+export function cameraRig(player,street=false) {
+  return {street,x:player.x,z:player.z,yaw:0,pitch:basePitch,zoom:1,pace:0,clearance:0,
     goal:{yaw:0,pitch:basePitch,zoom:1},velocity:{},bearing:0,unsaved:false};
 }
 // Exact solution of the critically damped spring for a constant target.
@@ -22,18 +22,23 @@ function follow(r,k,target,frequency,dt) {
   return true;
 }
 export function resetCamera(r) {
+  r.yaw=Math.atan2(Math.sin(r.yaw),Math.cos(r.yaw));
+  r.velocity.yaw=0;
   Object.assign(r.goal,{yaw:0,pitch:basePitch,zoom:1});
 }
 export function dragCamera(r,start,dx,dy) {
-  r.goal.yaw=clamp(start.yaw-dx*3.55,-1.17,1.17);
-  r.goal.pitch=clamp(start.pitch-dy*.94,.276,.71);
+  r.goal.yaw=start.yaw-dx*2*Math.PI;
+  r.goal.pitch=clamp(start.pitch-dy*1.32,.20,1.22);
+}
+export function zoomCamera(r,zoom) {
+  r.goal.zoom=clamp(zoom,.57,1.36);
 }
 // Raise the boom smoothly when a prop crosses the sight line near the
 // detective. Only nearby obstacles in front of the lens participate.
 function requiredLift(r,blocks) {
-  const u=Math.sin(r.bearing),v=Math.cos(r.bearing);
+  const u=Math.sin(r.yaw),v=Math.cos(r.yaw);
   let lift=0;
-  for(const [x,z,w,h] of blocks) {
+  for(const [x,z,w,h,tall] of blocks) {
     const a=x-r.x,b=z-r.z;
     const along=a*u+b*v,side=Math.abs(a*v-b*u);
     const width=.5*(Math.abs(w*v)+Math.abs(h*u));
@@ -41,20 +46,25 @@ function requiredLift(r,blocks) {
     const edge=along-depth;
     const influence=(1-smoothstep(side,width-.07,width+.47))*
       smoothstep(along,.02,.44)*(1-smoothstep(edge,.5,2.35));
-    lift=Math.max(lift,influence);
+    // Broad, high obstacles (vans, shelters and shelving) need a steeper
+    // line of sight than desks. Ease the correction out over several metres.
+    const high=tall?(1-smoothstep(side,width-.18,width+.9))*
+      smoothstep(along,0,.38)*(1-smoothstep(edge,0,4.4)):0;
+    lift=Math.max(lift,.25*influence,.98*high);
   }
   return lift;
 }
 export function advanceCamera(r,player,motion,blocks,dt,reduced) {
   if(reduced) {
-    r.x=player.x;r.z=player.z;r.yaw=0;r.pitch=basePitch;
-    r.zoom=1;r.pace=0;r.clearance=0;r.velocity={};
-    resetCamera(r);
-    return false;
+    const changed=r.x!==player.x || r.z!==player.z || r.pace!==0 ||
+      r.yaw!==r.goal.yaw || r.pitch!==r.goal.pitch || r.zoom!==r.goal.zoom;
+    Object.assign(r,r.goal,{x:player.x,z:player.z,pace:0,velocity:{}});
+    r.clearance=requiredLift(r,blocks);
+    return changed;
   }
   let dirty=false;
   for(const key of ['yaw','pitch','zoom']) {
-    if(follow(r,key,r.goal[key],key==='zoom'?14:18,dt))dirty=true;
+    if(follow(r,key,r.goal[key],key==='zoom'?15:22,dt))dirty=true;
   }
   // Ease into a small amount of lead along the actual direction of travel.
   const distance=Math.min(.36,motion.speed*.15)*motion.stride;
@@ -64,31 +74,51 @@ export function advanceCamera(r,player,motion,blocks,dt,reduced) {
   if(follow(r,'clearance',requiredLift(r,blocks),8,dt))dirty=true;
   return dirty;
 }
-function soften(angle,limit) {
-  const blend=Math.min(.24,limit*.64),begin=limit-blend;
-  if(angle<=begin)return angle;
-  return begin+blend*Math.tanh((angle-begin)/Math.max(.0001,blend));
+// Ease a little before the boom hits a wall. Round the intersection at
+// corners, including near-parallel glancing angles along the room edges.
+function softMin(a,b,k) {
+  const d=Math.max(0,k-Math.abs(a-b));
+  return Math.min(a,b)-d*d/(4*k);
+}
+function roomArm(x,z,s,c,wanted,street) {
+  const side=street?12:7.25,back=street?13:10.18,front=street?10:5.22;
+  const reach=(gap,d)=>{
+    const margin=.09+.35*(1-smoothstep(gap,.2,2));
+    return gap/Math.max(.001,-softMin(-d,0,margin));
+  };
+  const across=Math.min(reach(side-x,s),reach(side+x,-s));
+  const along=Math.min(reach(back-z,c),reach(front+z,-c));
+  const limit=softMin(across,along,Math.min(.94,across,along));
+  return Math.max(.14,softMin(wanted,limit,Math.min(wanted*.62,2.35)));
 }
 export function frameCamera(camera,r,study=0,point=null) {
   const low=point?.y<1.23;
-  const x=clamp(r.x*.936,-6.03,6.03),z=clamp(r.z,-5.03,5.08);
+  const x=clamp(r.x,-7.05,7.05),z=clamp(r.z,-5,5);
   const dx=point?point.x-r.x:0,dz=point?point.z-r.z:0;
   const side=Math.sin(r.yaw)*dz-Math.cos(r.yaw)*dx;
   const orbit=point?.orbit??(side<0?-1:1);
-  const pitch=clamp(r.pitch+.191*r.clearance+.036*r.pace+
-    study*(low?.068:-.075),.252,.85);
+  const pitch=clamp(r.pitch+r.clearance*(1-r.pitch*.48)+.036*r.pace+
+    study*(low?.068:-.075),.18,1.32);
   const radius=(7.02+.205*r.pace)*r.zoom*(1-.242*study);
-  const arm=Math.cos(pitch)*radius;
-  const arc=r.yaw+orbit*study*.32;
-  // A higher shot needs extra clearance from the top of the side wall.
-  const boundary=7.08-.91*smoothstep(radius*Math.sin(pitch),3.05,4.96);
-  const limit=Math.asin(clamp((boundary-Math.sign(arc)*x)/arm,0,1));
-  const yaw=Math.sign(arc)*soften(Math.abs(arc),limit);
+  const yaw=r.yaw+orbit*study*.32;
   const s=Math.sin(yaw),c=Math.cos(yaw);
-  const aim=1.16*(1-study),toward=.46*study/Math.max(1,Math.hypot(dx,dz));
-  camera.position.set(x+arm*s,.59+Math.sin(pitch)*radius,z+arm*c);
+  const wanted=Math.cos(pitch)*radius;
+  const arm=roomArm(x,z,s,c,wanted,r.street);
+  // Trade horizontal reach for height near the walls. Scale the look-ahead
+  // with reach to keep the actor in frame even on a steep shot.
+  const rise=Math.hypot(Math.sin(pitch)*radius,.62*(wanted-arm));
+  const aim=Math.min(1.16,arm*.22)*(1-study);
+  const toward=Math.min(.46,arm*.33)*study/Math.max(1,Math.hypot(dx,dz));
+  camera.position.set(x+arm*s,.59+rise,z+arm*c);
   camera.lookAt(x-s*aim+dx*toward,.705-study*(low?.427:.156),z-c*aim+dz*toward);
+  // On near-vertical views, cut away ceiling trim between the lens and
+  // the player. Keep the floor, the head and the near side of the face.
+  const tilt=rise/Math.hypot(arm,rise);
+  const near=.23+Math.max(0,rise-1.21)*smoothstep(tilt,.70,.96);
+  if(camera.near!==near) {
+    camera.near=near;
+    camera.updateProjectionMatrix();
+  }
   camera.updateMatrixWorld();
-  // Use the view's actual heading for stick and keyboard after wall limits.
   r.bearing=Math.atan2(camera.matrixWorld.elements[8],camera.matrixWorld.elements[10]);
 }

@@ -8,7 +8,7 @@ export function fieldCPU(canvas,portrait=false) {
   const view=new T.Matrix4(), m=new T.Matrix4(), normal=new T.Matrix3();
   const v=new T.Vector3(), color=new T.Color();
   const light=new T.Vector3(-.49,1,-.32).normalize();
-  let width,height,depth,frame,pixels;
+  let width,height,depth,frame,pixels,near;
   const setSize=(w,h)=>{
     width=canvas.width=w;
     height=canvas.height=h;
@@ -90,7 +90,7 @@ export function fieldCPU(canvas,portrait=false) {
           const iy=Math.min(th-1,((av*t+bv*u+cv*vv)*th*inv)|0);
           const j=(iy*tw+ix)*4;
           alpha*=data[j+3]/255;
-          if(alpha<.01)continue;
+          if(alpha<.01 || alpha<mat.alphaTest)continue;
           r*=data[j]/255;g*=data[j+1]/255;blue*=data[j+2]/255;
         }
         const k=i*4;
@@ -187,7 +187,7 @@ export function fieldCPU(canvas,portrait=false) {
         p.g=color.g+blue*32+amber*28;
         p.b=color.b+blue*51+amber*12;
       }
-      if(p.z>=.09)project(p);
+      if(p.z>=near)project(p);
     }
     for(let j=0;j<indices.length;j+=3) {
       const a=verts[indices[j]],b=verts[indices[j+1]],c=verts[indices[j+2]];
@@ -199,10 +199,10 @@ export function fieldCPU(canvas,portrait=false) {
       for(const q of [a,b,c]) {
         if(!!p.i!==!!q.i) {
           const front=p.i?p:q, far=p.i?q:p;
-          const k=(.09-far.z)/(front.z-far.z);
+          const k=(near-far.z)/(front.z-far.z);
           const mix=(back,fwd)=>back+(fwd-back)*k;
           poly.push(project({x:mix(far.x,(front.x*2/width-1)*front.z),y:mix(far.y,(1-front.y*2/height)*front.z),
-            z:.09,u:mix(far.u,front.u*front.z),v:mix(far.v,front.v*front.z),r:front.r,g:front.g,b:front.b}));
+            z:near,u:mix(far.u,front.u*front.z),v:mix(far.v,front.v*front.z),r:front.r,g:front.g,b:front.b}));
         }
         if(q.i)poly.push(q);
         p=q;
@@ -211,6 +211,7 @@ export function fieldCPU(canvas,portrait=false) {
     }
   }
   return {setSize,render(scene,camera) {
+    near=camera.near;
     scene.updateMatrixWorld();
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     depth.fill(0);

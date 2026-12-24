@@ -10,6 +10,7 @@ import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolum
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
+const gallery = new URLSearchParams(location.search).has('gallery');
 const SAVE_KEY = 'last-envelope:save:v1';
 const WATCH_KEY = 'last-envelope:watch:v1';
 let state = freshState();
@@ -38,7 +39,17 @@ function fit() {
   const w = (visible?.width || document.documentElement.clientWidth || innerWidth) - x - parseFloat(safe.paddingRight);
   const h = (visible?.height || document.documentElement.clientHeight || innerHeight) - y - parseFloat(safe.paddingBottom);
   if (w <= 0 || h <= 0) return;
-  const layout = landscapeLayout(w, h, isTouch);
+  const bar = document.querySelector('#gallery-nav');
+  const rotate = isTouch && h > w;
+  const band = bar ? Math.min(74, Math.max(44, Math.min(w,h)*.10)) : 0;
+  const layout = landscapeLayout(w-(rotate?band:0), h-(rotate?0:band), isTouch);
+  if (bar) {
+    bar.style.width = layout.width+'px';
+    bar.style.height = band+'px';
+    bar.style.left = (x+(rotate?band:w)/2)+'px';
+    bar.style.top = (y+(rotate?h/2:h-band/2))+'px';
+    bar.style.transform = 'translate(-50%,-50%) rotate('+(rotate?90:0)+'deg)';
+  }
   const turned = stage.classList.contains('turned');
   stage.classList.toggle('turned', layout.turned);
   stage.classList.toggle('compact', isTouch && layout.height < 540);
@@ -46,8 +57,8 @@ function fit() {
   stage.style.setProperty('--field-height', layout.fieldHeight + 'px');
   stage.style.setProperty('--play-width', layout.width + 'px');
   stage.style.setProperty('--play-height', layout.height + 'px');
-  stage.style.setProperty('--center-x', (x + w / 2) + 'px');
-  stage.style.setProperty('--center-y', (y + h / 2) + 'px');
+  stage.style.setProperty('--center-x', (x + (w+(rotate?band:0)) / 2) + 'px');
+  stage.style.setProperty('--center-y', (y + (h-(rotate?0:band)) / 2) + 'px');
   stage.style.setProperty('--scale', layout.scale);
   if (turned !== layout.turned) document.dispatchEvent(new Event('gameorientationchange'));
 }
@@ -159,9 +170,9 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 /* ---------- save ---------- */
-function save() { try { localStorage.setItem(watch.active ? WATCH_KEY : SAVE_KEY, JSON.stringify(state)); } catch {} }
+function save() { if (gallery) return; try { localStorage.setItem(watch.active ? WATCH_KEY : SAVE_KEY, JSON.stringify(state)); } catch {} }
 function loadSave(key = SAVE_KEY) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch { return null; } }
-function clearSave() { try { localStorage.removeItem(watch.active ? WATCH_KEY : SAVE_KEY); } catch {} }
+function clearSave() { if (gallery) return; try { localStorage.removeItem(watch.active ? WATCH_KEY : SAVE_KEY); } catch {} }
 
 /* ---------- input ---------- */
 function doAdvance() { if (advance) { const a = advance; advance = null; a(); } }
@@ -448,7 +459,7 @@ const blackCard = (text, cls) => card((c) => c.append(el('div', 'card-line', tex
 function ending(e) {
   $('#playback').hidden = true;
   clearSave();
-  setMood('theme');
+  if (!gallery) setMood('theme');
   return new Promise(() => {
     const c = $('#card');
     c.className = 'overlay';
@@ -568,7 +579,7 @@ async function enterScene(id, resume = false) {
   $('#d-portrait').dataset.light = cool ? 'cool' : warm ? 'warm' : 'day';
   bg.classList.remove('fade'); void bg.offsetWidth; bg.classList.add('fade');
   atmosphere(sc);
-  setMood(moodFor(id, sc));
+  if (!gallery) setMood(moodFor(id, sc));
   $('#chap').textContent = state.chapter;
   $('#loc').textContent = sc.name || '';
   $('#hud').hidden = false;
@@ -618,7 +629,7 @@ function showTitle() {
   const title = { bg:'rainStation', rain:true, title:true };
   setLocation(title);
   atmosphere(title);
-  setMood('theme');
+  if (!gallery) setMood('theme');
   $('#hud').hidden = true;
   $('#title').hidden = false;
   const viewed = loadSave(WATCH_KEY);
@@ -639,6 +650,7 @@ $('#btn-help-hud').onclick = openHelp;
 $('#btn-help-close').onclick = closeHelp;
 $('#help').onclick = (e) => { if (e.target.id === 'help') closeHelp(); };
 
+$('#btn-gallery').onclick = () => location.assign('?gallery=all');
 $('#btn-new').onclick = () => startNew(false);
 $('#btn-watch').onclick = () => {
   const saved = loadSave(WATCH_KEY);
@@ -741,9 +753,64 @@ $('#set-vibe').onclick = () => {
   refreshSettings();
 };
 
+// Reuse the actual game screens without running a story command, advancing
+// an investigation, or writing to either the player or automatic-view slot.
+function displaySlide({id, room, field, chapter, script}, photo) {
+  const viewer=$('#hero-viewer');
+  if (viewer.open) viewer.close();
+  leaveField();
+  advance=null;
+  for (const sel of ['#card','#help','#settings','#notebook','#deduce','#title','#dialog','#choices','#playback']) {
+    $(sel).hidden=true;
+  }
+  $('#card').classList.remove('show');
+  watch.active=false;
+  if (!room) {
+    showTitle();
+    if (id==='help') openHelp();
+    if (id==='settings') openSettings();
+    return;
+  }
+  const scene=STORY.scenes[room];
+  state=freshState();
+  state.flags['entered:'+room]=true;
+  state.chapter=chapter||scene.chapter||'제1장 비가 지운 것';
+  if (['notebook','evidence','deduction'].includes(id)) {
+    state.clues=[...new Set([...Object.keys(STORY.clues).slice(0,4),...(script?.deduce?.answer||[])])];
+  }
+  updateClueCount();
+  showControls(id==='watch');
+  enterScene(room,true);
+  if ((field&&!photo)||['face','body','places'].includes(id)) {
+    renderHotspots();
+    if (id==='places') $('#field-places').open=true;
+    if (id==='face'||id==='body') {
+      $('#hero-badge').click();
+      const zoom=viewer.querySelector('.zoom');
+      if ((zoom.textContent==='전신 보기')===(id==='body'))zoom.click();
+    }
+  } else if (id==='chapter') {
+    const {chapter,title}=scene.onEnter[0];
+    chapterCard(chapter,title);
+  } else if (id==='intro') {
+    say(null,scene.onEnter[1]);doAdvance();
+  } else if (id==='talk'||id==='watch') {
+    const line=scene.onEnter.find(c=>Array.isArray(c)&&c[0]==='순용');
+    watch.active=false;say(...line);doAdvance();watch.active=id==='watch';
+  } else if (id==='notebook') openNotebook();
+  else if (id==='choice') choose(script.choice,script.prompt);
+  else if (script?.deduce) openDeduce(script.deduce);
+  else if (id==='letter') blackCard(script.black,'letter');
+  else if (id==='end') ending(script.end);
+}
+
 // One-shot entry for the play link. Reload and the title button must still lead home.
 const entry = new URL(location.href);
-if (entry.searchParams.has('solo') && !entry.searchParams.has('install')) {
+if (gallery) {
+  stage.inert=true;
+  document.body.classList.add('gallery');
+  import('./gallery.js').then(({openGallery})=>openGallery(displaySlide,fit));
+} else if (entry.searchParams.has('solo') && !entry.searchParams.has('install')) {
   entry.searchParams.delete('solo');
   history.replaceState(null, '', entry);
   const existing = loadSave();

@@ -34,6 +34,19 @@ export function lightFloor(art,floor,night,warm,street,gym) {
     for(let x=0;x<4;x++)for(let z=0;z<21;z++)c.fillRect(x*1.12,z*.43,1.045,.196);
     c.restore();
   }
+  // Cool sky and warm pools of reflected shop light on wet asphalt.
+  if(street) {
+    for(const side of [-1,1])for(let i=0;i<4;i++) {
+      const x=side*(3.9+random()*6.9),z=(i-1.5)*3.04;
+      glow(c,x,z,1.2,3.4,i%2?'#ffc286':'#7aabdf',night?.2:.12);
+      for(let j=0;j<292;j++) {
+        c.globalAlpha=random()*(night?.39:.23);
+        c.fillStyle=i%2?'#ffc989':'#bbecff';
+        c.fillRect(x+(random()+random()-1)*.74,z+random()*3.1-.86,.03+random()*.24,.006+random()*.014);
+      }
+      c.globalAlpha=1;
+    }
+  }
   // Glints in damp concrete, concentrated beneath the lights.
   if(night||street)for(const [x,z,color] of [[-4.4,-4.7,'#88e6ff'],[4.21,-4.2,'#8affd6'],
     [gym?-2.55:1.2,gym?-.3:-1,'#ffc782']]) {

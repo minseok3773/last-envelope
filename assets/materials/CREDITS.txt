@@ -17,3 +17,6 @@ Dark Wooden Planks by Amal Kumar
 https://polyhaven.com/a/dark_wooden_planks
 
 The diffuse maps are stored locally in WebP format.
+
+City panorama and zelkova cutout
+Original scenery generated with OpenAI ImageGen for The Last Envelope.
