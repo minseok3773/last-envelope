@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수사 수첩 표시 검사</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="../style.css">
+<style>
+  body { overflow:auto; padding:1rem; }
+  #stage { visibility:hidden; }
+  output { white-space:pre-line; line-height:1.7; }
+</style>
+<h1>수사 수첩 표시 검사</h1>
+<output>검사 중…</output>
+<div id="stage" class="roaming"></div>
+<script type="module">
+// Open this file on a static server. Use the shipped dialog and story data,
+// without loading the rest of the game or reading the player's save.
+import { showNotebook } from '../src/notebook.js';
+import { STORY } from '../src/story.js';
+import { landscapeLayout } from '../src/landscape.js';
+const stage = document.querySelector('#stage');
+const report = document.querySelector('output');
+const clues = Object.values(STORY.clues);
+function check(ok, reason) { if (!ok) throw Error(reason); }
+try {
+  const source = document.createElement('template');
+  source.innerHTML = await (await fetch('../index.html')).text();
+  const book = source.content.querySelector('#notebook');
+  stage.append(book);
+  const close = book.querySelector('.nb-close');
+  const detail = book.querySelector('.nb-detail');
+  const list = book.querySelector('.nb-list');
+  showNotebook(book, []);
+  check(list.hidden && detail.textContent.includes('아직'), '빈 수첩');
+  close.click();
+  check(book.hidden, '빈 수첩 닫기');
+  showNotebook(book, clues);
+  await document.fonts.ready;
+  report.value = '빈 수첩과 닫기 통과';
+  for (const [w,h] of [[568,320],[667,375],[844,390],[390,844],[1024,768],[1600,900]]) {
+    const layout = landscapeLayout(w,h,true);
+    stage.classList.toggle('compact',layout.height < 540);
+    stage.classList.toggle('turned',layout.turned);
+    stage.classList.toggle('touch',w !== 1600);
+    stage.style.setProperty('--scale', layout.scale);
+    stage.style.setProperty('--field-width', layout.fieldWidth + 'px');
+    stage.style.setProperty('--field-height', layout.fieldHeight + 'px');
+    showNotebook(book, clues);
+    const box = close.getBoundingClientRect();
+    check(Math.min(box.width,box.height) >= 43.9, '닫기 버튼 크기');
+    check(list.scrollTop > 0 && list.scrollHeight - list.scrollTop <= list.clientHeight + 1, '최근 단서 위치');
+    const items = [...list.children];
+    check(items.length === clues.length && items.at(-1).ariaPressed === 'true', '최근 단서 선택');
+    let bottom = 0;
+    for (const [i,button] of items.entries()) {
+      check(button.offsetTop >= bottom, '단서 간격 ' + i);
+      bottom = button.offsetTop + button.offsetHeight;
+      check(button.scrollHeight <= button.clientHeight + 1 && button.scrollWidth <= button.clientWidth + 1, '제목 잘림 ' + i);
+      button.click();
+      check(detail.querySelector('p').textContent === clues[i].desc && detail.scrollTop === 0, '내용 전환 ' + i);
+      check(detail.scrollWidth <= detail.clientWidth + 1 && list.scrollWidth <= list.clientWidth + 1, '가로 넘침 ' + i);
+      detail.scrollTop = detail.scrollHeight;
+    }
+    list.scrollTop = 0;
+    const after = close.getBoundingClientRect();
+    check(after.top === box.top && after.left === box.left, '닫기 버튼 위치');
+    close.click();
+    check(book.hidden, '목록 닫기');
+    report.value += '\n' + w + ' × ' + h + '　단서 ' + clues.length + '개 통과';
+  }
+  report.value += '\n전체 검사 통과';
+} catch (e) {
+  report.value += '\n실패　' + e.message;
+  throw e;
+}
+</script>
+</html>

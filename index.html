@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="game-version" content="17">
+<meta name="game-version" content="18">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <title>마지막 봉투</title>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?app=17">
+<link rel="stylesheet" href="style.css?app=18">
 </head>
 <body>
 <div id="stage">
@@ -58,7 +58,7 @@
     <div class="hud-right">
       <button id="btn-full" type="button" hidden>전체화면</button>
       <button id="btn-help-hud" type="button">도움말</button>
-      <button id="btn-notebook" type="button">수첩 <span id="clue-count">0</span></button>
+      <button id="btn-notebook" type="button" aria-haspopup="dialog" aria-controls="notebook">수첩 <span id="clue-count">0</span></button>
       <button id="btn-menu" type="button">타이틀</button>
     </div>
   </div>
@@ -72,7 +72,19 @@
 
   <div id="choices" hidden></div>
   <div id="deduce" class="overlay" hidden></div>
-  <div id="notebook" class="overlay" hidden></div>
+  <div id="notebook" class="overlay" role="dialog" aria-modal="true" aria-labelledby="nb-title" hidden>
+    <section class="panel nb-panel">
+      <header class="nb-header">
+        <h2 id="nb-title">수사 수첩</h2>
+        <span class="nb-count"></span>
+        <button class="nb-close" type="button" aria-label="수사 수첩 닫기" title="수사 수첩 닫기 (Esc)" aria-keyshortcuts="Escape">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="nb-list" role="group" aria-label="모은 단서"></div>
+      <article class="nb-detail" tabindex="0" aria-label="단서 내용" aria-live="polite" aria-atomic="true"></article>
+    </section>
+  </div>
   <div id="card" class="overlay" hidden></div>
   <div id="toast"></div>
   <div id="playback" hidden>
@@ -109,7 +121,7 @@
         <li><b>360° 시점</b><span>드래그로 회전하고 두 손가락이나 휠로 거리를 바꿔요. 시점 복귀는 R을 누르세요.</span></li>
         <li><b>현장 조사</b><span>금색 표시를 누르면 이동해서 조사해요. 가까이에서 E나 조사 버튼을 눌러도 돼요.</span></li>
         <li><b>대화와 선택</b><span>화면을 누르거나 스페이스 또는 Enter로 넘겨요. 선택지가 나오면 질문을 고르세요.</span></li>
-        <li><b>수사 수첩</b><span>오른쪽 위 수첩에서 모은 단서를 다시 읽어요. Esc로 닫을 수 있어요.</span></li>
+        <li><b>수사 수첩</b><span>왼쪽에서 단서를 고르면 오른쪽에 내용이 나와요. 오른쪽 위 × 버튼이나 Esc로 닫아요.</span></li>
         <li><b>추리</b><span>답을 고르거나 수첩에서 단서를 골라 제시해요. 틀려도 힌트를 보고 다시 도전할 수 있어요.</span></li>
         <li><b>다음 장면과 저장</b><span>필요한 조사를 끝내면 다음 장면으로 넘어가요. 자동 저장되니 타이틀에서 이어 할 수 있어요.</span></li>
         <li><b>자동 감상</b><span>조사와 추리까지 자동으로 진행돼요. 상단의 2× 버튼으로 속도를 바꿀 수 있어요.</span></li>
@@ -192,6 +204,6 @@
     <button id="inst-close" type="button" class="inst-secondary">그냥 웹에서 하기</button>
   </div>
 </div>
-<script type="module" src="src/main.js?app=17"></script>
+<script type="module" src="src/main.js?app=18"></script>
 </body>
 </html>
