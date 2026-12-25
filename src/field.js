@@ -3,6 +3,7 @@ import { cameraRig, advanceCamera, frameCamera, resetCamera, dragCamera, zoomCam
 import { preparePortrait } from './fieldPortrait.js';
 import * as T from '../assets/vendor/three.js';
 import { fieldCPU } from './fieldCPU.js';
+import { cinema, cinemaWanted } from './fieldCinema.js';
 import { angleDiff, locomotion, manualMotion, move } from './fieldMotion.js';
 import { buildField } from './fieldSets.js';
 import { spot, reach, distance, start } from './fieldMap.js';
@@ -35,6 +36,7 @@ function resizeView() {
 }
 if (window.ResizeObserver) new ResizeObserver(resizeView).observe(view);
 else addEventListener('resize',()=>requestAnimationFrame(resizeView));
+let effects, effectsOn=false, effectsBroken=false;
 let renderer, world, room, spots, frame, current, active=false, disabled=false;
 let player, facing, travel, target, then, dirty;
 document.addEventListener('fieldmaterialready',()=>{dirty=true;});
@@ -62,6 +64,7 @@ function closeField() {
 export function leaveField() {
   closeField();
   still.remove(); recovering=null;
+  effects?.detach();
   world?.dispose();world=null;room=null;player=null;
 }
 function fallback(error) {
@@ -135,6 +138,33 @@ function project(point,btn) {
 }
 // Hold the same shot beneath dialogue. The photograph-based viewing mode
 // stays independent and the original scene is only released on a room change.
+function paint(now) {
+  if(effectsOn && effects) {
+    try {
+      if(effects.world!==world)effects.attach(world);
+      effects.render(world.scene,camera,reduce.matches?0:now);
+      return;
+    } catch(error) {
+      console.warn('Extra effects unavailable',error);
+      effectsOn=false;effectsBroken=true;
+      effects.detach();renderer.setRenderTarget(null);renderer.shadowMap.enabled=false;
+    }
+  }
+  renderer.render(world.scene,camera);
+}
+// The setting may change while a room is open. Its painted shadows suit one
+// mode or the other, so they stay as they are until the next visit.
+function chooseEffects() {
+  if(!renderer || surface.dataset.renderer!=='webgl')return;
+  if(!economy && !effects)effects=cinema(renderer);
+  const on=!!effects && !effectsBroken && cinemaWanted();
+  if(on===effectsOn)return;
+  effectsOn=on;
+  if(!on){effects.detach();renderer.setRenderTarget(null);renderer.shadowMap.enabled=false;}
+  surface.dataset.effects=on?'on':'off';
+  dirty=true;
+}
+document.addEventListener('fieldquality',chooseEffects);
 const still=document.createElement('canvas');
 still.id='field-still';
 still.setAttribute('aria-hidden','true');
@@ -156,7 +186,7 @@ function draw() {
   const width = Math.round(base * Math.min(1,Math.sqrt(camera.aspect*9/16)));
   const height = Math.round(width / camera.aspect);
   if(surface.width!==width || surface.height!==height)renderer.setSize(width,height,false);
-  renderer.render(world.scene,camera);
+  paint(now);
   if(economy && moving && surface.dataset.renderer==='cpu') {
     // Hysteresis avoids resizing the surface repeatedly during a single step.
     frameCost=.84*frameCost+.16*Math.min(140,performance.now()-now);
@@ -246,6 +276,7 @@ function step(now) {
   frame=requestAnimationFrame(step);
   now=Math.max(then,now);
   const dt=clamp((now-then)*.001,0,.1);
+  if(effectsOn && now-lastDraw<70)effects.pace(now-then);
   then=now;
   if(blocked()) {stopInput();return;}
   const down=(a,b)=>+(keys.has(a)||keys.has(b));
@@ -309,7 +340,7 @@ function step(now) {
       }
     }
   }
-  if(dirty || (!reduce.matches && !pointer && now-lastDraw>=idleInterval))draw();
+  if(dirty || (!reduce.matches && !pointer && now-lastDraw>=(effectsOn&&world.rain?30:idleInterval)))draw();
   if(inspection?.elapsed>=.96)return finishInspection(inspection.point);
   if(length>.1 || motion.speed || motion.stride || motion.pivot || travel.length ||
     inspection || recovering || tracking || orbiting)wakeInput();
@@ -330,10 +361,11 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
       movingWidth=low?(gl?864:800):fullWidth;
       surface.dataset.renderer=gl?'webgl':'cpu';
       renderer.setSize(fullWidth,fullWidth*9/16,false);
+      chooseEffects();
     }
     if(room!==sc) {
       leaveField();
-      world=buildField(sc);room=sc;
+      world=buildField(sc,effectsOn);room=sc;
       focus=null;
     }
     savePosition=remember;

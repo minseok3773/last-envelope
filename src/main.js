@@ -1,3 +1,4 @@
+import { cinemaWanted, setCinema } from './fieldCinema.js';
 import { checkUpdates } from './updates.js';
 import { landscapeLayout } from './landscape.js';
 import { enterField, leaveField } from './field.js';
@@ -755,6 +756,7 @@ function refreshSettings() {
   $('#set-volume-val').textContent = v;
   setSwitch($('#set-mute'), musicOn(), '켜짐', '음소거');
   setSwitch($('#set-vibe'), vibeOn && canVibe, '켜짐', '꺼짐');
+  setSwitch($('#set-cinema'), cinemaWanted(), '켜짐', '꺼짐');
   $('#set-vibe').disabled = !canVibe;
   $('#set-vibe-note').hidden = canVibe;
 }
@@ -770,6 +772,7 @@ $('#set-volume').oninput = (e) => {
   refreshSettings();
 };
 $('#set-mute').onclick = () => { toggleMusic(); refreshSettings(); };
+$('#set-cinema').onclick = () => { setCinema(!cinemaWanted()); refreshSettings(); };
 $('#set-vibe').onclick = () => {
   vibeOn = !vibeOn;
   try { localStorage.setItem(VIBE_KEY, vibeOn ? '0' : '1'); } catch {}

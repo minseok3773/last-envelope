@@ -12,7 +12,7 @@ function glow(ctx,x,y,rx,ry,color,amount) {
   ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
 }
 
-export function lightFloor(art,floor,night,warm,street,gym) {
+export function lightFloor(art,floor,night,warm,street,gym,strength=.52) {
   const {fixed,random}=art;
   const map=floor.material.map, surface=map.image, c=surface.getContext('2d');
   const W=surface.width,H=surface.height, sx=W/floor.scale.x, sz=H/floor.scale.y;
@@ -97,7 +97,7 @@ export function lightFloor(art,floor,night,warm,street,gym) {
     for(let i=1;i<hull.length;i++)k.lineTo(...hull[i]);
     k.closePath();k.fill();
   });
-  c.save();c.filter='blur(3px)';c.globalAlpha=.52;c.drawImage(cast,0,0);c.restore();
+  c.save();c.filter='blur(3px)';c.globalAlpha=strength;c.drawImage(cast,0,0);c.restore();
   map.needsUpdate=true;
 }
 
@@ -111,13 +111,13 @@ export function fixture(art,x,y,z,w,h,color,opacity) {
 
 // A small, soft projected shadow follows the animated joints, including the
 // planted boot, on devices that don't expose GPU shadow maps.
-export function actorShadow(art,actor,name,workLight=false) {
+export function actorShadow(art,actor,name,workLight=false,strength=1) {
   const m=art.paint('cast-'+name,192,192,()=>{},false);
   const sheet=art.sheet(art.fixed,m,0,.049,0,3.6,3.6,true);
   const c=m.map.image.getContext('2d');
   const v=new T.Vector3();
   m.map.generateMipmaps=false;m.map.minFilter=T.LinearFilter;
-  m.opacity=.46;
+  m.opacity=.46*strength;
   let castX=.49,castZ=.32;
   function joint(node,up=0,forward=0) {
     v.set(0,up,forward).applyMatrix4(node.matrixWorld);
@@ -135,7 +135,7 @@ export function actorShadow(art,actor,name,workLight=false) {
       const scale=1.18*weight/Math.max(.76,distance);
       castX=.49*(1-weight)+dx*scale;
       castZ=.32*(1-weight)+dz*scale;
-      m.opacity=.44+.18*weight;
+      m.opacity=(.44+.18*weight)*strength;
     }
     sheet.position.set(x+.51*castX,.049,z+.51*castZ);
     c.clearRect(0,0,192,192);c.save();

@@ -687,9 +687,13 @@ button { font-family: inherit; }
 #confirm { background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 6; }
 .confirm-text { margin: 0; font-size: 25px; line-height: 1.6; color: #d0d6db; word-break: keep-all; }
 #confirm .set-buttons { justify-content: flex-end; }
-.title-support, .card-support { font-size: 18px; line-height: 1.6; color: #ffdcae; word-break: keep-all; }
-.title-support { margin: 10px 0 0; }
+.title-note { width: 640px; }
+#support-lines { display: block; margin-top: 8px; color: #ffdcae; }
+#support-lines span { display: inline-block; }
+.card-support { font-size: 18px; line-height: 1.6; color: #ffdcae; word-break: keep-all; }
 .card-support { margin: 60px 0 0; max-width: 1100px; }
 /* during a deduction, stay clear of the question and the clue cards */
 #deduce:not([hidden]) ~ #toast { top: auto; bottom: 72px; left: 260px; transform: none; transition: opacity .3s; }
 .clue-card { min-height: 128px; }
+/* A phone's title column is full of large buttons, so the note moves over the picture. */
+.compact .title-note { top: 610px; left: -850px; width: 740px; padding: 18px 24px; background: #040d17d9; border-radius: 10px; color: #c9d5de; }

@@ -18,13 +18,28 @@ const vertex = `
 const fragment = `
   precision highp float;
   uniform sampler2D artwork;
+  uniform sampler2D glow;
   uniform vec3 focus;
   uniform vec3 lens;
+  uniform vec2 frame;
   varying vec3 world;
   void main() {
     vec2 px = 1180.0 * world.xy / world.z + vec2(800.0,450.0);
     vec2 uv = px / vec2(1600.0,900.0);
     vec3 col = texture2D(artwork,uv).rgb;
+    // Restore fine detail lost to enlargement, then let the lamps bloom.
+    vec2 e = vec2(1.1/1600.0,1.1/900.0);
+    vec3 near = texture2D(artwork,uv+vec2(e.x,0.)).rgb+texture2D(artwork,uv-vec2(e.x,0.)).rgb
+      +texture2D(artwork,uv+vec2(0.,e.y)).rgb+texture2D(artwork,uv-vec2(0.,e.y)).rgb;
+    col = clamp(col+(col-near*.25)*.55,0.,1.);
+    vec3 halo = texture2D(glow,uv).rgb*.62;
+    col = 1.-(1.-col)*(1.-halo);
+    float luma = dot(col,vec3(.24,.68,.08));
+    col = mix(col,col*col*(3.-2.*col),.16);
+    col += vec3(-.002,.004,.012)*(1.-smoothstep(0.,.45,luma))+vec3(.016,.007,-.008)*smoothstep(.4,.95,luma);
+    vec2 edge = gl_FragCoord.xy/frame-.5;
+    col *= 1.-smoothstep(.2,.8,dot(edge,edge)*1.55)*.36;
+    col += (fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.016;
     float radius = length((px-focus.xy)*vec2(.00155,.002));
     float spot = 1.0 - smoothstep(.05,1.0,radius);
     col *= mix(1.0, .79 + .33*spot, focus.z);
@@ -33,6 +48,27 @@ const fragment = `
     col *= 1. - smoothstep(0.,70.,crop)*smoothstep(.84,1.,uv.y);
     gl_FragColor = vec4(col,1.);
   }`;
+
+// A small, widely blurred copy of the bright parts of the picture.
+function highlights(img) {
+  const copy=(from,w,h)=>{
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const x=c.getContext('2d',{willReadFrequently:true});
+    x.imageSmoothingQuality='high';x.drawImage(from,0,0,w,h);
+    return [c,x];
+  };
+  const [bright,ctx]=copy(img,400,225);
+  const data=ctx.getImageData(0,0,400,225),p=data.data;
+  for(let i=0;i<p.length;i+=4) {
+    const k=Math.max(0,Math.min(1,(Math.max(p[i],p[i+1],p[i+2])-168)/80));
+    for(let j=0;j<3;j++)p[i+j]*=k*k;
+  }
+  ctx.putImageData(data,0,0);
+  const [small]=copy(bright,100,56),[tiny]=copy(small,34,19);
+  const [out,o]=copy(small,400,225);
+  o.globalAlpha=.6;o.drawImage(tiny,0,0,400,225);
+  return out;
+}
 
 function createRenderer(canvas) {
   const gl = canvas.getContext('webgl',{alpha:false, antialias:false});
@@ -55,15 +91,24 @@ function createRenderer(canvas) {
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position,3,gl.FLOAT,false,0,0);
   const uniform = key => gl.getUniformLocation(pipeline,key);
-  const eye = uniform('eye'), lens = uniform('lens'), focus = uniform('focus');
-  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  const eye = uniform('eye'), lens = uniform('lens'), focus = uniform('focus'), size = uniform('frame');
+  gl.uniform1i(uniform('artwork'),0);
+  gl.uniform1i(uniform('glow'),1);
+  const textures = [gl.createTexture(),gl.createTexture()];
+  for (const [unit,texture] of textures.entries()) {
+    gl.activeTexture(gl.TEXTURE0+unit);
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  }
   let count = 0;
   return {
     load(img, vertices) {
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+      for (const [unit,image] of [img,highlights(img)].entries()) {
+        gl.activeTexture(gl.TEXTURE0+unit);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+      }
       gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
       count = vertices.length/3;
     },
@@ -79,6 +124,7 @@ function createRenderer(canvas) {
       gl.uniform3fv(eye,camera);
       gl.uniform3fv(lens,framing);
       gl.uniform3fv(focus,light);
+      gl.uniform2f(size,width,canvas.height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES,0,count);
     },

@@ -78,6 +78,7 @@ WebGL을 쓸 수 없는 브라우저에서는 같은 3D 장면을 CPU로 그립�
 | `src/field.js` | 솔로 플레이 입력, 이동과 카메라, 조사 표시와 약도 |
 | `src/fieldMap.js` | 조사 지점의 위치, 장애물과 자동 이동 경로 |
 | `src/fieldArt.js`, `src/fieldSets.js` | 3D 인물과 걷기 동작, 장소별 모델과 조명 |
+| `src/fieldCinema.js` | 고급 그래픽: 실시간 그림자, 바닥 반사, 빛 번짐, 빗줄기와 빗물 고임 (설정에서 끌 수 있음) |
 | `src/fieldCPU.js` | WebGL을 쓸 수 없을 때 3D 현장을 그리는 소프트웨어 렌더러 |
 | `assets/vendor/three.js` | Three.js 0.160.1 모듈과 별첨 MIT 라이선스 |
 | `src/sets.js` | 조사 화면과 자동 감상용 3D 모델 |

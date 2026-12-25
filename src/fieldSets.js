@@ -8,7 +8,8 @@ import { patina, skyline, wallBase, outside } from './fieldSurfaces.js';
 import { materialDetail } from './fieldMaterials.js';
 import { navigation } from './fieldMap.js';
 
-export function buildField(sc) {
+// The hardware renderer adds real shadows, so paint fainter ones there.
+export function buildField(sc,cinematic=false) {
   const scene=new T.Scene();
   const art=studio(scene);
   const {box,cyl,oval,group,paint,sign,sheet,shade,pool,random,fixed:f}=art;
@@ -34,7 +35,7 @@ export function buildField(sc) {
   function person(x,z,kind,rotation=0) {
     const actor=character(art,scene,kind);
     actor.root.position.set(x,0,z); actor.root.rotation.y=rotation;
-    bystanders.push({actor,rotation,x,z,cast:actorShadow(art,actor,bystanders.length)});
+    bystanders.push({actor,rotation,x,z,cast:actorShadow(art,actor,bystanders.length,false,cinematic?.4:1)});
     solid(x,z,.63,.55);
   }
   scene.userData.workLamp=bg==='gym';
@@ -738,12 +739,12 @@ export function buildField(sc) {
     pool(0,.029,8.51,5.71,5.45,'#ffc898',.17);
     shade(0,10.51,3.4,1.28);
   }
-  lightFloor(art,floor,night,warm,street,bg==='gym');
+  lightFloor(art,floor,night,warm,street,bg==='gym',cinematic?.3:.52);
   art.batch();
   const dust=particles(art,scene,night,bg==='gym');
   const hero=character(art,scene);
   const shadow=shade(0,0,.66,.43);
-  const cast=actorShadow(art,hero,'player',bg==='gym');
+  const cast=actorShadow(art,hero,'player',bg==='gym',cinematic?.4:1);
   // Directional work light stays tied to the investigator rather than the camera.
   const beam=night?pool(0,.06,0,2.28,3.83,'#ffe8bb',.115):null;
   const lightTarget=new T.Object3D();
@@ -784,7 +785,9 @@ export function buildField(sc) {
     shadow.position.set(pos.x,.058,pos.z);
 
   }
-  return {scene,update,street:street && bg!=='training',nav:navigation(blocks),blocks,dispose(){
+  return {scene,floor,night:!!night,warm:!!warm,sun,outdoors:street,
+    rain:bg==='rainStation'||bg==='river',shelter:bg==='rainStation'?[-3.95,1.95,-2.6,-.5,3.05]:null,
+    update,street:street && bg!=='training',nav:navigation(blocks),blocks,dispose(){
     art.dispose();
   }};
 }
