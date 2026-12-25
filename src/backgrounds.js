@@ -47,64 +47,88 @@ function photo(x, y, name, age) {
   </g>`;
 }
 
-// What is pinned on the case board: victim photos, red strings, sticky notes,
-// and the quote card taped to the monitor. Same coordinates as the board in office.jpg.
+// Layout in the board's own plane. The photographs, labels and threads move
+// with the wall; the display and its note are much closer to the camera.
 function boardItems(o) {
-  const people = [['문태경', 45], ['고정완', 48], ['장시우', 39], ['배규현', 51]].slice(0, o.photos || 0);
-  if (o.suspect) people.push(['조현식', 46]);
-  const n = people.length;
-  const step = n >= 4 ? 190 : 230;
-  const x0 = n >= 4 ? 330 : 360;
-  const photos = people.map(([nm, a], i) => photo(x0 + i * step, 200, nm, a)).join('')
-    + (o.suspect && o.mark !== false ? `<text x="${x0 + 3 * step + 120}" y="250" font-size="72" font-weight="700" fill="#b63a3a" font-family="Noto Sans KR, sans-serif">?</text>` : '');
-  const lines = o.lines && n >= 2
-    ? `<g stroke="#b63a3a" stroke-width="4" fill="none">${Array.from({ length: Math.min(n, o.suspect ? 3 : 4) - 1 }, (_, i) => {
-      const a = x0 + i * step + 150; const b = x0 + (i + 1) * step;
-      return `<path d="M${a} 300 Q ${(a + b) / 2} 360 ${b} 300"/>`;
-    }).join('')}</g>`
-    : '';
-  const notes = n >= 4 ? '' : `<g fill="#e8d36a"><rect x="1000" y="190" width="90" height="80" transform="rotate(4 1045 230)"/><rect x="980" y="400" width="100" height="80" transform="rotate(-5 1030 440)"/></g>
-    <g stroke="#3a3d40" stroke-width="3"><line x1="996" y1="220" x2="1070" y2="222"/><line x1="996" y1="240" x2="1050" y2="242"/><line x1="992" y1="430" x2="1062" y2="424"/></g>`;
-  const quote = o.quote ? `<g transform="rotate(-2 1260 520)"><rect x="1170" y="470" width="160" height="60" fill="#f4efe0"/><line x1="1182" y1="490" x2="1316" y2="490" stroke="#8a8478" stroke-width="3"/><line x1="1182" y1="508" x2="1290" y2="508" stroke="#8a8478" stroke-width="3"/></g>` : '';
-  const empty = n === 0 ? '<g stroke="#5a6064" stroke-width="3"><line x1="380" y1="240" x2="760" y2="240"/><line x1="380" y1="290" x2="700" y2="290"/></g>' : '';
-  return photos + lines + notes + empty + quote;
+  const records = [
+    ['문태경', 45, '체육관 지하', '비상구 뒷문', 'gym_3d'],
+    ['고정완', 48, '하천 둔치', '승합차 옆', 'river'],
+    ['장시우', 39, '모텔 비상계단', '편의점 영상', 'motel'],
+    ['배규현', 51, '폐연수원', '차량 안 봉투', 'training'],
+  ].slice(0, o.photos || 0);
+  if (o.suspect) records.push(['조현식', 46, '관련인', '동선 확인', 'broker']);
+  const step = records.length === 4 ? 196 : 218;
+  let cards = '', threads = '';
+  const ink = o.night ? '#b4c6d4' : '#f0ebe0';
+  records.forEach(([name, age, place, note, file], i) => {
+    const x = 423 + step * i, y = [225, 236, 222, 230][i];
+    const suspect = name === '조현식';
+    cards += `<g transform="translate(${x} ${y}) rotate(${[-3,2,-2,3][i]})">
+      <rect x="-73" y="-12" width="146" height="177" rx="1" fill="url(#stock)"/>
+      <image href="${BOARD_PHOTOS[name]}" x="-66" y="-5" width="132" height="132" preserveAspectRatio="xMidYMin slice"/>
+      <text y="153" text-anchor="middle" font-weight="700" font-size="19">${name}　${age}세</text>
+      <circle r="7.5" fill="url(#tack)"/>
+      <g transform="translate(-86 180) rotate(${i % 2 ? -4 : 5})">
+        <rect width="102" height="75" fill="${ink}"/>
+        <image href="assets/bg/${file}.jpg" x="4" y="4" width="94" height="64" preserveAspectRatio="xMidYMid slice"/>
+        <rect x="26" y="-6" width="48" height="12" fill="#e4d7b2" opacity=".78"/>
+      </g>
+      <g transform="translate(-7 190) rotate(${i % 2 ? 4 : -3})">
+        <path d="M0 0H98V71L84 80H0Z" fill="${suspect ? '#ecc3a2' : '#edda9c'}"/>
+        <path d="M84 80V71H98Z" fill="#b79e61"/>
+        <text x="49" y="33" text-anchor="middle" font-size="14" font-weight="700">${place}</text>
+        <text x="49" y="57" text-anchor="middle" font-size="13">${note}</text>
+        <circle cx="48" cy="4" r="5" fill="url(#tack)"/>
+      </g>
+    </g>`;
+    if (i && o.lines && !suspect) {
+      threads += `<path d="M${x-step} ${[225,236,222][i-1]} Q${x-step/2} 249 ${x} ${y}" fill="none" stroke="#921d20" stroke-width="3"/>`;
+    }
+  });
+  if (o.suspect) cards += `<text class="board-mark" x="1096" y="262" font-size="74" font-weight="700" fill="#b3262a" ${o.mark ? '' : 'visibility="hidden"'}>?</text>`;
+  if (records.length < 4) {
+    cards += `<g transform="translate(1007 267) rotate(3)">
+      <rect x="-67" y="-46" width="134" height="108" fill="#f1dfaa"/>
+      <rect x="-33" y="-52" width="66" height="15" fill="#c4b795" opacity=".76"/>
+      <text text-anchor="middle" font-size="18" font-weight="700">마지막 연락</text>
+      <text y="35" text-anchor="middle" font-size="20" fill="#842f20">공통점은?</text>
+    </g>`;
+  }
+  return `<g data-depth="4.8" font-family="Noto Sans KR, sans-serif" fill="#302d28">
+    <text x="330" y="186" font-size="22" letter-spacing="4" font-weight="700">사건별 현장 기록</text>
+    <path d="M329 194l197 -3" fill="none" stroke="#424c57" stroke-width="2.5"/>
+    <g filter="url(#pin)">${cards}${threads}</g>
+    ${o.night ? '<rect x="302" y="139" width="826" height="400" fill="#0b1a2f" opacity=".22"/>' : ''}
+  </g>`;
 }
 
-// A rendered picture (assets/bg/*.jpg, 1600x900) used as the whole background.
+function deskScreen(o) {
+  if (o.quote) return `<g data-depth="2.4"><g transform="translate(1168 474) rotate(-3)" filter="url(#pin)">
+    <rect width="185" height="90" fill="#f2ddac"/>
+    <rect x="50" y="-7" width="87" height="16" fill="#bda888" opacity=".8"/>
+    <text x="13" y="36" font-family="Noto Serif KR,serif" font-size="13" fill="#211d18">사과는 가해자가</text>
+    <text x="13" y="58" font-family="Noto Serif KR,serif" font-size="13" fill="#211d18">써야 하는 문장이지…</text>
+  </g></g>`;
+  if (!o.cctv) return '';
+  return `<g data-depth="2.4" clip-path="url(#scr)" font-family="monospace" font-size="11">
+    <image href="assets/bg/training.jpg" x="1225" y="409" width="267" height="169" preserveAspectRatio="xMidYMid slice" filter="url(#cam)"/>
+    <rect x="1225" y="410" width="267" height="168" fill="url(#scan)"/>
+    <rect x="1225" y="545" width="267" height="33" fill="#060d11" opacity=".72"/>
+    <text x="1237" y="559" fill="#ecf6f5">CAM 03　 창고 동측　 21:47:12</text>
+    <text x="1240" y="436" fill="#ff7261">● REC　×0.25</text>
+  </g>`;
+}
+
+// A rendered picture (assets/bg/*.jpg, 16:9) used as the whole background.
 const picture = (file) => svg(`<image href="assets/bg/${file}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>`);
 
 export const BG = {
   black: () => svg('<rect width="1600" height="900" fill="#000"/>'),
 
-  title: () => svg(`
-    <rect width="1600" height="900" fill="url(#sky)"/>
-    <g fill="#0b1119">
-      <rect x="0" y="260" width="220" height="460"/><rect x="200" y="330" width="180" height="390"/>
-      <rect x="370" y="210" width="160" height="510"/><rect x="1240" y="240" width="200" height="480"/>
-      <rect x="1420" y="300" width="180" height="420"/>
-    </g>
-    <g fill="#e9c77b" opacity=".55">
-      <rect x="40" y="320" width="18" height="24"/><rect x="120" y="400" width="18" height="24"/><rect x="420" y="280" width="18" height="24"/>
-      <rect x="470" y="380" width="18" height="24"/><rect x="1290" y="300" width="18" height="24"/><rect x="1470" y="360" width="18" height="24"/>
-    </g>
-    <rect y="720" width="1600" height="180" fill="url(#road)"/>
-    <ellipse cx="1120" cy="790" rx="260" ry="40" fill="#e9c77b" opacity=".12"/>
-    <path d="M1110 330 L960 760 L1280 760 Z" fill="url(#cone)"/>
-    <rect x="1104" y="300" width="12" height="460" fill="#141a20"/>
-    <rect x="1080" y="296" width="60" height="16" rx="6" fill="#20272e"/>
-    <circle cx="1110" cy="318" r="10" fill="#ffe2a0"/>
-    <g transform="translate(860 600)">
-      <path d="M-60 0 Q0 -54 60 0 Z" fill="#111820"/>
-      <rect x="-2" y="0" width="4" height="40" fill="#111820"/>
-      <rect x="-18" y="10" width="36" height="96" rx="12" fill="#111820"/>
-      <rect x="-16" y="100" width="12" height="54" fill="#111820"/><rect x="4" y="100" width="12" height="54" fill="#111820"/>
-    </g>
-    <rect y="878" width="1600" height="22" fill="#05080b"/>`,
-    vgrad('sky', '#0d1a28', '#1d2b38') + vgrad('road', '#1a232c', '#070a0d') +
-    `<linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".35"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></linearGradient>`),
+  title: () => picture('station_rain.jpg'),
 
-  // 체육관 지하: Blender 렌더 (blender/gym_basement.blend)
-  gym: () => picture('gym.jpg'),
+  // 체육관 지하 · 비상구 앞
+  gym: () => picture('gym_3d.jpg'),
 
   // 사용자가 만들어 준 배경 사진 (assets/bg/*.jpg). 예전 SVG 그림은 *Svg 이름으로 남겨 둠.
   home: () => picture('home.jpg'),
@@ -207,25 +231,16 @@ export const BG = {
     vgrad('in', '#d3d9d4', '#a9b0ab') + vgrad('night', '#0f1a26', '#1d2a36') + vgrad('tile', '#bfc4be', '#8f958f') +
     glow('lamp', '#ffd68a', 0.5) + glow('tubeglow', '#ffffff', 0.18)),
 
-  // 수사실 / 수사본부: Blender 렌더(blender/office.blend) 위에 사건판 내용만 그려 얹는다.
   office: (o = {}) => {
-    const shade = o.night ? '<rect x="300" y="140" width="820" height="420" fill="#0b1118" opacity=".35"/>' : '';
-    // o.cctv: the monitor shows black-and-white footage of the training-center lot (screen is 1155,435 240x165)
-    const cctv = o.cctv ? `<g clip-path="url(#scr)">
-        <rect x="1155" y="435" width="240" height="165" fill="#0c0f12"/>
-        <image href="assets/bg/training.jpg" x="1130" y="420" width="290" height="163" preserveAspectRatio="xMidYMid slice" filter="url(#cam)"/>
-        <g fill="#000" opacity=".18">${Array.from({ length: 41 }, (_, i) => `<rect x="1155" y="${435 + i * 4}" width="240" height="1.5"/>`).join('')}</g>
-        <rect x="1155" y="583" width="240" height="17" fill="#000" opacity=".55"/>
-        <text x="1161" y="595.5" font-size="10.5" fill="#e8f0e8" font-family="Consolas, monospace">CAM 03  창고 동측  21:47:12</text>
-        <text x="1161" y="449" font-size="10" fill="#ff5a4a" font-family="Consolas, monospace">● REC  ×0.25</text>
-      </g>
-      <rect x="1155" y="435" width="240" height="165" fill="url(#scrglow)"/>` : '';
-    return svg(`<image href="assets/bg/${o.night ? (o.kimbap ? 'office_night_kimbap.jpg' : 'office_night.jpg') : 'office.jpg'}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
-      <g filter="url(#pin)">${boardItems(o)}</g>${shade}${cctv}`,
-    '<filter id="pin" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity=".45"/></filter>'
-    + '<clipPath id="scr"><rect x="1155" y="435" width="240" height="165"/></clipPath>'
-    + '<filter id="cam"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="1.25" intercept="-.06"/><feFuncG type="linear" slope="1.3" intercept="-.04"/><feFuncB type="linear" slope="1.2" intercept="-.06"/></feComponentTransfer><feGaussianBlur stdDeviation=".6"/></filter>'
-    + '<radialGradient id="scrglow" cx="50%" cy="50%" r="70%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".45"/></radialGradient>');
+    const file = o.kimbap ? 'office_night_kimbap' : o.night ? 'office_night' : 'office';
+    return svg(`<image href="assets/bg/${file}_3d.jpg" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
+      ${boardItems(o)}${deskScreen(o)}`, `
+      <linearGradient id="stock" x2=".3" y2="1"><stop stop-color="#d0cfc8"/><stop offset=".45" stop-color="#fbf8ee"/><stop offset="1" stop-color="#dfded6"/></linearGradient>
+      <radialGradient id="tack" cx=".3" cy=".2" r=".85"><stop stop-color="#ffc1a4"/><stop offset=".32" stop-color="#b22223"/><stop offset="1" stop-color="#42090c"/></radialGradient>
+      <filter id="pin" x="-12%" y="-15%" width="130%" height="135%"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity=".45"/></filter>
+      <clipPath id="scr"><path d="M1237 419L1449 412L1486 434L1478 573L1230 562Z"/></clipPath>
+      <filter id="cam"><feColorMatrix type="saturate" values="0"/></filter>
+      <pattern id="scan" width="2" height="4" patternUnits="userSpaceOnUse"><rect width="2" height="1.4" fill="#101922" opacity=".44"/></pattern>`);
   },
 
   // 렌더로 바꾸기 전의 SVG 그림. 예비용으로 남겨 둠.
@@ -236,7 +251,7 @@ export const BG = {
     const step = n >= 4 ? 190 : 230;
     const x0 = n >= 4 ? 330 : 360;
     const photos = people.map(([nm, a], i) => photo(x0 + i * step, 200, nm, a)).join('')
-      + (o.suspect && o.mark !== false ? `<text x="${x0 + 3 * step + 120}" y="250" font-size="72" font-weight="700" fill="#b63a3a" font-family="Noto Sans KR, sans-serif">?</text>` : '');
+      + (o.suspect ? `<text x="${x0 + 3 * step + 120}" y="250" font-size="72" font-weight="700" fill="#b63a3a" font-family="Noto Sans KR, sans-serif">?</text>` : '');
     const lines = o.lines && n >= 2
       ? `<g stroke="#b63a3a" stroke-width="4" fill="none">${Array.from({ length: Math.min(n, o.suspect ? 3 : 4) - 1 }, (_, i) => {
         const a = x0 + i * step + 150; const b = x0 + (i + 1) * step;

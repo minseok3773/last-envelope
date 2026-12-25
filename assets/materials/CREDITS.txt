@@ -1,0 +1,22 @@
+Source textures from Poly Haven, released under CC0.
+https://polyhaven.com/license
+
+Concrete Floor 02 by Rob Tuytel
+https://polyhaven.com/a/concrete_floor_02
+
+Blue Plaster Weathered by Amal Kumar
+https://polyhaven.com/a/blue_plaster_weathered
+
+Blue Metal Plate by Rob Tuytel
+https://polyhaven.com/a/blue_metal_plate
+
+Asphalt 03 by Charlotte Baglioni and Dario Barresi
+https://polyhaven.com/a/asphalt_03
+
+Dark Wooden Planks by Amal Kumar
+https://polyhaven.com/a/dark_wooden_planks
+
+The diffuse maps are stored locally in WebP format.
+
+City panorama and zelkova cutout
+Original scenery generated with OpenAI ImageGen for The Last Envelope.

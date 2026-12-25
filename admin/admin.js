@@ -90,7 +90,7 @@ function collectText(sc) {
   const walk = (node, where) => {
     if (typeof node === 'string') return push(where, '지문', node);
     if (Array.isArray(node)) {
-      if (node.length === 2 && typeof node[0] === 'string' && typeof node[1] === 'string' && node[0].length <= 8) {
+      if ((node.length === 2 || (node.length === 3 && CHARACTERS[node[0]]?.expressions?.[node[2]])) && typeof node[0] === 'string' && typeof node[1] === 'string' && node[0].length <= 8) {
         return push(where, CHARACTERS[node[0]]?.name || node[0], node[1]);
       }
       return node.forEach((n) => walk(n, where));
@@ -232,7 +232,13 @@ $('#play-here').onclick = () => {
 };
 
 /* ---------- people ---------- */
-const people = Object.entries(CHARACTERS).filter(([, c]) => c.photo || c.look);
+const expressionNames = { smile: '미소', thought: '생각', soft: '온화', sad: '슬픔', protest: '항의' };
+const people = Object.entries(CHARACTERS).flatMap(([key, c]) => {
+  if (!c.photo && !c.look) return [];
+  const variants = Object.entries(c.expressions || {}).map(([expression, photo]) =>
+    [key, { name: c.name + ' · ' + expressionNames[expression], photo }]);
+  return [[key, c], ...variants];
+});
 const noPortrait = Object.values(CHARACTERS).filter((c) => !c.photo && !c.look).map((c) => c.name);
 let pi = 0;
 function showPerson() {

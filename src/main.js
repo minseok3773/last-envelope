@@ -1,12 +1,19 @@
+import { checkUpdates } from './updates.js';
+import { landscapeLayout } from './landscape.js';
+import { enterField, leaveField } from './field.js';
+import { atmosphere } from './atmosphere.js';
+import { setLocation, inspect, overview } from './camera.js';
+import { watch, showControls, blocked, wait, readingTime, nextQuestion, highlight } from './watch.js';
 import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
-import { CHARACTERS, portrait } from './characters.js';
+import { CHARACTERS, portrait, dialoguePhoto, preloadCast } from './characters.js';
 import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolume } from './music.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
+const gallery = new URLSearchParams(location.search).has('gallery');
 const SAVE_KEY = 'last-envelope:save:v1';
-
+const WATCH_KEY = 'last-envelope:watch:v1';
 let state = freshState();
 let busy = false;       // a script is running; hotspots locked
 let pending = null;     // scene id queued by {goto}
@@ -20,6 +27,7 @@ function el(tag, cls, text) {
   if (text != null) e.textContent = text;
   return e;
 }
+
 // Judgement questions list the right answer last in the story files, so mix the order on screen.
 function shuffled(list) {
   const a = [...list];
@@ -28,56 +36,96 @@ function shuffled(list) {
 }
 // "Try again" questions are judgements; menus that grow or shrink (if/unless) keep their written order.
 const isJudgement = (options) => options.some((o) => o.retry) && !options.some((o) => o.if || o.unless);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ---------- layout: keep the 1600x900 stage fitted to the window ---------- */
+/* Landscape play, including browsers that cannot lock screen orientation. */
+const root = document.documentElement;
+const isTouch = matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+stage.classList.toggle('touch', isTouch);
 function fit() {
-  // clientWidth/Height = the real screen, even if something overflows on a phone
-  const w = document.documentElement.clientWidth || innerWidth;
-  const h = document.documentElement.clientHeight || innerHeight;
-  const s = Math.min(w / 1600, h / 900);
-  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  const viewport = window.visualViewport;
+  const visible = viewport?.scale === 1 ? viewport : null;
+  const safe = getComputedStyle(document.body);
+  const x = parseFloat(safe.paddingLeft), y = parseFloat(safe.paddingTop);
+  const w = (visible?.width || document.documentElement.clientWidth || innerWidth) - x - parseFloat(safe.paddingRight);
+  const h = (visible?.height || document.documentElement.clientHeight || innerHeight) - y - parseFloat(safe.paddingBottom);
+  if (w <= 0 || h <= 0) return;
+  const bar = document.querySelector('#gallery-nav');
+  const rotate = isTouch && h > w;
+  const band = bar ? Math.min(74, Math.max(44, Math.min(w,h)*.10)) : 0;
+  const layout = landscapeLayout(w-(rotate?band:0), h-(rotate?0:band), isTouch);
+  if (bar) {
+    bar.style.width = layout.width+'px';
+    bar.style.height = band+'px';
+    bar.style.left = (x+(rotate?band:w)/2)+'px';
+    bar.style.top = (y+(rotate?h/2:h-band/2))+'px';
+    bar.style.transform = 'translate(-50%,-50%) rotate('+(rotate?90:0)+'deg)';
+  }
+  const turned = stage.classList.contains('turned');
+  stage.classList.toggle('turned', layout.turned);
+  stage.classList.toggle('compact', isTouch && layout.height < 540);
+  stage.style.setProperty('--field-width', layout.fieldWidth + 'px');
+  stage.style.setProperty('--field-height', layout.fieldHeight + 'px');
+  stage.style.setProperty('--play-width', layout.width + 'px');
+  stage.style.setProperty('--play-height', layout.height + 'px');
+  stage.style.setProperty('--center-x', (x + (w+(rotate?band:0)) / 2) + 'px');
+  stage.style.setProperty('--center-y', (y + (h-(rotate?0:band)) / 2) + 'px');
+  stage.style.setProperty('--scale', layout.scale);
+  if (turned !== layout.turned) document.dispatchEvent(new Event('gameorientationchange'));
 }
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 200));
-document.addEventListener('fullscreenchange', () => { setTimeout(fit, 100); updateFullBtn(); });
-document.addEventListener('webkitfullscreenchange', () => { setTimeout(fit, 100); updateFullBtn(); });
+function fullscreenChanged() {
+  fit();
+  updateFullBtn();
+  if (!isTouch || isStandalone) return;
+  // Orientation lock is optional, and often unavailable inside an iframe.
+  // CSS already provides a playable layout if the browser declines.
+  if (fsElement()) {
+    try { screen.orientation?.lock?.('landscape')?.catch(() => {}); } catch {}
+  } else {
+    try { screen.orientation?.unlock?.(); } catch {}
+  }
+}
+document.addEventListener('fullscreenchange', fullscreenChanged);
+document.addEventListener('webkitfullscreenchange', fullscreenChanged);
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 fit();
 
-/* ---------- mobile: fullscreen, landscape, home-screen app ---------- */
-const root = document.documentElement;
-const canFull = !!(root.requestFullscreen || root.webkitRequestFullscreen);
-const isTouch = matchMedia('(pointer: coarse)').matches;
+/* ---------- mobile: fullscreen, home-screen app ---------- */
+const canFull = root.requestFullscreen
+  ? document.fullscreenEnabled !== false
+  : !!root.webkitRequestFullscreen && document.webkitFullscreenEnabled !== false;
 const isStandalone = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
 
-async function enterFullscreen() {
+async function enterFullscreen(manual = false) {
   if (!canFull || fsElement()) return;
   try {
     if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
-    else root.webkitRequestFullscreen();
-    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
-  } catch {}
+    else await root.webkitRequestFullscreen();
+  } catch {
+    // Embedded browsers can expose the API but deny fullscreen requests.
+    // The game stays playable in the same landscape layout.
+    if (manual) toast('전체화면을 열 수 없어 현재 창에서 가로로 계속합니다.');
+  }
 }
 function exitFullscreen() {
   if (!fsElement()) return;
   (document.exitFullscreen || document.webkitExitFullscreen).call(document);
 }
 // on phones and tablets, go fullscreen as soon as the player starts or continues
-function mobileFullscreen() { if (isTouch && !isStandalone) enterFullscreen(); }
+function mobileFullscreen() { if (isTouch && !isStandalone && navigator.userActivation?.isActive) enterFullscreen(); }
 function updateFullBtn() {
   const b = $('#btn-full');
   b.hidden = !canFull || isStandalone;
   b.textContent = fsElement() ? '창 모드' : '전체화면';
 }
-$('#btn-full').onclick = () => (fsElement() ? exitFullscreen() : enterFullscreen());
+$('#btn-full').onclick = () => (fsElement() ? exitFullscreen() : enterFullscreen(true));
 updateFullBtn();
 
 /* ---------- install as an app (QR code opens ?install) + offline play ---------- */
 let installEvt = null;            // Chrome/Samsung Internet's one-tap install prompt
-let offlineMsg = '';
 const ua = navigator.userAgent;
 const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
 const inst = $('#install');
@@ -93,7 +141,7 @@ function refreshInstall() {
   inst.classList.toggle('ios', isIOS);
   $('#btn-install').hidden = isStandalone || !(isTouch || installEvt);
 }
-function openInstall() { refreshInstall(); $('#inst-offline').textContent = offlineMsg; inst.hidden = false; }
+function openInstall() { refreshInstall(); inst.hidden = false; }
 function closeInstall() {
   inst.hidden = true;
   if (location.search.includes('install')) history.replaceState(null, '', location.pathname);
@@ -119,26 +167,17 @@ $('#btn-install').onclick = openInstall;
 refreshInstall();
 if (/[?&]install/.test(location.search) && !isStandalone) openInstall();
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.addEventListener('message', (e) => {
-    const d = e.data || {};
-    if (d.type !== 'offline-progress') return;
-    offlineMsg = d.error ? '' : d.done < d.total ? `인터넷 없이 할 수 있게 저장하는 중… ${d.done}/${d.total}` : '✓ 인터넷 없이도 할 수 있게 저장했어요';
-    $('#inst-offline').textContent = offlineMsg;
-  });
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
-    .then((reg) => reg.active && reg.active.postMessage('precache')).catch(() => {});
-}
+checkUpdates();
 
 /* ---------- save ---------- */
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {} }
-function loadSave() { try { const r = localStorage.getItem(SAVE_KEY); return r ? JSON.parse(r) : null; } catch { return null; } }
-function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
+function save() { if (gallery) return; try { localStorage.setItem(watch.active ? WATCH_KEY : SAVE_KEY, JSON.stringify(state)); } catch {} }
+function loadSave(key = SAVE_KEY) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch { return null; } }
+function clearSave() { if (gallery) return; try { localStorage.removeItem(watch.active ? WATCH_KEY : SAVE_KEY); } catch {} }
 
 /* ---------- input ---------- */
 function doAdvance() { if (advance) { const a = advance; advance = null; a(); } }
 stage.addEventListener('click', (e) => {
-  if (e.target.closest('#notebook, .panel, #hud, #choices, #title, #help, #settings, #confirm, #btn-settings, .hotspot')) return;
+  if (watch.active || e.target.closest('#field, #playback, #notebook, .panel, #hud, #choices, #title, #help, #settings, #confirm, #btn-settings, .hotspot')) return;
   doAdvance();
 });
 addEventListener('keydown', (e) => {
@@ -159,35 +198,16 @@ addEventListener('keydown', (e) => {
     return;
   }
   if (e.target.closest?.('button, input, select, textarea')) return;
+  if (watch.active && !$('#playback').hidden && e.key === ' ') {
+    e.preventDefault();
+    if (!e.repeat) $('#pause').click();
+    return;
+  }
   if (advance && (e.key === ' ' || e.key === 'Enter')) {
     e.preventDefault();
     if (!e.repeat) doAdvance();
   }
 });
-
-/* ---------- rain ---------- */
-const rainCtx = $('#rain').getContext('2d');
-let raining = false;
-const drops = Array.from({ length: 260 }, () => ({
-  x: Math.random() * 1800, y: Math.random() * 900, l: 18 + Math.random() * 26, v: 14 + Math.random() * 10,
-}));
-function rainTick() {
-  rainCtx.clearRect(0, 0, 1600, 900);
-  if (raining) {
-    rainCtx.strokeStyle = 'rgba(200,215,230,0.32)';
-    rainCtx.lineWidth = 1.6;
-    rainCtx.beginPath();
-    for (const d of drops) {
-      rainCtx.moveTo(d.x, d.y);
-      rainCtx.lineTo(d.x - d.l * 0.18, d.y + d.l);
-      d.y += d.v; d.x -= d.v * 0.18;
-      if (d.y > 920) { d.y = -40; d.x = Math.random() * 1800; }
-    }
-    rainCtx.stroke();
-  }
-  requestAnimationFrame(rainTick);
-}
-rainTick();
 
 /* ---------- toast ---------- */
 let toastTimer;
@@ -202,39 +222,66 @@ function toast(text, ms = 2200) {
 /* ---------- dialog ---------- */
 function hideDialog() { $('#dialog').hidden = true; $('#choices').hidden = true; }
 
-function say(who, text) {
+function showSpeaker(box, ch, expression) {
+  const p = $('#d-portrait');
+  const src = dialoguePhoto(ch, expression);
+  function fallback() {
+    p.classList.remove('cutout');
+    p.hidden = !ch?.look;
+    box.classList.toggle('no-portrait', !!ch && !ch.look);
+    p.innerHTML = ch?.look ? portrait(ch.look) : '';
+  }
+  if (!src) return fallback();
+  box.classList.remove('no-portrait');
+  p.hidden = false;
+  if (p.firstElementChild?.getAttribute('src') === src) return;
+  const img = new Image();
+  img.alt = ch.name;
+  img.onerror = () => {
+    if (img.parentNode !== p) return;
+    if (ch.photo && src !== ch.photo) return showSpeaker(box, ch);
+    fallback();
+  };
+  p.classList.add('cutout');
+  p.replaceChildren(img);
+  img.src = src;
+}
+
+function say(who, text, expression) {
   const box = $('#dialog');
   box.hidden = false;
   const ch = who ? (CHARACTERS[who] || { name: who }) : null;
   box.classList.toggle('narration', !ch);
-  box.classList.toggle('no-portrait', !!ch && !ch.look);
   const name = $('#d-name');
   name.hidden = !ch;
   name.textContent = ch ? ch.name : '';
-  const p = $('#d-portrait');
-  p.hidden = !(ch && ch.look);
-  p.innerHTML = !(ch && ch.look) ? ''
-    : ch.photo ? `<img src="${ch.photo}" alt="${ch.name}">`
-    : portrait(ch.look);
+  showSpeaker(box, ch, expression);
   const t = $('#d-text');
   const next = $('#d-next');
   next.hidden = true;
   const chars = [...text];
+  if (watch.active) {
+    t.textContent = '';
+    return wait(chars.length * 26, elapsed => {
+      t.textContent = chars.slice(0, Math.floor(elapsed / 26)).join('');
+    }).then(() => wait(readingTime(text)));
+  }
   let i = 0;
   return new Promise((res) => {
     let timer;
     const finish = () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       t.textContent = text;
       next.hidden = false;
       advance = res;
     };
     t.textContent = '';
-    timer = setInterval(() => {
-      i += 1;
-      t.textContent = chars.slice(0, i).join('');
+    function typeNext() {
+      t.textContent = chars.slice(0, ++i).join('');
       if (i >= chars.length) finish();
-    }, 26);
+      else timer = setTimeout(typeNext, 26 / watch.speed);
+    }
+    timer = setTimeout(typeNext, 26 / watch.speed);
     advance = finish;
   });
 }
@@ -244,6 +291,7 @@ function choose(options, prompt) {
     const box = $('#choices');
     box.innerHTML = '';
     if (prompt) box.append(el('div', 'choice-prompt', prompt));
+    const buttons = new Map();
     for (const o of options) {
       if (o.if && !state.flags[o.if]) continue;
       if (o.unless && state.flags[o.unless]) continue;
@@ -251,9 +299,14 @@ function choose(options, prompt) {
       b.type = 'button';
       b.onclick = () => { box.hidden = true; res(o); };
       box.append(b);
+      buttons.set(o, b);
     }
     box.hidden = false;
-    box.querySelector('button')?.focus();
+    if (watch.active) {
+      const option = nextQuestion([...buttons.keys()]);
+      const button = buttons.get(option);
+      highlight(button, readingTime((prompt || '') + option.text)).then(() => button.click());
+    } else box.querySelector('button')?.focus();
   });
 }
 
@@ -297,8 +350,9 @@ function openNotebook() {
   n.append(panel);
   n.onclick = (e) => { if (e.target === n) n.hidden = true; };
   n.hidden = false;
-  list.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
-  close.focus();
+  const active = list.querySelector('.active');
+  if (active) list.scrollTop = active.offsetTop - list.offsetTop - list.clientHeight + active.offsetHeight;
+  close.focus({preventScroll:true});
 }
 $('#btn-notebook').onclick = openNotebook;
 
@@ -312,18 +366,24 @@ function openDeduce(d) {
     panel.append(el('div', 'deduce-tag', '추리'), el('h2', null, d.q));
     const body = el('div', 'deduce-body');
     const actions = el('div', 'deduce-actions');
+    let showAnswer;
     if (d.options) {
       for (const o of d.options) {
         const b = el('button', 'choice', o.text);
         b.type = 'button';
         b.onclick = () => { m.hidden = true; res(o); };
         body.append(b);
+        if (o.correct) showAnswer = async () => {
+          await highlight(b, readingTime(o.text));
+          b.click();
+        };
       }
     } else {
       const count = d.count || 1;
-      panel.append(el('div', 'deduce-sub', `수첩에서 단서 ${count}개를 골라 제시하세요.`));
+      if (!watch.active) panel.append(el('div', 'deduce-sub', `수첩에서 단서 ${count}개를 골라 제시하세요.`));
       body.classList.add('clue-grid');
       const picked = new Set();
+      const cards = new Map();
       const go = el('button', 'primary', '제시하기');
       go.type = 'button';
       go.disabled = true;
@@ -342,13 +402,24 @@ function openDeduce(d) {
           go.disabled = picked.size !== count;
         };
         body.append(card);
+        cards.set(id, card);
       }
       go.onclick = () => { m.hidden = true; res([...picked]); };
       actions.append(go);
+      showAnswer = async () => {
+        for (const id of d.answer) {
+          const card = cards.get(id);
+          body.scrollTop = card.offsetTop - body.offsetTop - (body.clientHeight - card.offsetHeight) / 2;
+          card.click();
+          await wait(readingTime(STORY.clues[id].short));
+        }
+        go.click();
+      };
     }
     panel.append(body, actions);
     m.append(panel);
     m.hidden = false;
+    if (watch.active) wait(readingTime(d.q)).then(showAnswer);
   });
 }
 
@@ -372,30 +443,30 @@ async function deduce(d) {
 }
 
 /* ---------- full-screen cards ---------- */
-function card(build, cls = '') {
-  return new Promise((res) => {
-    const c = $('#card');
-    c.className = 'overlay ' + cls;
-    c.innerHTML = '';
-    build(c);
-    c.append(el('div', 'card-hint', '클릭하여 계속'));
-    c.hidden = false;
-    hideDialog();
-    requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('show')));
-    setTimeout(() => {
-      advance = () => {
-        c.classList.remove('show');
-        setTimeout(() => { c.hidden = true; res(); }, 450);
-      };
-    }, 500);
-  });
+async function card(build, cls = '') {
+  const c = $('#card');
+  c.className = 'overlay ' + cls;
+  c.innerHTML = '';
+  build(c);
+  const text = c.textContent;
+  if (!watch.active) c.append(el('div', 'card-hint', isTouch ? '화면을 눌러 계속' : '클릭하여 계속'));
+  c.hidden = false;
+  hideDialog();
+  void c.offsetWidth;
+  c.classList.add('show');
+  if (watch.active) await wait(1200 + readingTime(text));
+  else await new Promise(resolve => { advance = resolve; });
+  c.classList.remove('show');
+  await wait(500);
+  c.hidden = true;
 }
 const chapterCard = (no, title) => card((c) => c.append(el('div', 'card-chapter', no), el('div', 'card-title', title)));
 const blackCard = (text, cls) => card((c) => c.append(el('div', 'card-line', text)), cls);
 
 function ending(e) {
+  $('#playback').hidden = true;
   clearSave();
-  setMood('theme');
+  if (!gallery) setMood('theme');
   return new Promise(() => {
     const c = $('#card');
     c.className = 'overlay';
@@ -405,9 +476,9 @@ function ending(e) {
     const btns = el('div', 'card-buttons');
     const b = el('button', 'primary', '타이틀로');
     b.type = 'button';
-    b.onclick = () => location.reload();
+    b.onclick = () => location.replace('./?title');
     btns.append(b);
-    c.append(btns);
+    c.append(btns, el('p', 'card-support', $('#support-lines').textContent));
     c.hidden = false;
     hideDialog();
     $('#hud').hidden = true;
@@ -425,15 +496,19 @@ async function run(script) {
 
 async function exec(c) {
   if (typeof c === 'string') return say(null, c);
-  if (Array.isArray(c)) return say(c[0], c[1]);
+  if (Array.isArray(c)) return say(c[0], c[1], c[2]);
   if (c.clue) return addClue(c.clue);
   if (c.flag) {
     state.flags[c.flag] = true;
-    if (STORY.scenes[state.scene]?.bgOpts?.markFlag === c.flag) drawBg();
+    // the question mark beside the suspect's photo appears once Minseok pins it there
+    if (STORY.scenes[state.scene]?.bgOpts?.markFlag === c.flag) $('#bg .board-mark')?.removeAttribute('visibility');
     return;
   }
-  if (c.toast) return toast(c.toast, 4200);
-  if (c.wait) return sleep(c.wait);
+  if (c.toast) {
+    if (!watch.active) toast(c.toast, 4200);
+    return;
+  }
+  if (c.wait) return wait(c.wait);
   if (c.chapter) return chapterCard(c.chapter, c.title);
   if ('black' in c) return blackCard(c.black, c.cls);
   if (c.deduce) return deduce(c.deduce);
@@ -453,10 +528,13 @@ async function exec(c) {
 }
 
 /* ---------- scenes ---------- */
-function renderHotspots() {
+function renderHotspots(prologue = false) {
+  const points = [];
   const wrap = $('#hotspots');
   wrap.innerHTML = '';
   wrap.classList.toggle('locked', busy);
+  wrap.inert = busy || watch.active;
+  let next;
   const sc = STORY.scenes[state.scene];
   if (!sc || !sc.hotspots) return;
   for (const h of sc.hotspots) {
@@ -471,44 +549,68 @@ function renderHotspots() {
     b.onclick = (e) => {
       e.stopPropagation();
       if (busy) return;
+      if (!$('#field-still')) {
+        atmosphere(sc);
+        inspect(h.rect);
+      }
       state.flags[h.id] = true;
       play(h.script);
     };
+    points.push({h, done: !!state.flags[h.id], select: () => b.click()});
     wrap.append(b);
+    if (!next && !state.flags[h.id]) next = b;
   }
-}
-
-// bgOpts.markFlag: the question mark on the suspect's photo appears once that flag is set
-function drawBg() {
-  const sc = STORY.scenes[state.scene];
-  const o = { ...sc.bgOpts };
-  if (o.markFlag) o.mark = !!state.flags[o.markFlag];
-  $('#bg').innerHTML = (BG[sc.bg] || BG.black)(o);
+  if (!busy && !watch.active && points.length) {
+    const saved = state.field?.scene === state.scene ? state.field : null;
+    const ready = enterField(sc, points, saved, pos => {
+      state.field = { scene: state.scene, ...pos };
+      if (!busy) save();
+    }, () => {
+      wrap.inert = busy || watch.active;
+      toast('3D 화면을 열 수 없어 사진에서 바로 조사할 수 있습니다.');
+    }, prologue);
+    if (ready) {
+      atmosphere({});
+      wrap.inert = true;
+    }
+  }
+  return next;
 }
 
 async function enterScene(id, resume = false) {
   const sc = STORY.scenes[id];
   if (!sc) throw new Error('no scene ' + id);
+  leaveField();
   state.scene = id;
   if (sc.chapter) state.chapter = sc.chapter;
   const bg = $('#bg');
-  drawBg();
+  bg.innerHTML = (BG[sc.bg] || BG.black)({ ...sc.bgOpts, mark: !!state.flags[sc.bgOpts?.markFlag] });
+  setLocation(sc);
+  preloadCast(sc);
+  const cool = sc.bgOpts?.night || ['gym', 'motel', 'river', 'car', 'rainStation'].includes(sc.bg);
+  const warm = sc.bgOpts?.warm || ['bookstore', 'bookshop', 'home', 'restaurant'].includes(sc.bg);
+  $('#d-portrait').dataset.light = cool ? 'cool' : warm ? 'warm' : 'day';
   bg.classList.remove('fade'); void bg.offsetWidth; bg.classList.add('fade');
-  raining = !!sc.rain;
-  setMood(moodFor(id, sc));
+  atmosphere(sc);
+  if (!gallery) setMood(moodFor(id, sc));
   $('#chap').textContent = state.chapter;
   $('#loc').textContent = sc.name || '';
   $('#hud').hidden = false;
   $('#hotspots').innerHTML = '';
   hideDialog();
   if (resume && state.flags['entered:' + id]) return;
+  // In direct play, let the player walk while the opening lines appear.
+  if (!watch.active && id === STORY.start) {
+    state.flags['entered:' + id] = true;
+    return;
+  }
   if (sc.onEnter) {
     const r = await run(sc.onEnter);
     if (r !== 'stop') state.flags['entered:' + id] = true;
   } else state.flags['entered:' + id] = true;
 }
 
-async function play(script) {
+async function play(script, prologue = false) {
   busy = true;
   renderHotspots();
   await run(script || []);
@@ -524,77 +626,85 @@ async function play(script) {
     state.flags[done] = true;
     return play(sc.complete.script);
   }
+  await overview();
   busy = false;
-  renderHotspots();
+  const next = renderHotspots(prologue);
   save();
+  if (watch.active && next) {
+    await highlight(next, 2400);
+    next.click();
+  }
 }
 
 /* ---------- title ---------- */
 function showTitle() {
   $('#bg').innerHTML = BG.title();
-  raining = true;
-  setMood('theme');
+  const title = { bg:'rainStation', rain:true, title:true };
+  setLocation(title);
+  atmosphere(title);
+  if (!gallery) setMood('theme');
   $('#hud').hidden = true;
   $('#title').hidden = false;
+  const viewed = loadSave(WATCH_KEY);
+  if (viewed && STORY.scenes[viewed.scene]) $('#btn-watch').textContent = '감상 이어보기 · 2배속';
   const saved = loadSave();
   $('#btn-continue').hidden = !(saved && saved.scene && STORY.scenes[saved.scene]);
 }
 
 /* ---------- how to play ---------- */
-const HELP_KEY = 'last-envelope-help-seen';
-let afterHelp = null;
-function openHelp(then = null) {
-  afterHelp = then;
+function openHelp() {
   $('#help').hidden = false;
-  $('#btn-help-close').focus();
+  $('.help-panel').scrollTop = 0;
+  $('#btn-help-close').focus({preventScroll:true});
 }
-function closeHelp() {
-  $('#help').hidden = true;
-  try { localStorage.setItem(HELP_KEY, '1'); } catch {}
-  const then = afterHelp;
-  afterHelp = null;
-  if (then) then();
-}
-$('#btn-help').onclick = () => openHelp();
-$('#btn-help-hud').onclick = () => openHelp();
+function closeHelp() { $('#help').hidden = true; }
+$('#btn-help').onclick = openHelp;
+$('#btn-help-hud').onclick = openHelp;
 $('#btn-help-close').onclick = closeHelp;
 $('#help').onclick = (e) => { if (e.target.id === 'help') closeHelp(); };
 
-function helpSeen() { try { return !!localStorage.getItem(HELP_KEY); } catch { return true; } }
-
-// First game on this device: show how to play before the story starts.
-function newGame() { mobileFullscreen(); if (helpSeen()) startNew(); else openHelp(startNew); }
+$('#btn-gallery').onclick = () => location.assign('?gallery=all');
 // A saved game would be erased, so ask first.
 $('#btn-new').onclick = () => {
-  if ($('#btn-continue').hidden) { newGame(); return; }
+  if ($('#btn-continue').hidden) { startNew(false); return; }
   $('#confirm').hidden = false;
   $('#confirm-no').focus();
 };
-$('#confirm-yes').onclick = () => { $('#confirm').hidden = true; newGame(); };
+$('#confirm-yes').onclick = () => { $('#confirm').hidden = true; startNew(false); };
 $('#confirm-no').onclick = () => { $('#confirm').hidden = true; };
 $('#confirm').onclick = (e) => { if (e.target.id === 'confirm') $('#confirm').hidden = true; };
+$('#btn-watch').onclick = () => {
+  const saved = loadSave(WATCH_KEY);
+  if (saved && STORY.scenes[saved.scene]) resume(saved, true);
+  else startNew(true);
+};
 
-function startNew() {
+function startNew(viewing) {
+  mobileFullscreen();
+  showControls(viewing);
   clearSave();
   state = freshState();
   updateClueCount();
   $('#title').hidden = true;
   pending = STORY.start;
-  play([]);
-};
-$('#btn-continue').onclick = async () => {
+  play([], !viewing);
+}
+$('#btn-continue').onclick = () => resume(loadSave(), false);
+async function resume(saved, viewing) {
   mobileFullscreen();
-  state = loadSave();
+  showControls(viewing);
+  state = saved;
   updateClueCount();
   $('#title').hidden = true;
   busy = true;
   await enterScene(state.scene, true);
   play([]);
-};
+}
 $('#btn-menu').onclick = () => {
+  if (watch.active) { location.replace('./?title'); return; }
   if (busy) { toast('대화가 끝난 뒤에 나갈 수 있어요.'); return; }
   save();
-  location.reload();
+  location.replace('./?title');
 };
 
 // Let go of a top button after it is clicked, so Space / Enter go back to turning the dialogue.
@@ -667,4 +777,75 @@ $('#set-vibe').onclick = () => {
   refreshSettings();
 };
 
-showTitle();
+// Reuse the actual game screens without running a story command, advancing
+// an investigation, or writing to either the player or automatic-view slot.
+function displaySlide({id, room, field, chapter, script}, photo) {
+  const viewer=$('#hero-viewer');
+  const characterView=id==='face'||id==='body';
+  const adjustPortrait=()=>{
+    const zoom=viewer.querySelector('.zoom');
+    if ((zoom.textContent==='전신 보기')===(id==='body'))zoom.click();
+  };
+  // Keep the dialog open across adjacent portrait slides. A delayed close
+  // event would otherwise hide the new portrait after it has been drawn.
+  if (viewer.open && characterView) {adjustPortrait();return;}
+  if (viewer.open) viewer.close();
+  leaveField();
+  advance=null;
+  for (const sel of ['#card','#help','#settings','#confirm','#notebook','#deduce','#title','#dialog','#choices','#playback']) {
+    $(sel).hidden=true;
+  }
+  $('#card').classList.remove('show');
+  watch.active=false;
+  if (!room) {
+    showTitle();
+    if (id==='help') openHelp();
+    if (id==='settings') openSettings();
+    return;
+  }
+  const scene=STORY.scenes[room];
+  state=freshState();
+  state.flags['entered:'+room]=true;
+  state.chapter=chapter||scene.chapter||'제1장 비가 지운 것';
+  if (['notebook','evidence','deduction'].includes(id)) {
+    state.clues=[...new Set([...Object.keys(STORY.clues).slice(0,4),...(script?.deduce?.answer||[])])];
+  }
+  updateClueCount();
+  showControls(id==='watch');
+  enterScene(room,true);
+  if ((field&&!photo)||['face','body','places'].includes(id)) {
+    renderHotspots();
+    if (id==='places') $('#field-places').open=true;
+    if (characterView) {
+      $('#hero-badge').click();
+      adjustPortrait();
+    }
+  } else if (id==='chapter') {
+    const {chapter,title}=scene.onEnter[0];
+    chapterCard(chapter,title);
+  } else if (id==='intro') {
+    say(null,scene.onEnter[1]);doAdvance();
+  } else if (id==='talk'||id==='watch') {
+    const line=scene.onEnter.find(c=>Array.isArray(c)&&c[0]==='순용');
+    watch.active=false;say(...line);doAdvance();watch.active=id==='watch';
+  } else if (id==='notebook') openNotebook();
+  else if (id==='choice') choose(script.choice,script.prompt);
+  else if (script?.deduce) openDeduce(script.deduce);
+  else if (id==='letter') blackCard(script.black,'letter');
+  else if (id==='end') ending(script.end);
+}
+
+// Preserve the installed app's original URL and resume its existing save.
+const entry = new URL(location.href);
+if (gallery) {
+  stage.inert=true;
+  document.body.classList.add('gallery');
+  import('./gallery.js').then(({openGallery})=>openGallery(displaySlide,fit));
+} else if (!entry.searchParams.has('title') && !entry.searchParams.has('install')) {
+  entry.searchParams.delete('solo');
+  history.replaceState(null, '', entry);
+  const existing = loadSave();
+  if (existing && STORY.scenes[existing.scene]) resume(existing, false);
+  else if (!existing) startNew(false);
+  else showTitle();
+} else showTitle();
