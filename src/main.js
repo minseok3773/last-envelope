@@ -1,4 +1,5 @@
 import { cinemaWanted, setCinema } from './fieldCinema.js';
+import { showNotebook, closeNotebook } from './notebook.js';
 import { checkUpdates } from './updates.js';
 import { landscapeLayout } from './landscape.js';
 import { enterField, leaveField } from './field.js';
@@ -194,7 +195,7 @@ addEventListener('keydown', (e) => {
   if (!$('#help').hidden || !$('#notebook').hidden) {
     if (e.key === 'Escape') {
       if (!$('#help').hidden) closeHelp();
-      else $('#notebook').hidden = true;
+      else closeNotebook($('#notebook'));
     }
     return;
   }
@@ -323,37 +324,7 @@ function addClue(id) {
 function updateClueCount() { $('#clue-count').textContent = state.clues.length; }
 
 function openNotebook() {
-  const n = $('#notebook');
-  n.innerHTML = '';
-  const panel = el('div', 'panel nb-panel');
-  panel.append(el('h2', null, '수사 수첩'));
-  const list = el('div', 'nb-list');
-  const detail = el('div', 'nb-detail');
-  const show = (id, btn) => {
-    list.querySelectorAll('.nb-item').forEach((x) => x.classList.remove('active'));
-    btn.classList.add('active');
-    const c = STORY.clues[id];
-    detail.innerHTML = '';
-    detail.append(el('h3', null, c.name), el('p', null, c.desc));
-  };
-  if (!state.clues.length) detail.append(el('p', 'nb-empty', '아직 모은 단서가 없습니다.'));
-  state.clues.forEach((id, i) => {
-    const b = el('button', 'nb-item', STORY.clues[id].name);
-    b.type = 'button';
-    b.onclick = () => show(id, b);
-    list.append(b);
-    if (i === state.clues.length - 1) show(id, b);
-  });
-  const close = el('button', 'secondary nb-close', '닫기 (Esc)');
-  close.type = 'button';
-  close.onclick = () => { n.hidden = true; };
-  panel.append(list, detail, close);
-  n.append(panel);
-  n.onclick = (e) => { if (e.target === n) n.hidden = true; };
-  n.hidden = false;
-  const active = list.querySelector('.active');
-  if (active) list.scrollTop = active.offsetTop - list.offsetTop - list.clientHeight + active.offsetHeight;
-  close.focus({preventScroll:true});
+  showNotebook($('#notebook'), state.clues.map(id => STORY.clues[id]));
 }
 $('#btn-notebook').onclick = openNotebook;
 
