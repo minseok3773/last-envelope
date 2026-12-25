@@ -1,5 +1,6 @@
 import { cinemaWanted, setCinema } from './fieldCinema.js';
 import { showNotebook, closeNotebook } from './notebook.js';
+import { envelopeOpened, leaveEnvelope } from './boot.js';
 import { checkUpdates } from './updates.js';
 import { landscapeLayout } from './landscape.js';
 import { enterField, leaveField } from './field.js';
@@ -809,6 +810,9 @@ function displaySlide({id, room, field, chapter, script}, photo) {
   else if (id==='end') ending(script.end);
 }
 
+// Let the envelope open before the first scene starts talking underneath it.
+await envelopeOpened(gallery);
+
 // Preserve the installed app's original URL and resume its existing save.
 const entry = new URL(location.href);
 if (gallery) {
@@ -823,3 +827,4 @@ if (gallery) {
   else if (!existing) startNew(false);
   else showTitle();
 } else showTitle();
+leaveEnvelope();

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="game-version" content="21">
+<meta name="game-version" content="22">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,10 +15,71 @@
 <link rel="icon" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <title>마지막 봉투</title>
-<link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?app=18">
+<style>
+/* The first picture of the game. It is inlined, and the other styles load after
+   it, so the envelope is on screen before anything else has been downloaded. */
+html { background:#12161c; }
+#boot { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; overflow:hidden; cursor:pointer;
+  background:radial-gradient(circle at 50% 46%,#26303b,#12161c 62%); color:#efe4c8; transition:opacity .55s; user-select:none; -webkit-user-select:none; }
+#boot.gone { opacity:0; pointer-events:none; }
+#boot > div { display:flex; flex-direction:column; align-items:center; text-align:center; }
+#boot svg { display:block; width:min(56vmin,340px); overflow:visible; filter:drop-shadow(0 18px 34px #0009); }
+/* The flap folds away in front, then up behind the letter. */
+#boot-flap, #boot-back { transform-box:view-box; transform-origin:50% 100px; }
+#boot-flap { animation:boot-open .3s .5s ease-in both; }
+#boot-back { animation:boot-up .35s .8s ease-out both; }
+#boot-letter { animation:boot-rise .8s .95s cubic-bezier(.2,.8,.3,1) both; }
+#boot h1 { margin:.5em 0 0; font:700 min(10vmin,52px)/1.2 "Noto Serif KR","Batang",serif; letter-spacing:.06em; animation:boot-in .8s .2s both; }
+#boot p { margin:1em 0 0; font:400 min(4vmin,17px)/1.5 "Noto Sans KR",sans-serif; color:#b9b5a8; }
+#boot i { display:block; width:min(40vmin,210px); height:3px; margin-top:.9em; border-radius:3px; overflow:hidden; background:#ffffff1f; }
+#boot i::after { content:""; display:block; width:38%; height:100%; border-radius:3px; background:#efe4c8; animation:boot-load 1.25s ease-in-out infinite alternate; }
+#boot button { margin-top:1em; padding:.6em 1.4em; border:1px solid #efe4c8; border-radius:8px; background:none; color:inherit; font:inherit; font-size:17px; }
+@keyframes boot-open { to { transform:scaleY(0); } }
+@keyframes boot-up { from { transform:scaleY(0); } }
+@keyframes boot-rise { from { transform:translateY(0); } to { transform:translateY(-62px); } }
+@keyframes boot-in { from { opacity:0; } }
+@keyframes boot-load { to { transform:translateX(163%); } }
+/* A phone held upright shows the game a quarter turn round, and so this too. */
+@media (orientation:portrait) and (pointer:coarse) { #boot > div { transform:rotate(90deg); } }
+@media (prefers-reduced-motion:reduce) { #boot *, #boot i::after { animation-duration:.01s!important; animation-delay:0s!important; animation-iteration-count:1!important; } }
+</style>
 </head>
 <body>
+<div id="boot" role="status" aria-label="마지막 봉투를 불러오는 중">
+  <div>
+    <svg viewBox="0 0 300 260" aria-hidden="true">
+      <g id="boot-back"><path d="M4 100H296L150 4Z" fill="#d9cba4" stroke="#c2b185" stroke-width="7" stroke-linejoin="round"/></g>
+      <rect x="4" y="100" width="292" height="156" rx="3" fill="#b9a97f"/>
+      <g id="boot-letter">
+        <rect x="26" y="106" width="248" height="140" rx="2" fill="#fffaf0"/>
+        <path d="M48 128H252M48 146H252M48 164H190" stroke="#b9b4a6" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <path d="M4 100 150 196 296 100V256H4Z" fill="#efe4c8"/>
+      <path d="M4 256 118 176M296 256 182 176" stroke="#c2b185" stroke-width="5"/>
+      <path d="M4 100V256H296V100" fill="none" stroke="#c2b185" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M28 232a13 13 0 0 1 26 0 13 13 0 0 1 26 0 13 13 0 0 1 26 0" fill="none" stroke="#4a80b4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <g id="boot-flap"><path d="M4 100H296L150 196Z" fill="#efe4c8" stroke="#c2b185" stroke-width="7" stroke-linejoin="round"/></g>
+    </svg>
+    <h1>마지막 봉투</h1>
+    <p>봉투를 여는 중…</p>
+    <i></i>
+  </div>
+</div>
+<script>
+// If the game itself cannot be loaded, say so instead of waiting for ever.
+setTimeout(function () {
+  var b = document.getElementById('boot');
+  if (!b || b.dataset.ready) return;
+  b.querySelector('p').textContent = '불러오는 데 시간이 걸리고 있어요. 인터넷 연결을 확인해 주세요.';
+  if (b.querySelector('button')) return;
+  var r = document.createElement('button');
+  r.type = 'button'; r.textContent = '다시 불러오기';
+  r.onclick = function () { location.reload(); };
+  b.firstElementChild.append(r);
+}, 20000);
+</script>
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="style.css?app=18">
 <div id="stage">
   <div id="bg"></div>
   <canvas id="rain" width="1600" height="900"></canvas>

@@ -1,12 +1,13 @@
 {
- "version": "21",
+ "version": "22",
  "files": {
-  "./": "51ae45b6a2",
-  "index.html": "51ae45b6a2",
+  "./": "8f0da06ab2",
+  "index.html": "8f0da06ab2",
   "style.css": "d76d2c9575",
-  "manifest.webmanifest": "3736161d6e",
+  "manifest.webmanifest": "a4e06dbd27",
   "src/atmosphere.js": "ec18da1315",
   "src/backgrounds.js": "64771e38a0",
+  "src/boot.js": "a491b3b7de",
   "src/camera.js": "523ec4aa1b",
   "src/characters.js": "208314bd1e",
   "src/field.js": "6f1da8382f",
@@ -30,7 +31,7 @@
   "src/fieldVehicle.js": "aebab1e17a",
   "src/gallery.js": "8376b1f538",
   "src/landscape.js": "d36b206db4",
-  "src/main.js": "2e4045060f",
+  "src/main.js": "385cd2bead",
   "src/music.js": "7ee719519f",
   "src/notebook.js": "da65d3bc54",
   "src/part2.js": "18ff85a159",
@@ -342,5 +343,5 @@
   "assets/vendor/three-LICENSE.txt": "ab826c12f6",
   "assets/vendor/three.js": "2992ecd75d"
  },
- "revision": "78da1443fa0e3c72"
+ "revision": "63fbe106a1bdda12"
 }
