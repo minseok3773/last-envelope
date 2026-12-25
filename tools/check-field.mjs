@@ -3,7 +3,7 @@
 import { cameraRig, advanceCamera, dragCamera, zoomCamera, resetCamera, frameCamera, lens, basePitch } from '../src/fieldCamera.js';
 import assert from 'node:assert/strict';
 import { STORY } from '../src/story.js';
-import { character, stepLength, actorScale } from '../src/fieldActor.js';
+import { character, stepLength, actorScale, heroHeight } from '../src/fieldActor.js';
 import { move, locomotion, manualMotion, angleDiff } from '../src/fieldMotion.js';
 import { studio } from '../src/fieldArt.js';
 import * as T from '../assets/vendor/three.js';
@@ -50,7 +50,7 @@ for (const run of Array.from({length:11},(_,i)=>i/10)) {
       if (cycle < .56 - .24 * run) assert.ok(soleY < .002, 'heel and toe floating in stance');
     }
   }
-  assert.ok(highest > .1*actorScale, 'foot must clear the ground during swing');
+  assert.ok(highest > .1*actorScale*heroHeight, 'foot must clear the ground during swing');
 }
 // Project the actual vertices, including shoes and hair, into the starting
 // shot. The previous detective measured 127.67 px at 1088 x 612.
@@ -78,7 +78,7 @@ assert.ok(Math.abs(standing/127.67-.88)<.026,'detective screen height');
 assert.ok(kneeling<standing,'inspect low objects');
 const lowHead=actor.head.getWorldPosition(sole).y;
 actor.pose();actor.root.updateMatrixWorld(true);
-assert.ok(actor.head.getWorldPosition(sole).y-lowHead>.205,'head drops toward the clue');
+assert.ok(actor.head.getWorldPosition(sole).y-lowHead>.418*actorScale*heroHeight,'head drops toward the clue');
 rigArt.dispose();
 
 // Exercise a diagonal drag near both walls. The movement basis must follow

@@ -3,7 +3,7 @@
 import { localPoint } from './landscape.js';
 import * as T from '../assets/vendor/three.js';
 import { studio } from './fieldArt.js';
-import { character } from './fieldActor.js';
+import { character, heroHeight } from './fieldActor.js';
 import { fieldCPU } from './fieldCPU.js';
 
 export function preparePortrait() {
@@ -16,7 +16,7 @@ export function preparePortrait() {
   scene.background=new T.Color('#92bdd0');
   const camera=new T.PerspectiveCamera(30,1,.025,10);
   const renderer=fieldCPU(panel,true);
-  hero.root.scale.setScalar(1);
+  hero.root.scale.set(1,heroHeight,1);
   let yaw=.27,full=false,drag,frame,last=0,openedAt=0;
   function paint(now) {
     // The little greeting plays once when opening the viewer, never in a case scene.
@@ -25,8 +25,8 @@ export function preparePortrait() {
     const time=still?1:elapsed;
     const greeting=still||!viewer.open?0:T.MathUtils.smoothstep(elapsed,.34,.62)
       * (1-T.MathUtils.smoothstep(elapsed,.94,1.26));
-    camera.position.set(0,full?1.42:1.895,full?5.03:2.34);
-    camera.lookAt(0,full?1.155:1.73,0);
+    camera.position.set(0,full?1.15:1.57,full?4.2:3.05);
+    camera.lookAt(0,full?.98:1.4,0);
     camera.updateMatrixWorld();
     hero.pose(0,0,time,0,0,0,0,0,0,greeting);
     hero.root.rotation.y=yaw;

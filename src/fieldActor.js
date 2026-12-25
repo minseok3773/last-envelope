@@ -3,7 +3,10 @@
 import { cloth, jacket } from './fieldCloth.js';
 import { detectiveHead, silk } from './fieldHero.js';
 import * as T from '../assets/vendor/three.js';
-export const actorScale=.49;
+export const actorScale=.53;
+// The hero is a big-headed little figure: legs and torso are this much shorter
+// than they are wide. Horizontal distances, and so the stride, stay the same.
+export const heroHeight=.58;
 const outfits={
   detective:['#21374c','#222d3b','#161923'], officer:['#cedfdc','#91afb6','#d5e1e3'],
   owner:['#43546b','#203549','#5e6269'], witness:['#9b6754','#4f4250','#392c27'],
@@ -46,6 +49,21 @@ export function legPose(cycle,weight,run,hip,side,inspect,pivotLift=0,offset=0,t
   return [thigh,knee,pitch-thigh-knee,Math.asin(clamp(offset/down,-1,1))];
 }
 
+// The shortened body would skew a large head as soon as it nods. Cancel every
+// inherited stretch and keep only the rotation, with the chin at the collar.
+function keepShape(root,body,neck,head) {
+  const own=new T.Matrix4().compose(head.position,head.quaternion,head.scale);
+  const parent=new T.Matrix4(),turn=new T.Matrix4(),spin=new T.Matrix4();
+  head.matrixAutoUpdate=false;
+  return ()=>{
+    turn.makeRotationFromQuaternion(body.quaternion);
+    spin.makeRotationFromQuaternion(neck.quaternion);
+    parent.makeScale(1,root.scale.y/root.scale.x,1).multiply(turn).scale(body.scale).multiply(spin);
+    head.matrix.copy(parent).invert().multiply(turn).multiply(spin).multiply(own);
+    head.matrixWorldNeedsUpdate=true;
+  };
+}
+
 export function character(art,parent,kind='detective') {
   const {group,box,cyl,oval,form,paint,sheet,batch}=art;
   const police=kind==='detective', hood=kind==='officer';
@@ -53,7 +71,8 @@ export function character(art,parent,kind='detective') {
   const root=group(parent), pelvis=group(root), body=group(pelvis), neck=group(body,0,.574,0);
   const head=group(neck,0,.052,.017);
   root.scale.setScalar(police?actorScale:.703);
-  const width=kind==='worker'?.99:police?1.17:.82;
+  if(police)root.scale.y*=heroHeight;
+  const width=kind==='worker'?.99:police?1.08:.82;
   head.scale.set(.806,.769,.824);
   head.position.y=.049;
   const longHair=['witness','books','staff','yunju'].includes(kind);
@@ -76,8 +95,8 @@ export function character(art,parent,kind='detective') {
   }
   let expression;
   if(police) {
-    head.scale.set(1.88,1.76,1.95);
-    head.position.y=.124;
+    head.scale.set(2.86,2.62,2.86);
+    head.position.y=.252;
     expression=detectiveHead(art,head);
   } else {
     // Cheeks, chin, brow and ears. Eyes sit on the curved surface of the face.
@@ -208,6 +227,7 @@ export function character(art,parent,kind='detective') {
   }
   for(const joint of joints)batch(joint);
   body.scale.set(width,1,police?1.11:.915);
+  const poise=police?keepShape(root,body,neck,head):null;
   const hem=police?jacket(art,body):null;
   for(const l of limbs) {
     l.sleeve=cloth(art,l.shoulder,l.elbow,l.d,shell,true);
@@ -245,6 +265,7 @@ export function character(art,parent,kind='detective') {
       -.031*sway*weight-.072*turn-.052*inspect+.036*transfer+idle*(.03*rest-.019));
     neck.rotation.set(-body.rotation.x*.78+.013*breath+inspect*.42-.052*curious+gaze,
       -.72*body.rotation.y+.47*turn+(.086*Math.sin(t*.72)+.042*Math.sin(t*1.46))*idle,-body.rotation.z*.73+.119*curious+.083*greeting-.04*turn);
+    poise?.();
     for(const l of limbs) {
       const d=l.d, pump=d*Math.cos(phase-.13+.31*run)*weight;
       const cycle=((phase/tau+(d===1?0:.5))%1+1)%1;
