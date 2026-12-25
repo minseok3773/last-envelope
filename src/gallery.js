@@ -16,8 +16,8 @@ export function tourSlides() {
   add('help','게임 방법');
   add('settings','설정');
   add('chapter','장 시작','ch1_gym');
-  add('face','순용 · 얼굴','ch1_gym');
-  add('body','순용 · 전신','ch1_gym');
+  add('face','민석 · 얼굴','ch1_gym');
+  add('body','민석 · 전신','ch1_gym');
   let chapter;
   for(const [id,sc] of Object.entries(STORY.scenes)) {
     if(sc.chapter)chapter=sc.chapter;

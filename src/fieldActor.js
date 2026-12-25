@@ -53,7 +53,7 @@ export function character(art,parent,kind='detective') {
   const root=group(parent), pelvis=group(root), body=group(pelvis), neck=group(body,0,.574,0);
   const head=group(neck,0,.052,.017);
   root.scale.setScalar(police?actorScale:.703);
-  const width=kind==='worker'?.99:police?1.076:.82;
+  const width=kind==='worker'?.99:police?1.17:.82;
   head.scale.set(.806,.769,.824);
   head.position.y=.049;
   const longHair=['witness','books','staff','yunju'].includes(kind);
@@ -63,7 +63,7 @@ export function character(art,parent,kind='detective') {
     [.015,.194,.134],[.071,.206,.142],[.102,.199,.14],[.29,.223,.159],
     [.394,.243,.146],[.442,.244,.133],[.491,.19,.112],[.516,.111,.095],[.52,0,0]],.78);
   form(body,pants,[[-.126,.218,.157],[-.107,.225,.159],[-.099,.222,.155]],.78);
-  cyl(body,skin,0,.54,.003,.067,.145);
+  cyl(body,skin,0,.54,.003,police?.082:.067,.145);
   // Stand collar, zipper, slanted seams and pockets.
   form(body,police?ink:coat,[[.464,.127,.112],[.529,.134,.111],[.563,.123,.10],[.562,.073,.071]]);
   box(body,ink,0,.218,.156,.014,.501,.013);
@@ -76,8 +76,8 @@ export function character(art,parent,kind='detective') {
   }
   let expression;
   if(police) {
-    head.scale.set(2.05,1.813,2.09);
-    head.position.y=.103;
+    head.scale.set(1.88,1.76,1.95);
+    head.position.y=.124;
     expression=detectiveHead(art,head);
   } else {
     // Cheeks, chin, brow and ears. Eyes sit on the curved surface of the face.
@@ -207,14 +207,14 @@ export function character(art,parent,kind='detective') {
     limbs.push({shoulder,elbow,hand,thigh,shin,foot,d});
   }
   for(const joint of joints)batch(joint);
-  body.scale.set(width,1,police?1.07:.915);
+  body.scale.set(width,1,police?1.11:.915);
   const hem=police?jacket(art,body):null;
   for(const l of limbs) {
     l.sleeve=cloth(art,l.shoulder,l.elbow,l.d,shell,true);
     l.trouser=cloth(art,l.thigh,l.shin,l.d,pants,false);
     l.hand.scale.set(.89,.94,.96);
     if(police) {
-      l.shoulder.scale.set(1.05,.92,1.09);
+      l.shoulder.scale.set(1.12,.94,1.2);
       l.hand.scale.set(1.15,1.1,1.23);
       l.thigh.position.x=l.d*.113;
       l.thigh.scale.x=1.17;

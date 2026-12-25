@@ -1,12 +1,13 @@
-// A single continuous face surface with a round jaw and softly tinted cheeks.
+// A single continuous face surface: full cheeks for charm, a squarer jaw and
+// chin for strength.
 // Use the same profile for the eyelids and lips to keep them on the skin
 // when the head turns toward the camera or dips during an inspection.
 import { ridge } from './fieldSculpt.js';
 import * as T from '../assets/vendor/three.js';
 
 const profile=[
-  [-.087,.001,.003,.05],[-.084,.041,.054,.044],[-.078,.067,.078,.039],
-  [-.066,.096,.096,.032],[-.052,.121,.11,.026],[-.034,.143,.121,.019],
+  [-.113,.001,.003,.058],[-.11,.044,.05,.054],[-.099,.074,.079,.044],
+  [-.081,.103,.1,.034],[-.06,.13,.113,.026],[-.036,.144,.122,.019],
   [-.014,.153,.129,.013],[.007,.154,.134,.008],[.03,.149,.136,.005],
   [.061,.147,.137,.003],[.098,.148,.137,.001],[.149,.143,.131,-.003],
   [.19,.131,.126,-.006],[.228,.098,.098,-.005],[.266,0,0,0]
@@ -35,14 +36,14 @@ function skin(art,head) {
   const face=art.form(head,'#ffffff',rows,1,56);
   const g=face.geometry,p=g.attributes.position;
   const tint=new T.BufferAttribute(new Float32Array(p.count*3),3);
-  const skinTone=new T.Color('#ffdfc0'),blush=new T.Color('#ff8994');
-  const warmth=new T.Color('#ffbcaa'),shade=new T.Color();
+  const skinTone=new T.Color('#f8d0a8'),blush=new T.Color('#ff8994');
+  const warmth=new T.Color('#eeaa8c'),shade=new T.Color();
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
     const rose=cheeks(x,y)*T.MathUtils.smoothstep(z,.04,.085);
     p.setZ(i,z+.006*rose);
     const low=1-T.MathUtils.smoothstep(y,-.082,.027);
-    shade.copy(skinTone).lerp(warmth,.22*low).lerp(blush,.94*rose);
+    shade.copy(skinTone).lerp(warmth,.22*low).lerp(blush,.5*rose);
     tint.setXYZ(i,shade.r,shade.g,shade.b);
   }
   g.setAttribute('color',tint);
@@ -109,34 +110,34 @@ export function softFace(art,head) {
       mesh.material=open<.16?lash:iris;
       for(let i=0;i<pos.count;i++){
         const u=2*uv[2*i]-1,v=2*uv[2*i+1]-1;
-        const x=.062*d+u*.042;
-        const y=.022+v*.043*open+.012*(1-u*u)*(1-open)-.003*d*u;
+        const x=.062*d+u*.0385;
+        const y=.022+v*.0365*open*(v>0?.93:1)+.012*(1-u*u)*(1-open)-.003*d*u;
         const z=front(x,y)+.00125+.008*open*(1-u*u-v*v);
         pos.setXYZ(i,x,y,z);
       }
       pos.needsUpdate=true;
     });
-    art.oval(head,'#ffd4b4',d*.145,.006,.012,.023,.033,.023);
-    art.oval(head,'#ff9d92',d*.155,.009,.023,.011,.02,.016);
-    // A soft, low arch leaves room for the two loose bangs and the eyelids.
-    const brow=[[31,83,0],[46,87,5],[62,88,6.2],[78,85,4],[91,78,0]];
-    ridge(art,head,'#513437',brow.map(([x,y,r])=>
+    art.oval(head,'#f3c49c',d*.145,.006,.012,.023,.033,.023);
+    art.oval(head,'#e58f7c',d*.155,.009,.023,.011,.02,.016);
+    // Thick, nearly straight brows give the round eyes a determined look.
+    const brow=[[21,66,3],[37,73,8.6],[60,80,9.4],[82,81,6.6],[101,73,0]];
+    ridge(art,head,'#2a1d22',brow.map(([x,y,r])=>
       [x*d,y,1000*front(x*.001,y*.001)+1,r]),[d*.42,0,1],.79);
     for(const [x,y,r] of [[.084,-.029,.0028],[.096,-.026,.002],[.104,-.03,.0014]]){
       art.oval(head,'!#ffeadc',x*d,y,front(x,y)+.0008,r,r*.82,.0013);
     }
   }
-  art.oval(head,'#ffb696',0,-.01,.142,.009,.0063,.006);
-  art.oval(head,'!#fff1d6',-.001,-.008,.1478,.003,.0016,.0009);
+  art.oval(head,'#eba47f',0,-.013,.142,.0125,.0075,.0085);
+  art.oval(head,'!#fff1d6',-.001,-.0105,.1502,.003,.0016,.0009);
   // Keep the tips of the smile on the face as the chin rounds away.
-  const mouth=art.group(head,0,-.035,front(0,-.035)+.001);
+  const mouth=art.group(head,0,-.047,front(0,-.047)+.001);
   mouth.rotation.x=.19;
-  art.form(mouth,'#8e3743',[
+  art.form(mouth,'#8a4238',[
     [-.011,0,0],[-.009,.011,.002],[-.004,.019,.003],[.001,.023,.0028],[.003,.022,.002],[.002,0,0]
   ]);
-  art.oval(mouth,'#ff9196',0,-.006,.0025,.012,.0033,.0012);
-  for(const d of [-1,1])ridge(art,mouth,'#703539',[
-    [d*16,-2,1,1.4],[d*22,1,0,2],[d*27,5,-.8,.15]
+  art.oval(mouth,'#d98672',0,-.006,.0025,.012,.0028,.0012);
+  for(const d of [-1,1])ridge(art,mouth,'#5c2f2b',[
+    [d*15,-1,1,1.5],[d*26,1.5,-.5,2],[d*34,d>0?8:4,-2,.2]
   ],[0,0,1],1,6);
   art.batch(mouth);
   let last=-1;
@@ -148,7 +149,7 @@ export function softFace(art,head) {
       for(const update of lids)update(open);
       last=open;
     }
-    const smile=(1-weight)*(1-inspect)*Math.pow(.5+.5*Math.sin(t*1.51-.33),4);
+    const smile=(1-weight)*(1-inspect)*Math.pow(.5+.5*Math.sin(t*1.51-.33),3);
     mouth.scale.set(.76+.12*smile+.18*greeting,(.76+.29*smile+.69*greeting)*(1-.66*inspect),1);
   };
 }
