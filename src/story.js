@@ -8,7 +8,8 @@
 //   { chapter: '제1장', title }     chapter title card
 //   { black: '문장', cls }          full-screen line (cls 'letter' draws it on a cream envelope)
 //   { choice: [...], prompt }       options { text, then, retry } — retry asks again after `then`
-//   { deduce: {...} }               options { q, options:[{text, correct, reply}] , right }
+//                                   (shown in random order when it has a retry option and no if/unless)
+//   { deduce: {...} }               options { q, options:[{text, correct, reply}] , right } (shown in random order)
 //                                   or clue pick { q, answer:[ids], count, wrong, right }
 //   { goto: 'sceneId' }             change scene
 //   { toast: '문장' }               short notice
@@ -35,7 +36,7 @@ export const STORY = {
     c_mail: { name: '사라진 우편물', short: '두 집 모두 받은 봉투를 없앴다.', desc: '문태경의 아내: 남편이 오래된 우편물을 태워 버린 적이 있다.\n고정완의 아내: 남편이 봉투 하나를 받고 얼굴이 하얗게 질렸다.\n\n두 집 모두 그 봉투를 보관하고 있지 않다.\n— 문자 이전에 우편물?' },
     c_record1: { name: '문태경의 과거 기록', short: '11년 전 성폭력 범죄로 실형. 출소 후 개명.', desc: '십일 년 전 형사재판 기록. 성폭력 범죄로 실형.\n출소 후 이름을 바꾸고 다른 지역에서 체육관을 열었다.' },
     c_record2: { name: '고정완의 과거 기록', short: '14년 전 다른 지역에서 성폭력 범죄로 복역.', desc: '십사 년 전 다른 지역에서 저지른 성폭력 범죄로 수감된 이력.\n문태경 사건의 피해자와는 다른 사람이다. 공범이나 조직적 연결도 없다.' },
-    c_cctv3: { name: '편의점 CCTV (장시우)', short: '음료 두 개. 화면 밖 누군가에게 휴대전화를 보임.', desc: '사망 전날 밤, 모텔 근처 편의점.\n장시우는 음료 두 개를 계산한 뒤, 화면 밖 누군가에게 휴대전화를 보여 준다.\n상대는 화면에 없다.' },
+    c_cctv3: { name: '편의점 CCTV (장시우)', short: '음료 두 개. 화면 밖 누군가에게 휴대전화를 보임.', desc: '발견 전날 밤, 모텔 근처 편의점.\n장시우는 음료 두 개를 계산한 뒤, 화면 밖 누군가에게 휴대전화를 보여 준다.\n상대는 화면에 없다.' },
     c_record3: { name: '장시우의 과거 기록', short: '7년 전 성폭력 범죄로 실형. 다른 이름으로 취업.', desc: '일곱 해 전 성폭력 범죄로 실형을 선고받아 복역.\n출소 후 다른 이름으로 취업했다.' },
     c_text3: { name: '장시우가 받은 연락', short: '“잠깐 만나 이야기를 듣고 싶습니다.”', desc: '‘잠깐 만나 이야기를 듣고 싶습니다.’' },
     c_tone: { name: '세 연락의 말투', short: '모두 존댓말. 짧고 단정하고, 위협이 없다.', desc: '‘오늘 정리할 수 있을까요.’\n‘오래전 일에 대해 드릴 말씀이 있습니다.’\n‘잠깐 만나 이야기를 듣고 싶습니다.’\n\n상대를 안심시키는 문체. 친밀감보다 정중함.' },
@@ -71,14 +72,14 @@ export const STORY = {
           ['순용', '그래도 흔적이 없는 것과, 아직 못 찾은 건 다르다.'],
         ] },
         { id: 'g_rack', label: '운동기구', rect: [140, 380, 350, 330], script: [
-          '무거운 쇳덩이와 고무 매트 냄새. 이십 년 가까이 문태경이 운영한 곳이다.',
+          '무거운 쇳덩이와 고무 매트 냄새. 몇 해째 문태경이 운영해 온 곳이다.',
           ['민석', '회원들이랑 팔씨름해서 한 번도 진 적이 없었답니다.'],
           ['순용', '힘이 센 사람이었다는 건 알겠어. 그런데 오늘 밤 중요한 건 힘이 아닐지도 몰라.'],
         ] },
         { id: 'g_tech', label: '감식 장비', rect: [440, 330, 220, 420], script: [
           ['감식', '목격자는 없습니다. 옆 가게 주인이 밤 열한 시쯤 문 닫는 소리를 들었다고 합니다.'],
           ['민석', '누가 나왔는지는요?'],
-          ['감식', '못 봤답니다. 비가 많이 와서요.'],
+          ['감식', '못 봤답니다. 가게 안에서 소리만 들었다고 합니다.'],
           { clue: 'c_neighbor' },
         ] },
         { id: 'g_door', label: '비상구 뒷문', rect: [1170, 180, 220, 530], script: [
@@ -249,7 +250,7 @@ export const STORY = {
           { prompt: '어떤 기록을 조회할까?', choice: [
             { text: '채무·민사 분쟁 기록', retry: true, then: ['소액 분쟁 몇 건. 사람을 죽일 만한 갈등은 보이지 않는다.'] },
             { text: '거주지 이동 기록', retry: true, then: [
-              '문태경은 십여 년 전 다른 지역에서 이사를 왔다. 그 무렵 이름도 바뀌었다.',
+              '문태경은 몇 해 전 다른 지역에서 이사를 왔다. 그 무렵 이름도 바뀌었다.',
               ['민석', '개명…? 왜 이름을 바꿨을까.'],
             ] },
             { text: '형사재판 기록', then: [

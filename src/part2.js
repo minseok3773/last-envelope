@@ -438,7 +438,7 @@ export const scenes2 = {
   },
 
   ch8_hq: {
-    name: '수사본부', bg: 'office', bgOpts: { photos: 3, lines: true, suspect: true },
+    name: '수사본부', bg: 'office', bgOpts: { photos: 3, lines: true, suspect: true, markFlag: 'q_solved1' },
     onEnter: [
       '수사본부는 조현식이 피해자들의 과거로 금품을 요구한 혐의에 대해 따로 자료를 확보하기 시작했다.',
       ['수사관', '교묘하게 빠져나가고 있는 겁니다. 덩치 보세요. 기록도 만졌고, 장시우랑 싸웠고. 딱 맞잖습니까.'],

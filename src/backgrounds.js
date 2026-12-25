@@ -56,7 +56,7 @@ function boardItems(o) {
   const step = n >= 4 ? 190 : 230;
   const x0 = n >= 4 ? 330 : 360;
   const photos = people.map(([nm, a], i) => photo(x0 + i * step, 200, nm, a)).join('')
-    + (o.suspect ? `<text x="${x0 + 3 * step + 120}" y="250" font-size="72" font-weight="700" fill="#b63a3a" font-family="Noto Sans KR, sans-serif">?</text>` : '');
+    + (o.suspect && o.mark !== false ? `<text x="${x0 + 3 * step + 120}" y="250" font-size="72" font-weight="700" fill="#b63a3a" font-family="Noto Sans KR, sans-serif">?</text>` : '');
   const lines = o.lines && n >= 2
     ? `<g stroke="#b63a3a" stroke-width="4" fill="none">${Array.from({ length: Math.min(n, o.suspect ? 3 : 4) - 1 }, (_, i) => {
       const a = x0 + i * step + 150; const b = x0 + (i + 1) * step;
@@ -236,7 +236,7 @@ export const BG = {
     const step = n >= 4 ? 190 : 230;
     const x0 = n >= 4 ? 330 : 360;
     const photos = people.map(([nm, a], i) => photo(x0 + i * step, 200, nm, a)).join('')
-      + (o.suspect ? `<text x="${x0 + 3 * step + 120}" y="250" font-size="72" font-weight="700" fill="#b63a3a" font-family="Noto Sans KR, sans-serif">?</text>` : '');
+      + (o.suspect && o.mark !== false ? `<text x="${x0 + 3 * step + 120}" y="250" font-size="72" font-weight="700" fill="#b63a3a" font-family="Noto Sans KR, sans-serif">?</text>` : '');
     const lines = o.lines && n >= 2
       ? `<g stroke="#b63a3a" stroke-width="4" fill="none">${Array.from({ length: Math.min(n, o.suspect ? 3 : 4) - 1 }, (_, i) => {
         const a = x0 + i * step + 150; const b = x0 + (i + 1) * step;

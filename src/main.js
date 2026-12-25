@@ -20,6 +20,14 @@ function el(tag, cls, text) {
   if (text != null) e.textContent = text;
   return e;
 }
+// Judgement questions list the right answer last in the story files, so mix the order on screen.
+function shuffled(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// "Try again" questions are judgements; menus that grow or shrink (if/unless) keep their written order.
+const isJudgement = (options) => options.some((o) => o.retry) && !options.some((o) => o.if || o.unless);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- layout: keep the 1600x900 stage fitted to the window ---------- */
@@ -130,13 +138,17 @@ function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
 /* ---------- input ---------- */
 function doAdvance() { if (advance) { const a = advance; advance = null; a(); } }
 stage.addEventListener('click', (e) => {
-  if (e.target.closest('#notebook, .panel, #hud, #choices, #title, #help, #settings, #btn-settings, .hotspot')) return;
+  if (e.target.closest('#notebook, .panel, #hud, #choices, #title, #help, #settings, #confirm, #btn-settings, .hotspot')) return;
   doAdvance();
 });
 addEventListener('keydown', (e) => {
   // Only the top panel should receive input while reading.
   if (!$('#settings').hidden) {
     if (e.key === 'Escape') closeSettings();
+    return;
+  }
+  if (!$('#confirm').hidden) {
+    if (e.key === 'Escape') $('#confirm').hidden = true;
     return;
   }
   if (!$('#help').hidden || !$('#notebook').hidden) {
@@ -285,6 +297,7 @@ function openNotebook() {
   n.append(panel);
   n.onclick = (e) => { if (e.target === n) n.hidden = true; };
   n.hidden = false;
+  list.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
   close.focus();
 }
 $('#btn-notebook').onclick = openNotebook;
@@ -340,6 +353,7 @@ function openDeduce(d) {
 }
 
 async function deduce(d) {
+  if (d.options) d = { ...d, options: shuffled(d.options) };
   for (;;) {
     const ans = await openDeduce(d);
     let ok;
@@ -347,7 +361,7 @@ async function deduce(d) {
     if (d.options) { ok = !!ans.correct; hint = ans.reply; }
     else {
       ok = [...ans].sort().join() === [...d.answer].sort().join();
-      hint = (d.wrongFor && d.wrongFor[ans[0]]) || d.wrong;
+      hint = (d.wrongFor && d.wrongFor[ans.find((id) => d.wrongFor[id])]) || d.wrong;
     }
     if (ok) {
       toast('추리 성공');
@@ -413,7 +427,11 @@ async function exec(c) {
   if (typeof c === 'string') return say(null, c);
   if (Array.isArray(c)) return say(c[0], c[1]);
   if (c.clue) return addClue(c.clue);
-  if (c.flag) { state.flags[c.flag] = true; return; }
+  if (c.flag) {
+    state.flags[c.flag] = true;
+    if (STORY.scenes[state.scene]?.bgOpts?.markFlag === c.flag) drawBg();
+    return;
+  }
   if (c.toast) return toast(c.toast, 4200);
   if (c.wait) return sleep(c.wait);
   if (c.chapter) return chapterCard(c.chapter, c.title);
@@ -423,8 +441,9 @@ async function exec(c) {
   if (c.if) return run(state.flags[c.if] ? c.then || [] : c.else || []);
   if (c.goto) { pending = c.goto; return 'stop'; }
   if (c.choice) {
+    const options = isJudgement(c.choice) ? shuffled(c.choice) : c.choice;
     for (;;) {
-      const o = await choose(c.choice, c.prompt);
+      const o = await choose(options, c.prompt);
       const r = await run(o.then || []);
       if (r === 'stop') return r;
       if (!o.retry) return;
@@ -459,13 +478,21 @@ function renderHotspots() {
   }
 }
 
+// bgOpts.markFlag: the question mark on the suspect's photo appears once that flag is set
+function drawBg() {
+  const sc = STORY.scenes[state.scene];
+  const o = { ...sc.bgOpts };
+  if (o.markFlag) o.mark = !!state.flags[o.markFlag];
+  $('#bg').innerHTML = (BG[sc.bg] || BG.black)(o);
+}
+
 async function enterScene(id, resume = false) {
   const sc = STORY.scenes[id];
   if (!sc) throw new Error('no scene ' + id);
   state.scene = id;
   if (sc.chapter) state.chapter = sc.chapter;
   const bg = $('#bg');
-  bg.innerHTML = (BG[sc.bg] || BG.black)(sc.bgOpts || {});
+  drawBg();
   bg.classList.remove('fade'); void bg.offsetWidth; bg.classList.add('fade');
   raining = !!sc.rain;
   setMood(moodFor(id, sc));
@@ -536,7 +563,16 @@ $('#help').onclick = (e) => { if (e.target.id === 'help') closeHelp(); };
 function helpSeen() { try { return !!localStorage.getItem(HELP_KEY); } catch { return true; } }
 
 // First game on this device: show how to play before the story starts.
-$('#btn-new').onclick = () => (mobileFullscreen(), helpSeen() ? startNew() : openHelp(startNew));
+function newGame() { mobileFullscreen(); if (helpSeen()) startNew(); else openHelp(startNew); }
+// A saved game would be erased, so ask first.
+$('#btn-new').onclick = () => {
+  if ($('#btn-continue').hidden) { newGame(); return; }
+  $('#confirm').hidden = false;
+  $('#confirm-no').focus();
+};
+$('#confirm-yes').onclick = () => { $('#confirm').hidden = true; newGame(); };
+$('#confirm-no').onclick = () => { $('#confirm').hidden = true; };
+$('#confirm').onclick = (e) => { if (e.target.id === 'confirm') $('#confirm').hidden = true; };
 
 function startNew() {
   clearSave();
@@ -560,6 +596,9 @@ $('#btn-menu').onclick = () => {
   save();
   location.reload();
 };
+
+// Let go of a top button after it is clicked, so Space / Enter go back to turning the dialogue.
+$('#hud').addEventListener('click', (e) => e.target.closest('button')?.blur());
 
 /* ---------- touch vibration ---------- */
 const VIBE_KEY = 'last-envelope-vibe-off';

@@ -41,7 +41,7 @@ let off = false;
 try { off = localStorage.getItem(KEY) === '1'; } catch {}
 let want = null;      // mood that should be playing
 let unlocked = false; // browsers only allow sound after the first tap or key
-const live = [];      // { mood, el, target }
+const live = [];      // { mood, el, target, leaving }: leaving = fading out for good (volume 0 alone is not)
 
 function fadeTo(item, target, ms) {
   item.target = target;
@@ -51,37 +51,39 @@ function fadeTo(item, target, ms) {
     const k = Math.min(1, (t - t0) / ms);
     item.el.volume = Math.max(0, Math.min(1, from + (target - from) * k));
     if (k < 1) requestAnimationFrame(step);
-    else if (target === 0) { item.el.pause(); const i = live.indexOf(item); if (i >= 0) live.splice(i, 1); }
+    else if (item.leaving) { item.el.pause(); const i = live.indexOf(item); if (i >= 0) live.splice(i, 1); }
   };
   requestAnimationFrame(step);
 }
+
+function leave(item, ms) { item.leaving = true; fadeTo(item, 0, ms); }
 
 function start(mood, ms = FADE) {
   const el = new Audio(TRACKS[mood]);
   el.preload = 'auto';
   el.volume = 0;
-  const item = { mood, el, target: gain(), looped: false }; // counts as playing while it loads
+  const item = { mood, el, target: gain(), looped: false, leaving: false }; // counts as playing while it loads
   el.addEventListener('timeupdate', () => {
     // near the end, start a fresh copy and crossfade so the loop is seamless
     if (!item.looped && el.duration && el.currentTime > el.duration - LOOP_X && want === mood && !off) {
       item.looped = true;
       start(mood, LOOP_X * 1000);
-      fadeTo(item, 0, LOOP_X * 1000);
+      leave(item, LOOP_X * 1000);
     }
   });
   el.addEventListener('ended', () => { const i = live.indexOf(item); if (i >= 0) live.splice(i, 1); });
   live.push(item);
   // if the mood changed while this track was still loading, it is already fading out: don't bring it back
-  el.play().then(() => { if (item.target > 0) fadeTo(item, gain(), ms); }).catch(() => {
+  el.play().then(() => { if (!item.leaving) fadeTo(item, gain(), ms); }).catch(() => {
     const i = live.indexOf(item); if (i >= 0) live.splice(i, 1);
   });
 }
 
 function sync() {
-  const playing = live.filter((x) => x.target > 0);
-  if (off || !unlocked || !want) { playing.forEach((x) => fadeTo(x, 0, 600)); return; }
+  const playing = live.filter((x) => !x.leaving);
+  if (off || !unlocked || !want) { playing.forEach((x) => leave(x, 600)); return; }
   if (playing.some((x) => x.mood === want)) return;
-  playing.forEach((x) => fadeTo(x, 0, FADE));
+  playing.forEach((x) => leave(x, FADE));
   start(want);
 }
 
@@ -101,7 +103,7 @@ export function getVolume() { return level; }
 export function setVolume(v) {
   level = Math.max(0, Math.min(100, Math.round(v)));
   try { localStorage.setItem(VKEY, String(level)); } catch {}
-  for (const x of live) if (x.target > 0) { x.target = gain(); x.el.volume = gain(); }
+  for (const x of live) if (!x.leaving) { x.target = gain(); x.el.volume = gain(); }
 }
 export function toggleMusic() {
   off = !off;
@@ -111,7 +113,7 @@ export function toggleMusic() {
 }
 
 // for checking in the browser console: __music() lists what is playing, __music(56) jumps to 56s
-window.__music = (seek) => (seek != null && live.forEach((x) => { if (x.target > 0) x.el.currentTime = seek; }), live).map((x) => ({ mood: x.mood, vol: +x.el.volume.toFixed(2), t: +x.el.currentTime.toFixed(1), paused: x.el.paused }));
+window.__music = (seek) => (seek != null && live.forEach((x) => { if (!x.leaving) x.el.currentTime = seek; }), live).map((x) => ({ mood: x.mood, vol: +x.el.volume.toFixed(2), t: +x.el.currentTime.toFixed(1), paused: x.el.paused }));
 
 // first tap / key anywhere unlocks sound
 const unlock = () => {
@@ -126,6 +128,6 @@ addEventListener('keydown', unlock, { capture: true });
 document.addEventListener('visibilitychange', () => {
   for (const x of live) {
     if (document.hidden) x.el.pause();
-    else if (x.target > 0) x.el.play().catch(() => {});
+    else if (!x.leaving) x.el.play().catch(() => {});
   }
 });

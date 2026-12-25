@@ -97,7 +97,7 @@ button { font-family: inherit; }
   position: absolute; left: 50%; transform: translateX(-50%); bottom: 280px; width: 980px;
   display: flex; flex-direction: column; gap: 14px;
 }
-.choice-prompt { font-family: var(--serif); text-align: center; font-size: 26px; color: var(--cream); text-shadow: 0 2px 6px #000; }
+.choice-prompt { align-self: center; padding: 6px 24px; border-radius: 8px; background: rgba(0,0,0,.72); font-family: var(--serif); text-align: center; font-size: 26px; color: var(--cream); text-shadow: 0 2px 6px #000; }
 .choice {
   font-size: 27px; text-align: left; padding: 18px 28px; border-radius: 8px; cursor: pointer;
   background: rgba(14,18,24,.94); color: var(--ink); border: 1px solid var(--line);
@@ -117,7 +117,7 @@ button { font-family: inherit; }
 .deduce-body { display: flex; flex-direction: column; gap: 14px; overflow: auto; min-height: 0; }
 .deduce-body.clue-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding-right: 6px; }
 .clue-card {
-  text-align: left; padding: 14px 16px; border-radius: 8px; cursor: pointer; min-height: 104px;
+  text-align: left; padding: 14px 16px; border-radius: 8px; cursor: pointer; min-height: 128px;
   background: #1b2129; color: var(--ink); border: 2px solid #2c343e; display: flex; flex-direction: column; gap: 8px;
 }
 .clue-card b { font-size: 23px; color: var(--cream); }
@@ -155,6 +155,9 @@ button { font-family: inherit; }
   font-size: 24px; font-weight: 700; transition: opacity .3s, transform .3s; pointer-events: none; white-space: nowrap;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* during a deduction, stay clear of the question and the clue cards */
+#deduce:not([hidden]) ~ #toast { top: auto; bottom: 72px; left: 260px; transform: none; transition: opacity .3s; }
 
 /* ---------- mobile ---------- */
 .title-hint { max-width: 900px; margin: 18px auto 0; padding: 14px 22px; border-radius: 10px; background: rgba(239,228,200,.12); border: 1px solid rgba(239,228,200,.35); font-size: 22px; line-height: 1.6; color: var(--cream); }
@@ -224,7 +227,9 @@ button { font-family: inherit; }
   background: rgba(0,0,0,.6); color: var(--ink); border: 1px solid var(--line);
 }
 #btn-settings:hover, #btn-settings:focus-visible { border-color: var(--cream); color: var(--cream); outline: none; }
-#settings { background: rgba(0,0,0,.55); display: grid; place-items: center; }
+#settings, #confirm { background: rgba(0,0,0,.55); display: grid; place-items: center; }
+#confirm { z-index: 5; }
+.confirm-text { margin: 0; font-size: 25px; line-height: 1.6; color: #d0d6db; word-break: keep-all; }
 #settings[hidden] { display: none; }
 .settings-panel { width: 640px; padding: 36px 44px 32px; display: flex; flex-direction: column; gap: 22px; border-top: 3px solid var(--cream); }
 .settings-panel h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 36px; color: var(--cream); }
@@ -244,5 +249,5 @@ button { font-family: inherit; }
 .switch[aria-pressed=true] b { color: var(--cream); }
 .switch:disabled { opacity: .45; cursor: default; }
 .set-note { margin: -10px 0 0; font-size: 19px; color: var(--ink-dim); }
-.set-buttons { display: flex; justify-content: flex-end; margin-top: 6px; }
+.set-buttons { display: flex; justify-content: flex-end; gap: 14px; margin-top: 6px; }
 .music-credit { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-dim); word-break: keep-all; }
