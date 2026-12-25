@@ -1,63 +1,60 @@
 import { softFace } from './fieldFace.js';
 import { ridge } from './fieldSculpt.js';
 
-// The layered fringe shares the head transform. The little cowlick at the
-// crown responds to each step without covering the eyes or the eyebrows.
+// Short, tapered sides under a swept-up top, leaving the forehead and the thick
+// brows in view. The spikes at the crown bounce a little with each step.
 export function detectiveHead(art,head) {
   const {group,form}=art;
   const animateFace=softFace(art,head);
   const hair=group(head);
   hair.scale.set(1,.905,.955);
-  const ink='#1f1a22',jet='#2a2027',cocoa='#3b2a2f';
-  form(hair,ink,[[-.066,0,0,-.049],[-.048,.093,.058,-.065],[-.025,.121,.078,-.064],[.008,.137,.089,-.066],
-    [.066,.155,.112,-.042],[.131,.163,.136,-.021],[.163,.163,.14,-.004],
-    [.206,.161,.135,-.001],[.245,.143,.121,-.005],[.284,.107,.1,-.002],
-    [.301,.072,.076,-.014],[.308,0,0]],1,40);
-  const lock=(color,points,axis,depth=.72,n=12)=>ridge(art,hair,color,points,axis,depth,n);
-  // Shorter layers converge at the nape. One side parts a little higher.
-  for(let i=-4;i<=4;i++) {
-    const q=(i/4)**2;
-    lock([ink,'#271e27','#30232a'][(i+6)%3],[
-      [i*15+22,288-49*q,-64,3],[i*26+18,214-20*q,-148+43*q,28],
-      [i*32+3,125,-170+52*q,29],[i*32-8,42,-154+53*q,25],
-      [i*29-12,-5,-137+46*q,16],[i*24-18,-48+16*q,-109+36*q,.1]
-    ],[0,0,-1],.49,16);
+  const ink='#1f1a22',jet='#2a2027',cocoa='#3b2a2f',tone=[jet,cocoa,'#34262c','#412d34'];
+  form(hair,ink,[[-.062,0,0,-.049],[-.046,.088,.055,-.065],[-.025,.117,.075,-.064],[.008,.134,.087,-.066],
+    [.066,.152,.111,-.042],[.131,.16,.134,-.022],[.17,.16,.138,-.007],
+    [.206,.156,.135,-.005],[.245,.14,.121,-.008],[.276,.107,.1,-.01],
+    [.292,.068,.07,-.014],[.298,0,0]],1,40);
+  const lock=(parent,color,points,axis,depth=.7,n=14)=>ridge(art,parent,color,points,axis,depth,n);
+  // Close-cropped back and sides: short flat strokes lying along the skull.
+  for(let row=3;row>=0;row--)for(let i=-4;i<=4;i++) {
+    const a=(i+(row%2)*.5)*.3,s=Math.sin(a),c=Math.cos(a),y=262-row*62,w=[143,160,155,132][row],z=[-10,-10,-32,-54][row],r=[126,139,124,94][row];
+    lock(hair,[ink,'#241c24','#221c24'][(i+row+6)%3],[
+      [s*w*.86,y+24,z-c*r*.86,8],[s*w,y-6,z-c*r,29],[s*w,y-50,z-c*r,25],[s*w*.93,y-112+13*(i%2),z-c*r*.9,0]
+    ],[s,.1,-c],.26,12);
   }
-  // A loose side part, with each lock curling away from the face at its tip.
-  for(let i=-3;i<=3;i++){
-    const q=(i/3)**2, x=36*i;
-    lock([jet,cocoa,'#34262c'][(i+3)%3],[
-      [x,157-26*q,129-42*q,2],[x*1.07-13,225-42*q,121-46*q,42],
-      [x*.99-8,285-51*q,58-28*q,39],[x*.89+17,291-41*q,-29,44],
-      [x*.88+28,228-47*q,-147+36*q,32],[x*1.05+15,125-40*q,-178+46*q+4*i,0]
-    ],[1,.25,0],.92,20);
+  for(const d of [-1,1]) {
+    const side=(color,points,depth=.4)=>lock(hair,color,points.map(([x,y,z,r])=>[x*d,y,z,r]),[d,.1,.2],depth,12);
+    // Sideburns, temples and the tapered hair over the ears.
+    side(ink,[[132,214,74,12],[147,160,56,29],[151,100,34,25],[150,28,22,3]],.3);
+    side(ink,[[146,190,30,14],[156,130,10,34],[153,76,-10,28],[144,20,-30,4]],.3);
+    side(jet,[[139,214,72,4],[153,178,50,24],[158,136,14,20],[155,104,-22,0]]);
+    side('#2f232a',[[145,226,30,4],[160,190,6,25],[163,146,-28,21],[156,106,-62,0]]);
+    side(jet,[[148,214,-22,4],[160,172,-44,24],[153,122,-72,20],[136,80,-96,0]]);
+    side('#271e27',[[156,112,6,2],[158,86,-18,16],[150,56,-46,14],[134,24,-70,0]]);
   }
-  const fringe=(color,points,depth=.72)=>lock(color,points,[0,.35,1],depth,20);
-  fringe(jet,[[27,265,60,0],[-63,252,101,55],[-125,176,87,50],[-141,102,72,28],[-123,53,89,0]]);
-  fringe(cocoa,[[14,289,25,0],[-71,252,119,47],[-101,175,128,45],[-94,140,119,32],[-65,109,128,0]]);
-  fringe('#412d34',[[55,265,57,0],[2,250,131,49],[-35,177,158,52],[-49,144,153,32],[-71,111,138,0]]);
-  fringe(jet,[[41,255,73,3],[45,203,143,39],[26,154,161,28],[7,118,161,16],[-14,91,147,0]]);
-  fringe(cocoa,[[15,267,86,0],[72,240,130,45],[99,182,127,40],[110,121,103,25],[126,75,91,0]]);
-  fringe('#3c2a30',[[34,247,94,0],[76,209,148,28],[75,164,151,25],[84,122,134,16],[99,99,111,0]]);
-  fringe(cocoa,[[-50,206,120,0],[-69,175,135,21],[-75,148,134,16],[-73,119,126,0]],.6);
-  for(const d of [-1,1]){
-    const side=(color,points,depth)=>lock(color,points.map(([x,y,z,r])=>[x*d,y,z,r]),[d,0,.38],depth,16);
-    side(ink,[[133,21,56,0],[148,75,46,28],[153,144,30,43],[147,157,-58,41],[125,98,-106,0]]);
-    side(jet,[[97,223,69,5],[143,192,70,40],[156,124,53,32],[149,65,54,22],[129,19,59,0]],.8);
-    side(cocoa,[[77,257,42,2],[137,230,57,42],[161,167,45,40],[169,124,24,27],[190,90,-8,0]],.64);
-    side('#352733',[[86,224,53,4],[155,202,-18,39],[166,140,-51,32],[161,92,-76,23],[179,59,-88,0]]);
-    side(jet,[[117,233,-31,0],[146,178,-63,38],[136,122,-108,31],[117,56,-119,23],[94,2,-132,0]]);
-    side('#2a202a',[[155,137,13,0],[161,94,-21,30],[143,46,-76,34],[123,16,-90,18],[91,-32,-117,0]]);
-    side('#392932',[[97,250,79,0],[130,212,118,29],[146,161,101,24],[159,115,89,17],[183,103,72,0]],.76);
-  }
+  // Swept-up rows, tallest at the front and leaning to one side.
+  const sweep=(parent,y,z,span,count,rise,back,r,shift)=>{
+    for(let i=0;i<count;i++) {
+      const u=count===1?0:2*i/(count-1)-1,x=u*span,q=u*u;
+      const h=rise*(1-.34*q)*(1+.13*((i*5)%3-1)),lean=16+shift*(i%2?1:.4)+14*u;
+      lock(parent,tone[(i*3+count)%4],[
+        [x*1.02,y-26*q,z-46*q,r*.35],[x*1.04+lean*.12,y+h*.34-22*q,z+13-44*q,r],
+        [x+lean*.5,y+h*.72-20*q,z-back*.3-36*q,r*.82],[x+lean,y+h-14*q,z-back-26*q,0]
+      ],[0,.3,1],.78,16);
+    }
+  };
+  sweep(hair,254,-78,54,4,60,30,36,2);
+  sweep(hair,248,-36,84,6,84,40,38,8);
+  sweep(hair,238,22,112,6,96,50,38,12);
+  sweep(hair,212,70,112,7,122,56,35,16);
+  sweep(hair,156,118,112,8,158,54,30,18);
   art.batch(hair);
-  const wave=group(hair,.006,.278,.002);
-  ridge(art,wave,cocoa,[[-41,-4,2,2],[-7,38,4,17],[29,71,11,12],[57,62,23,7],[64,33,39,0]],[0,0,1],.8,16);
-  ridge(art,wave,jet,[[1,10,9,1],[-21,40,8,11],[-43,58,11,8],[-65,48,12,0]],[0,0,1],.7,12);
+  const wave=group(hair,0,.262,.03);
+  for(const [x,h,lean,z] of [[-34,74,-18,8],[2,92,26,16],[38,70,34,2]])lock(wave,x?cocoa:'#48333a',[
+    [x,-10,z,10],[x+lean*.2,h*.38,z+8,19],[x+lean*.6,h*.74,z,12],[x+lean,h,z-18,0]],[0,.2,1],.75,14);
   art.batch(wave);
   return (t,phase,weight,run,inspect,greeting)=>{
-    wave.rotation.z=.051*Math.sin(t*1.9)+weight*(.12+.08*run)*Math.cos(phase-.26);
-    wave.rotation.x=.06*Math.cos(t*1.8)+weight*.14*Math.sin(phase);
+    wave.rotation.z=.03*Math.sin(t*1.9)+weight*(.06+.05*run)*Math.cos(phase-.26);
+    wave.rotation.x=.035*Math.cos(t*1.8)+weight*.08*Math.sin(phase);
     animateFace(t,weight,inspect,greeting);
   };
 }

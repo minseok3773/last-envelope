@@ -6,8 +6,8 @@ const yunju = { photo: photo('yunju'), expressions: { soft: photo('yunju-soft'),
 export const CHARACTERS = {
   // 순용: 40대 중반의 베테랑. 희끗한 짧은 머리, 남색 점퍼와 출입증
   순용: { name: '순용', photo: photo('sunyong'), expressions: { smile: photo('sunyong-smile') }, look: { skin: '#d8ab86', hair: '#2b2b2e', style: 'crop', salt: .2, coat: '#1c2c40', shirt: '#15181d', lanyard: true, lines: true, bg: '#203645' } },
-  // 민석: 주인공. 3D 모델과 같은 짙은 눈썹과 앞머리, 청록색 목도리와 봉투 배지
-  민석: { name: '민석', photo: photo('minseok'), expressions: { smile: photo('minseok-smile'), thought: photo('minseok-thought') }, look: { skin: '#f3cda8', hair: '#2a2027', style: 'side', coat: '#22283b', shirt: '#11585a', bg: '#25303d' } },
+  // 민석: 주인공. 3D 모델과 같은 짧게 올린 머리와 짙은 눈썹, 청록색 목도리와 봉투 배지
+  민석: { name: '민석', photo: photo('minseok'), expressions: { smile: photo('minseok-smile'), thought: photo('minseok-thought') }, look: { skin: '#f3cda8', hair: '#2a2027', style: 'neat', coat: '#22283b', shirt: '#11585a', bg: '#25303d' } },
   팀장: { name: '차 팀장', photo: photo('timjang'), look: { skin: '#dbb592', hair: '#8b8b8b', style: 'neat', coat: '#2a2a2f', shirt: '#e3e3e3', tie: '#78272c', bg: '#2a2c33', lines: true } },
   감식: { name: '감식요원', photo: photo('gamsik'), look: { skin: '#e2bd99', suit: true, coat: '#e7eaec', bg: '#28323a' } },
   수사관: { name: '수사관', photo: photo('susagwan'), look: { skin: '#e3be9b', hair: '#1c1c1c', style: 'buzz', coat: '#3c4048', shirt: '#cfcfcf', bg: '#2b2f36' } },
