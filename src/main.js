@@ -1,3 +1,4 @@
+import { checkUpdates } from './updates.js';
 import { landscapeLayout } from './landscape.js';
 import { enterField, leaveField } from './field.js';
 import { atmosphere } from './atmosphere.js';
@@ -116,7 +117,6 @@ updateFullBtn();
 
 /* ---------- install as an app (QR code opens ?install) + offline play ---------- */
 let installEvt = null;            // Chrome/Samsung Internet's one-tap install prompt
-let offlineMsg = '';
 const ua = navigator.userAgent;
 const inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp|; wv\)/i.test(ua);
 const inst = $('#install');
@@ -132,7 +132,7 @@ function refreshInstall() {
   inst.classList.toggle('ios', isIOS);
   $('#btn-install').hidden = isStandalone || !(isTouch || installEvt);
 }
-function openInstall() { refreshInstall(); $('#inst-offline').textContent = offlineMsg; inst.hidden = false; }
+function openInstall() { refreshInstall(); inst.hidden = false; }
 function closeInstall() {
   inst.hidden = true;
   if (location.search.includes('install')) history.replaceState(null, '', location.pathname);
@@ -158,16 +158,7 @@ $('#btn-install').onclick = openInstall;
 refreshInstall();
 if (/[?&]install/.test(location.search) && !isStandalone) openInstall();
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.addEventListener('message', (e) => {
-    const d = e.data || {};
-    if (d.type !== 'offline-progress') return;
-    offlineMsg = d.error ? '' : d.done < d.total ? `인터넷 없이 할 수 있게 저장하는 중… ${d.done}/${d.total}` : '✓ 인터넷 없이도 할 수 있게 저장했어요';
-    $('#inst-offline').textContent = offlineMsg;
-  });
-  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)
-    .then((reg) => reg.active && reg.active.postMessage('precache')).catch(() => {});
-}
+checkUpdates();
 
 /* ---------- save ---------- */
 function save() { if (gallery) return; try { localStorage.setItem(watch.active ? WATCH_KEY : SAVE_KEY, JSON.stringify(state)); } catch {} }
@@ -469,7 +460,7 @@ function ending(e) {
     const btns = el('div', 'card-buttons');
     const b = el('button', 'primary', '타이틀로');
     b.type = 'button';
-    b.onclick = () => location.reload();
+    b.onclick = () => location.replace('./?title');
     btns.append(b);
     c.append(btns);
     c.hidden = false;
@@ -680,10 +671,10 @@ async function resume(saved, viewing) {
   play([]);
 }
 $('#btn-menu').onclick = () => {
-  if (watch.active) { location.reload(); return; }
+  if (watch.active) { location.replace('./?title'); return; }
   if (busy) { toast('대화가 끝난 뒤에 나갈 수 있어요.'); return; }
   save();
-  location.reload();
+  location.replace('./?title');
 };
 
 /* ---------- touch vibration ---------- */
@@ -811,13 +802,13 @@ function displaySlide({id, room, field, chapter, script}, photo) {
   else if (id==='end') ending(script.end);
 }
 
-// One-shot entry for the play link. Reload and the title button must still lead home.
+// Preserve the installed app's original URL and resume its existing save.
 const entry = new URL(location.href);
 if (gallery) {
   stage.inert=true;
   document.body.classList.add('gallery');
   import('./gallery.js').then(({openGallery})=>openGallery(displaySlide,fit));
-} else if (entry.searchParams.has('solo') && !entry.searchParams.has('install')) {
+} else if (!entry.searchParams.has('title') && !entry.searchParams.has('install')) {
   entry.searchParams.delete('solo');
   history.replaceState(null, '', entry);
   const existing = loadSave();

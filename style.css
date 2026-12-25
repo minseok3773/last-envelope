@@ -261,7 +261,11 @@ button { font-family: inherit; }
 .switch[aria-pressed=true] b { color: var(--cream); }
 .switch:disabled { opacity: .45; cursor: default; }
 .set-note { margin: -10px 0 0; font-size: 19px; color: var(--ink-dim); }
-.set-buttons { display: flex; justify-content: flex-end; margin-top: 6px; }
+.set-buttons { display:flex; align-items:center; gap:14px; margin-top:6px; }
+#update-status { font-size:18px; color:#ecd3aa; flex:1; word-break:keep-all; }
+#check-update { font-size:21px; padding:14px 18px; }
+#check-update:disabled { opacity:.65; cursor:progress; }
+.compact #check-update, .compact #update-status { font-size:25px; }
 .music-credit { margin: 4px 0 0; font-size: 16px; line-height: 1.5; color: var(--ink-dim); word-break: keep-all; }
 
 /* Night investigation */

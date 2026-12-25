@@ -1,8 +1,9 @@
 {
+ "version": "17",
  "files": {
-  "./": "9c1d825e36",
-  "index.html": "9c1d825e36",
-  "style.css": "93d9a40b37",
+  "./": "b7522142c0",
+  "index.html": "b7522142c0",
+  "style.css": "ebba876b62",
   "manifest.webmanifest": "3736161d6e",
   "src/atmosphere.js": "ec18da1315",
   "src/backgrounds.js": "178566f437",
@@ -28,15 +29,15 @@
   "src/fieldVehicle.js": "aebab1e17a",
   "src/gallery.js": "6d54fbbe28",
   "src/landscape.js": "d36b206db4",
-  "src/main.js": "86d53c1d5d",
+  "src/main.js": "73f9f34a6f",
   "src/music.js": "0618cb4abf",
   "src/part2.js": "89b1607654",
   "src/part3.js": "3d7262469e",
   "src/sets.js": "30b6ae08c0",
   "src/software.js": "b64a786f74",
   "src/story.js": "9dde893495",
+  "src/updates.js": "8fef968159",
   "src/watch.js": "dbd75fa217",
-  "assets/background_fix_prompts.md": "68f5400f5a",
   "assets/bg/bookshop.jpg": "1a9e24cc2b",
   "assets/bg/bookstore.jpg": "5d9d119088",
   "assets/bg/broker.jpg": "2d64f75623",
@@ -337,5 +338,6 @@
   "assets/tour/ch9_site.webp": "284a4e0eff",
   "assets/vendor/three-LICENSE.txt": "ab826c12f6",
   "assets/vendor/three.js": "2992ecd75d"
- }
+ },
+ "revision": "04927646147f828d"
 }

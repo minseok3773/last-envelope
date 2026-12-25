@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta name="game-version" content="17">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +16,7 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <title>마지막 봉투</title>
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?app=17">
 </head>
 <body>
 <div id="stage">
@@ -140,7 +141,10 @@
       </div>
       <p id="set-vibe-note" class="set-note" hidden>이 기기는 진동을 지원하지 않아요.</p>
       <p class="music-credit">음악: Kevin MacLeod (incompetech.com) — “Night on the Docks - Sax”, “Hard Boiled”, “Stay the Course”, “Reawakening”, “Stages of Grief”. Licensed under Creative Commons: By Attribution 4.0 License (creativecommons.org/licenses/by/4.0/)</p>
-      <div class="set-buttons"><button id="set-close" type="button" class="primary">닫기</button></div>
+      <div class="set-buttons">
+        <span id="update-status" role="status"></span>
+        <button id="check-update" class="secondary" type="button">업데이트 확인</button>
+        <button id="set-close" type="button" class="primary">닫기</button></div>
     </div>
   </div>
 </div>
@@ -188,6 +192,6 @@
     <button id="inst-close" type="button" class="inst-secondary">그냥 웹에서 하기</button>
   </div>
 </div>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?app=17"></script>
 </body>
 </html>
