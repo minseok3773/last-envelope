@@ -108,6 +108,15 @@ async function serve(req) {
   const fallback = await caches.open(active?.cache || legacy);
   const saved = await fallback.match(key) ||
     (req.mode === 'navigate' && (await fallback.match(new URL('index.html',root)) || await fallback.match(root)));
+  // iPhones ask for audio in pieces and refuse a whole file as the answer.
+  const range = saved && /^bytes=(\d+)-(\d*)$/.exec(req.headers?.get('range') || '');
+  if (range) {
+    const data = await saved.arrayBuffer();
+    const from = +range[1], to = Math.min(range[2] ? +range[2] : Infinity, data.byteLength - 1);
+    if (from <= to) return new Response(data.slice(from, to + 1), {status:206, headers:{
+      'Content-Type': saved.headers.get('Content-Type') || 'application/octet-stream',
+      'Content-Range': `bytes ${from}-${to}/${data.byteLength}`, 'Content-Length': String(to - from + 1), 'Accept-Ranges':'bytes'}});
+  }
   return saved || net || Response.error();
 }
 self.addEventListener('fetch', event => {

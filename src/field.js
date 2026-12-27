@@ -8,6 +8,7 @@ import { angleDiff, locomotion, manualMotion, move } from './fieldMotion.js';
 import { buildField } from './fieldSets.js';
 import { spot, reach, distance, start } from './fieldMap.js';
 import { blocked } from './watch.js';
+import { fx } from './sound.js';
 
 const $=s=>document.querySelector(s);
 const stage=$('#stage'), area=$('#field'), surface=$('#world'), markers=$('#field-pins');
@@ -36,6 +37,7 @@ function resizeView() {
 }
 if (window.ResizeObserver) new ResizeObserver(resizeView).observe(view);
 else addEventListener('resize',()=>requestAnimationFrame(resizeView));
+let lastFoot=0;
 let effects, effectsOn=false, effectsBroken=false;
 let renderer, world, room, spots, frame, current, active=false, disabled=false;
 let player, facing, travel, target, then, dirty;
@@ -314,6 +316,10 @@ function step(now) {
   if(move(motion,player,world.nav,travel,input,dt))dirty=true;
   facing=motion.heading;
   const delta=distance(player,old);
+  // A foot lands twice in each walking cycle.
+  const foot=Math.floor(motion.phase/Math.PI);
+  if(delta>0 && motion.stride>.3 && foot!==lastFoot)fx('step',motion.run>.5?1.2:.8);
+  lastFoot=foot;
   if(following && !travel.length) {
     $('#walk-destination').hidden=true;
     if(target && distance(player,target)<=reach) {investigate(target);return;}

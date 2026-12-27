@@ -2,6 +2,8 @@
 // Tracks: Kevin MacLeod (incompetech.com), CC BY 4.0 (credit line is in index.html: 설정 and 게임 방법).
 // Loudness-matched to -18 LUFS, quiet endings trimmed for looping, 96 kbps MP3. Old ElevenLabs tracks: assets/raw/music_elevenlabs.
 
+import { ctx, musicBus, onSound } from './sound.js';
+
 const TRACKS = {
   theme: 'assets/music/theme.mp3',             // 타이틀 · 엔딩
   investigate: 'assets/music/investigate.mp3', // 수사실 · 조사
@@ -33,59 +35,86 @@ const KEY = 'last-envelope-music-off';
 const VKEY = 'last-envelope-music-vol';
 let level = 60; // 0-100, set in 설정
 try { const v = localStorage.getItem(VKEY); if (v !== null && !isNaN(+v)) level = Math.max(0, Math.min(100, +v)); } catch {}
-const gain = () => (level / 100) * 0.7;
+const gain = () => level / 100;
 const FADE = 1800;   // ms, mood change
 const LOOP_X = 2.5;  // s, crossfade at the end of a track so the loop has no gap
 
 let off = false;
 try { off = localStorage.getItem(KEY) === '1'; } catch {}
 let want = null;      // mood that should be playing
-let unlocked = false; // browsers only allow sound after the first tap or key
-const live = [];      // { mood, el, target, leaving }: leaving = fading out for good (volume 0 alone is not)
 
-function fadeTo(item, target, ms) {
-  item.target = target;
-  const from = item.el.volume, t0 = performance.now();
-  const step = (t) => {
-    if (item.target !== target) return;
-    const k = Math.min(1, (t - t0) / ms);
-    item.el.volume = Math.max(0, Math.min(1, from + (target - from) * k));
-    if (k < 1) requestAnimationFrame(step);
-    else if (item.leaving) { item.el.pause(); const i = live.indexOf(item); if (i >= 0) live.splice(i, 1); }
-  };
-  requestAnimationFrame(step);
-}
-
-function leave(item, ms) { item.leaving = true; fadeTo(item, 0, ms); }
-
-function start(mood, ms = FADE) {
-  const el = new Audio(TRACKS[mood]);
+// Two players take turns. iPhones only let an <audio> element play later if it was
+// first played inside a tap, and ignore its volume, so reuse them and fade in the graph.
+const decks = ctx ? [0, 1].map(() => {
+  const el = new Audio(), out = ctx.createGain();
   el.preload = 'auto';
-  el.volume = 0;
-  const item = { mood, el, target: gain(), looped: false, leaving: false }; // counts as playing while it loads
+  out.gain.value = 0;
+  ctx.createMediaElementSource(el).connect(out).connect(musicBus);
+  const deck = { el, out, mood: null, leaving: false, looped: false, waiting: false, timer: 0 };
   el.addEventListener('timeupdate', () => {
-    // near the end, start a fresh copy and crossfade so the loop is seamless
-    if (!item.looped && el.duration && el.currentTime > el.duration - LOOP_X && want === mood && !off) {
-      item.looped = true;
-      start(mood, LOOP_X * 1000);
-      leave(item, LOOP_X * 1000);
+    // near the end, start the other player and crossfade so the loop is seamless
+    if (!deck.looped && !deck.leaving && el.duration && el.currentTime > el.duration - LOOP_X && want === deck.mood && !off) {
+      deck.looped = true;
+      const next = decks.find((d) => d !== deck);
+      leave(deck, LOOP_X * 1000);
+      start(next, want, LOOP_X * 1000);
     }
   });
-  el.addEventListener('ended', () => { const i = live.indexOf(item); if (i >= 0) live.splice(i, 1); });
-  live.push(item);
-  // if the mood changed while this track was still loading, it is already fading out: don't bring it back
-  el.play().then(() => { if (!item.leaving) fadeTo(item, gain(), ms); }).catch(() => {
-    const i = live.indexOf(item); if (i >= 0) live.splice(i, 1);
-  });
+  return deck;
+}) : [];
+
+function fade(deck, target, ms) {
+  const g = deck.out.gain, t = ctx.currentTime;
+  const from = g.value;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(from, t);
+  g.linearRampToValueAtTime(target, t + ms / 1000);
+}
+function leave(deck, ms) {
+  deck.leaving = true;
+  fade(deck, 0, ms);
+  clearTimeout(deck.timer);
+  deck.timer = setTimeout(() => { deck.el.pause(); deck.mood = null; deck.leaving = false; }, ms + 60);
+}
+function play(deck, ms) {
+  deck.waiting = true;
+  deck.el.play().then(() => {
+    deck.waiting = false;
+    if (!deck.leaving) fade(deck, 1, ms);
+  }).catch(() => { deck.waiting = false; }); // refused: the next tap tries again
+}
+function start(deck, mood, ms = FADE) {
+  clearTimeout(deck.timer);
+  Object.assign(deck, { mood, leaving: false, looped: false });
+  deck.out.gain.cancelScheduledValues(ctx.currentTime);
+  deck.out.gain.setValueAtTime(0, ctx.currentTime);
+  deck.el.src = TRACKS[mood];
+  play(deck, ms);
 }
 
 function sync() {
-  const playing = live.filter((x) => !x.leaving);
-  if (off || !unlocked || !want) { playing.forEach((x) => leave(x, 600)); return; }
-  if (playing.some((x) => x.mood === want)) return;
-  playing.forEach((x) => leave(x, FADE));
-  start(want);
+  if (!ctx) return;
+  musicBus.gain.setTargetAtTime(gain(), ctx.currentTime, .05);
+  const playing = decks.filter((d) => d.mood && !d.leaving);
+  if (off || !want) { playing.forEach((d) => leave(d, 600)); return; }
+  const same = playing.find((d) => d.mood === want);
+  if (same) { if (same.el.paused && !same.waiting && !document.hidden) play(same, FADE); return; }
+  playing.forEach((d) => leave(d, FADE));
+  // a player that is still fading out is taken over only when both are in use
+  start(decks.find((d) => !d.mood) || decks.find((d) => !playing.includes(d)) || decks[0], want);
 }
+
+// Inside a tap: let the spare player start later without one, and retry anything refused.
+let spareReady = false;
+onSound(() => {
+  if (off || !want) return;
+  sync();
+  const spare = decks.find((d) => !d.mood);
+  if (!spareReady && spare) {
+    spare.el.src = TRACKS[want];
+    spare.el.play().then(() => { spareReady = true; if (!spare.mood) spare.el.pause(); }).catch(() => {});
+  }
+});
 
 export function setMood(mood) {
   if (!TRACKS[mood]) return;
@@ -103,7 +132,7 @@ export function getVolume() { return level; }
 export function setVolume(v) {
   level = Math.max(0, Math.min(100, Math.round(v)));
   try { localStorage.setItem(VKEY, String(level)); } catch {}
-  for (const x of live) if (!x.leaving) { x.target = gain(); x.el.volume = gain(); }
+  if (ctx) musicBus.gain.setTargetAtTime(gain(), ctx.currentTime, .03);
 }
 export function toggleMusic() {
   off = !off;
@@ -113,21 +142,11 @@ export function toggleMusic() {
 }
 
 // for checking in the browser console: __music() lists what is playing, __music(56) jumps to 56s
-window.__music = (seek) => (seek != null && live.forEach((x) => { if (!x.leaving) x.el.currentTime = seek; }), live).map((x) => ({ mood: x.mood, vol: +x.el.volume.toFixed(2), t: +x.el.currentTime.toFixed(1), paused: x.el.paused }));
-
-// first tap / key anywhere unlocks sound
-const unlock = () => {
-  if (unlocked) return;
-  unlocked = true;
-  sync();
-};
-addEventListener('pointerdown', unlock, { capture: true });
-addEventListener('keydown', unlock, { capture: true });
+window.__music = (seek) => (seek != null && decks.forEach((d) => { if (d.mood && !d.leaving) d.el.currentTime = seek; }), decks).filter((d) => d.mood)
+  .map((d) => ({ mood: d.mood, vol: +(d.out.gain.value * musicBus.gain.value).toFixed(2), t: +d.el.currentTime.toFixed(1), paused: d.el.paused, leaving: d.leaving }));
 
 // pause while the app is in the background (phone home button, other tab)
 document.addEventListener('visibilitychange', () => {
-  for (const x of live) {
-    if (document.hidden) x.el.pause();
-    else if (!x.leaving) x.el.play().catch(() => {});
-  }
+  if (document.hidden) decks.forEach((d) => d.el.pause());
+  else sync();
 });

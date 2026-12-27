@@ -11,6 +11,7 @@ import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
 import { CHARACTERS, portrait, dialoguePhoto, preloadCast } from './characters.js';
 import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolume } from './music.js';
+import { fx, setRoom, effectsOn, setEffects } from './sound.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
@@ -318,6 +319,7 @@ function addClue(id) {
   if (state.clues.includes(id)) return;
   state.clues.push(id);
   updateClueCount();
+  fx('clue');
   toast(`단서 획득 — ${STORY.clues[id].name}`);
   const b = $('#btn-notebook');
   b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
@@ -325,6 +327,7 @@ function addClue(id) {
 function updateClueCount() { $('#clue-count').textContent = state.clues.length; }
 
 function openNotebook() {
+  fx('page');
   showNotebook($('#notebook'), state.clues.map(id => STORY.clues[id]));
 }
 $('#btn-notebook').onclick = openNotebook;
@@ -407,6 +410,7 @@ async function deduce(d) {
       ok = [...ans].sort().join() === [...d.answer].sort().join();
       hint = (d.wrongFor && d.wrongFor[ans.find((id) => d.wrongFor[id])]) || d.wrong;
     }
+    fx(ok ? 'solved' : 'hold');
     if (ok) {
       toast('추리 성공');
       return run(d.right || []);
@@ -433,13 +437,13 @@ async function card(build, cls = '') {
   await wait(500);
   c.hidden = true;
 }
-const chapterCard = (no, title) => card((c) => c.append(el('div', 'card-chapter', no), el('div', 'card-title', title)));
+const chapterCard = (no, title) => (fx('chapter'), card((c) => c.append(el('div', 'card-chapter', no), el('div', 'card-title', title))));
 const blackCard = (text, cls) => card((c) => c.append(el('div', 'card-line', text)), cls);
 
 function ending(e) {
   $('#playback').hidden = true;
   clearSave();
-  if (!gallery) setMood('theme');
+  if (!gallery) { setMood('theme'); setRoom('rainStation'); }
   return new Promise(() => {
     const c = $('#card');
     c.className = 'overlay';
@@ -565,7 +569,7 @@ async function enterScene(id, resume = false) {
   $('#d-portrait').dataset.light = cool ? 'cool' : warm ? 'warm' : 'day';
   bg.classList.remove('fade'); void bg.offsetWidth; bg.classList.add('fade');
   atmosphere(sc);
-  if (!gallery) setMood(moodFor(id, sc));
+  if (!gallery) { setMood(moodFor(id, sc)); setRoom(sc.bg); }
   $('#chap').textContent = state.chapter;
   $('#loc').textContent = sc.name || '';
   $('#hud').hidden = false;
@@ -615,7 +619,7 @@ function showTitle() {
   const title = { bg:'rainStation', rain:true, title:true };
   setLocation(title);
   atmosphere(title);
-  if (!gallery) setMood('theme');
+  if (!gallery) { setMood('theme'); setRoom('rainStation'); }
   $('#hud').hidden = true;
   $('#title').hidden = false;
   const viewed = loadSave(WATCH_KEY);
@@ -683,6 +687,12 @@ $('#btn-menu').onclick = () => {
 // Let go of a top button after it is clicked, so Space / Enter go back to turning the dialogue.
 $('#hud').addEventListener('click', (e) => e.target.closest('button')?.blur());
 
+// a soft click for buttons and choices; the notebook and settings have their own sounds or none
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('button');
+  if (b && b.id !== 'btn-notebook') fx('tap');
+});
+
 /* ---------- touch vibration ---------- */
 const VIBE_KEY = 'last-envelope-vibe-off';
 const hasVibrate = typeof navigator.vibrate === 'function';           // Android
@@ -727,6 +737,7 @@ function refreshSettings() {
   $('#set-volume').value = v;
   $('#set-volume-val').textContent = v;
   setSwitch($('#set-mute'), musicOn(), '켜짐', '음소거');
+  setSwitch($('#set-effects'), effectsOn(), '켜짐', '꺼짐');
   setSwitch($('#set-vibe'), vibeOn && canVibe, '켜짐', '꺼짐');
   setSwitch($('#set-cinema'), cinemaWanted(), '켜짐', '꺼짐');
   $('#set-vibe').disabled = !canVibe;
@@ -744,6 +755,7 @@ $('#set-volume').oninput = (e) => {
   refreshSettings();
 };
 $('#set-mute').onclick = () => { toggleMusic(); refreshSettings(); };
+$('#set-effects').onclick = () => { setEffects(!effectsOn()); refreshSettings(); };
 $('#set-cinema').onclick = () => { setCinema(!cinemaWanted()); refreshSettings(); };
 $('#set-vibe').onclick = () => {
   vibeOn = !vibeOn;
