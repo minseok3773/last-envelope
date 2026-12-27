@@ -11,7 +11,8 @@ import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
 import { CHARACTERS, portrait, dialoguePhoto, preloadCast } from './characters.js';
 import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolume } from './music.js';
-import { fx, setRoom, effectsOn, setEffects } from './sound.js';
+import { fx, setRoom, effectsOn, setEffects, voicePref, setVoices } from './sound.js';
+import { speak, hush } from './voice.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
@@ -224,7 +225,7 @@ function toast(text, ms = 2200) {
 }
 
 /* ---------- dialog ---------- */
-function hideDialog() { $('#dialog').hidden = true; $('#choices').hidden = true; }
+function hideDialog() { hush(); $('#dialog').hidden = true; $('#choices').hidden = true; }
 
 function showSpeaker(box, ch, expression) {
   const p = $('#d-portrait');
@@ -264,11 +265,12 @@ function say(who, text, expression) {
   const next = $('#d-next');
   next.hidden = true;
   const chars = [...text];
+  const spoken = gallery ? null : speak(who, text);
   if (watch.active) {
     t.textContent = '';
     return wait(chars.length * 26, elapsed => {
       t.textContent = chars.slice(0, Math.floor(elapsed / 26)).join('');
-    }).then(() => wait(readingTime(text)));
+    }).then(() => Promise.all([wait(readingTime(text)), spoken]));
   }
   let i = 0;
   return new Promise((res) => {
@@ -277,7 +279,7 @@ function say(who, text, expression) {
       clearTimeout(timer);
       t.textContent = text;
       next.hidden = false;
-      advance = res;
+      advance = () => { hush(); res(); };
     };
     t.textContent = '';
     function typeNext() {
@@ -737,6 +739,7 @@ function refreshSettings() {
   $('#set-volume').value = v;
   $('#set-volume-val').textContent = v;
   setSwitch($('#set-mute'), musicOn(), '켜짐', '음소거');
+  setSwitch($('#set-voice'), voicePref.on, '켜짐', '꺼짐');
   setSwitch($('#set-effects'), effectsOn(), '켜짐', '꺼짐');
   setSwitch($('#set-vibe'), vibeOn && canVibe, '켜짐', '꺼짐');
   setSwitch($('#set-cinema'), cinemaWanted(), '켜짐', '꺼짐');
@@ -755,6 +758,7 @@ $('#set-volume').oninput = (e) => {
   refreshSettings();
 };
 $('#set-mute').onclick = () => { toggleMusic(); refreshSettings(); };
+$('#set-voice').onclick = () => { setVoices(!voicePref.on); if (!voicePref.on) hush(); refreshSettings(); };
 $('#set-effects').onclick = () => { setEffects(!effectsOn()); refreshSettings(); };
 $('#set-cinema').onclick = () => { setCinema(!cinemaWanted()); refreshSettings(); };
 $('#set-vibe').onclick = () => {

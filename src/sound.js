@@ -11,7 +11,14 @@ const read = (key, fallback) => { try { return localStorage.getItem(key) ?? fall
 const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
 const FX_KEY = 'last-envelope-effects-off';
 let fxOn = read(FX_KEY, '0') !== '1';
-export const musicBus = ctx && bus(1);
+// Music steps back while someone is speaking.
+const ducking = ctx && bus(1);
+export const musicBus = ctx && ctx.createGain();
+musicBus?.connect(ducking);
+export const duck = (on) => ducking.gain.setTargetAtTime(on ? .42 : 1, ctx.currentTime, on ? .12 : .45);
+const VOICE_KEY = 'last-envelope-voice-off';
+export const voicePref = { on: read(VOICE_KEY, '0') !== '1' };
+export function setVoices(on) { voicePref.on = on; write(VOICE_KEY, on ? '0' : '1'); }
 export const fxBus = ctx && bus(fxOn ? 1 : 0);
 export const effectsOn = () => fxOn;
 export function setEffects(on) {
