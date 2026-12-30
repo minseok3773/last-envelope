@@ -3,7 +3,7 @@ import { showNotebook, closeNotebook } from './notebook.js';
 import { envelopeOpened, leaveEnvelope } from './boot.js';
 import { checkUpdates } from './updates.js';
 import { landscapeLayout } from './landscape.js';
-import { enterField, leaveField } from './field.js';
+import { enterField, leaveField, fieldIdle } from './field.js';
 import { atmosphere } from './atmosphere.js';
 import { setLocation, inspect, overview } from './camera.js';
 import { watch, showControls, blocked, wait, readingTime, nextQuestion, highlight } from './watch.js';
@@ -172,7 +172,12 @@ $('#btn-install').onclick = openInstall;
 refreshInstall();
 if (/[?&]install/.test(location.search) && !isStandalone) openInstall();
 
-checkUpdates();
+const startupUpdate = checkUpdates(() => {
+  if (gallery || busy || watch.active || blocked() || !$('#confirm').hidden) return false;
+  if (!$('#title').hidden) return true;
+  const saved = loadSave();
+  return fieldIdle() && !!saved && JSON.stringify(saved) === JSON.stringify(state);
+});
 
 /* ---------- save ---------- */
 function save() { if (gallery) return; try { localStorage.setItem(watch.active ? WATCH_KEY : SAVE_KEY, JSON.stringify(state)); } catch {} }
@@ -847,7 +852,7 @@ function displaySlide({id, room, field, chapter, script}, photo) {
 }
 
 // Let the envelope open before the first scene starts talking underneath it.
-await envelopeOpened(gallery);
+await Promise.all([envelopeOpened(gallery), startupUpdate]);
 
 // Preserve the installed app's original URL and resume its existing save.
 const entry = new URL(location.href);

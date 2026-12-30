@@ -53,6 +53,10 @@ function stopIntro() {
   introVoice = null;
 }
 const running=()=>active && !inspection && !blocked();
+export function fieldIdle() {
+  return !active || (!inspection && !recovering && !intro.length && !introVoice && !travel.length &&
+    !motion.speed && !focus.unsaved && !pointer && !analog && !keys.size && !places.open);
+}
 const vec=new T.Vector3();
 const look=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
 function stopInput() {
