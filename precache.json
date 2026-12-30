@@ -1,8 +1,8 @@
 {
- "version": "25",
+ "version": "26",
  "files": {
-  "./": "819c8bb46c",
-  "index.html": "819c8bb46c",
+  "./": "8e15a20330",
+  "index.html": "8e15a20330",
   "style.css": "d76d2c9575",
   "manifest.webmanifest": "a4e06dbd27",
   "src/atmosphere.js": "ec18da1315",
@@ -10,7 +10,7 @@
   "src/boot.js": "a491b3b7de",
   "src/camera.js": "523ec4aa1b",
   "src/characters.js": "208314bd1e",
-  "src/field.js": "a8514b0eeb",
+  "src/field.js": "92d0787e76",
   "src/fieldActor.js": "e7876b00de",
   "src/fieldArt.js": "c1c934159b",
   "src/fieldCPU.js": "301f9f82a8",
@@ -31,17 +31,17 @@
   "src/fieldVehicle.js": "aebab1e17a",
   "src/gallery.js": "8376b1f538",
   "src/landscape.js": "d36b206db4",
-  "src/main.js": "275bebaad4",
+  "src/main.js": "d4d599b401",
   "src/music.js": "c169d69313",
   "src/notebook.js": "da65d3bc54",
-  "src/part2.js": "18ff85a159",
-  "src/part3.js": "e8736276f6",
+  "src/part2.js": "bbe0eefc32",
+  "src/part3.js": "a28a0e43cf",
   "src/sets.js": "30b6ae08c0",
   "src/software.js": "b64a786f74",
-  "src/sound.js": "1b98da0fbd",
-  "src/story.js": "7d3b7fd83e",
+  "src/sound.js": "95d71cf257",
+  "src/story.js": "e4aef87e21",
   "src/updates.js": "8fef968159",
-  "src/voice.js": "ed10cd3d22",
+  "src/voice.js": "573d6d40ab",
   "src/voices.js": "09049adc14",
   "src/watch.js": "dbd75fa217",
   "assets/bg/bookshop.jpg": "1a9e24cc2b",
@@ -642,5 +642,5 @@
   "assets/voice/fe3a2e2796351de3.mp3": "8097088666",
   "assets/voice/fe5e76e7341b3bdb.mp3": "fbd673f327"
  },
- "revision": "a50689b6d5d11e9a"
+ "revision": "2cb29bb8010773a8"
 }

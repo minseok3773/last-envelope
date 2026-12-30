@@ -11,7 +11,7 @@ import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
 import { CHARACTERS, portrait, dialoguePhoto, preloadCast } from './characters.js';
 import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolume } from './music.js';
-import { fx, setRoom, effectsOn, setEffects, voicePref, setVoices } from './sound.js';
+import { fx, stopCues, setRoom, effectsOn, setEffects, voicePref, setVoices } from './sound.js';
 import { speak, hush } from './voice.js';
 
 const $ = (s) => document.querySelector(s);
@@ -265,7 +265,7 @@ function say(who, text, expression) {
   const next = $('#d-next');
   next.hidden = true;
   const chars = [...text];
-  const spoken = gallery ? null : speak(who, text);
+  const spoken = gallery ? null : speak(who, text, state.scene);
   if (watch.active) {
     t.textContent = '';
     return wait(chars.length * 26, elapsed => {
@@ -329,7 +329,8 @@ function addClue(id) {
 function updateClueCount() { $('#clue-count').textContent = state.clues.length; }
 
 function openNotebook() {
-  fx('page');
+  stopCues();
+  if (!gallery) fx('page');
   showNotebook($('#notebook'), state.clues.map(id => STORY.clues[id]));
 }
 $('#btn-notebook').onclick = openNotebook;
@@ -439,7 +440,11 @@ async function card(build, cls = '') {
   await wait(500);
   c.hidden = true;
 }
-const chapterCard = (no, title) => (fx('chapter'), card((c) => c.append(el('div', 'card-chapter', no), el('div', 'card-title', title))));
+async function chapterCard(no, title) {
+  const stop = gallery ? null : fx('chapter');
+  await card((c) => c.append(el('div', 'card-chapter', no), el('div', 'card-title', title)));
+  stop?.();
+}
 const blackCard = (text, cls) => card((c) => c.append(el('div', 'card-line', text)), cls);
 
 function ending(e) {
@@ -476,6 +481,12 @@ async function run(script) {
 async function exec(c) {
   if (typeof c === 'string') return say(null, c);
   if (Array.isArray(c)) return say(c[0], c[1], c[2]);
+  if (c.sfx) {
+    const stop = fx(c.sfx);
+    try { await say(null, c.text); }
+    finally { stop?.(); }
+    return;
+  }
   if (c.clue) return addClue(c.clue);
   if (c.flag) {
     state.flags[c.flag] = true;
@@ -489,7 +500,10 @@ async function exec(c) {
   }
   if (c.wait) return wait(c.wait);
   if (c.chapter) return chapterCard(c.chapter, c.title);
-  if ('black' in c) return blackCard(c.black, c.cls);
+  if ('black' in c) {
+    if (c.cls === 'letter') fx('page');
+    return blackCard(c.black, c.cls);
+  }
   if (c.deduce) return deduce(c.deduce);
   if (c.end) return ending(c.end);
   if (c.if) return run(state.flags[c.if] ? c.then || [] : c.else || []);
@@ -632,6 +646,7 @@ function showTitle() {
 
 /* ---------- how to play ---------- */
 function openHelp() {
+  stopCues();
   $('#help').hidden = false;
   $('.help-panel').scrollTop = 0;
   $('#btn-help-close').focus({preventScroll:true});
@@ -689,10 +704,15 @@ $('#btn-menu').onclick = () => {
 // Let go of a top button after it is clicked, so Space / Enter go back to turning the dialogue.
 $('#hud').addEventListener('click', (e) => e.target.closest('button')?.blur());
 
-// a soft click for buttons and choices; the notebook and settings have their own sounds or none
+$('#pause').addEventListener('click', () => { if (watch.paused) stopCues(); });
+
+// Field-list buttons forward their action to a pin. Only the original user
+// gesture gets a click. Deductions and the notebook have their own cues.
 document.addEventListener('click', (e) => {
+  if (!e.isTrusted || gallery) return;
   const b = e.target.closest?.('button');
-  if (b && b.id !== 'btn-notebook') fx('tap');
+  if (!b || b.closest('#settings, #btn-settings, #btn-notebook, #deduce .choice, .deduce-actions')) return;
+  fx(b.closest('#notebook') ? 'page' : 'tap');
 });
 
 /* ---------- touch vibration ---------- */
@@ -746,7 +766,7 @@ function refreshSettings() {
   $('#set-vibe').disabled = !canVibe;
   $('#set-vibe-note').hidden = canVibe;
 }
-function openSettings() { refreshSettings(); $('#settings').hidden = false; $('#set-close').focus(); }
+function openSettings() { stopCues(); refreshSettings(); $('#settings').hidden = false; $('#set-close').focus(); }
 function closeSettings() { $('#settings').hidden = true; }
 $('#btn-settings').onclick = () => ($('#settings').hidden ? openSettings() : closeSettings());
 $('#set-close').onclick = closeSettings;

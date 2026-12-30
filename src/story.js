@@ -2,6 +2,7 @@
 //
 // Script commands:
 //   '문장'                         narration
+//   { sfx: 'name', text: '문장' }  sound tied to this narration only
 //   ['순용', '대사']               a line of dialogue (speaker key from characters.js)
 //   ['민석', '대사', 'thought']    optional expression, defined in characters.js
 //   { clue: 'id' }                  add a clue to the notebook
@@ -91,7 +92,8 @@ export const STORY = {
         ] },
       ],
       complete: { needs: ['g_outline', 'g_tech', 'g_door'], script: [
-        '민석의 휴대전화가 짧게 울렸다. 통신 분석 결과였다.',
+        { wait: 820 }, // 마지막 단서 알림 뒤에 문자가 도착한다.
+        { sfx: 'message', text: '민석의 휴대전화가 짧게 울렸다. 통신 분석 결과였다.' },
         ['민석', '마지막 연락은 밤 아홉 시 십팔 분입니다. 발신 번호는 선불전화고요.', 'thought'],
         '화면에 문자 한 줄이 떠 있다.\n‘말씀하신 일, 오늘 정리할 수 있을까요.’',
         { clue: 'c_text1' },
@@ -135,7 +137,7 @@ export const STORY = {
           '도시는 잠든 것이 아니라, 자신이 어젯밤 무엇을 보았는지 모르는 척하고 있었다.',
         ] },
         { id: 's_coffee', label: '컵커피', rect: [1030, 540, 330, 330], script: [
-          '순용은 컵커피 뚜껑을 뜯으며 다시 문자를 읽었다.',
+          { sfx: 'lid', text: '순용은 컵커피 뚜껑을 뜯으며 다시 문자를 읽었다.' },
           { prompt: '‘말씀하신 일’이란 무엇일까?', choice: [
             { text: '빚 문제가 아닐까요?', then: [['순용', '그럴 수도. 그런데 협박도 거래도 아닌 말투야. 유난히 공손해.']] },
             { text: '여자 문제일 수도 있겠네요.', then: [['순용', '나도 처음엔 그렇게 생각했어. 그런데 이건 너무 정중해.']] },
@@ -264,7 +266,7 @@ export const STORY = {
         ] },
       ],
       complete: { needs: ['o3_monitor'], script: [
-        '순용이 종이를 들고 들어왔다. 정말 뛰어온 모양인지 숨이 조금 찼다.',
+        { sfx: 'page', text: '순용이 종이를 들고 들어왔다. 정말 뛰어온 모양인지 숨이 조금 찼다.' },
         ['순용', '민 형사, 이것 좀 봐. 고정완도 십사 년 전 다른 지역에서 성폭력 범죄로 복역했어.'],
         { clue: 'c_record2' },
         ['민석', '두 사건의 피해자는 서로 다른 사람입니다. 공범이나 조직적인 연결도 없고요.'],
@@ -305,20 +307,20 @@ export const STORY = {
       ],
       hotspots: [
         { id: 'm_grill', label: '불판', rect: [615, 575, 620, 220], script: [
-          '순용은 고기를 뒤집었고, 민석은 젓가락 끝으로 깻잎을 접었다.',
+          { sfx: 'grill', text: '순용은 고기를 뒤집었고, 민석은 젓가락 끝으로 깻잎을 접었다.' },
           '딸의 시험, 밀린 자동차 보험료, 고장 난 아파트 엘리베이터. 몇 시간 만에 평범한 이야기가 나왔다.',
         ] },
         { id: 'm_soju', label: '소주병', rect: [1265, 310, 125, 365], script: [
           '민석이 두 번째 잔을 따르려 한다.',
           ['순용', '내일 아침에 같이 나가야 해. 물 마셔.', 'smile'],
-          '민석은 순순히 잔을 치웠다.',
+          { sfx: 'glass', text: '민석은 순순히 잔을 치웠다.' },
         ] },
         { id: 'm_bday', label: '옆 테이블', rect: [190, 150, 480, 280], script: [
           '옆 테이블에서 생일 축하 노래가 흘러나온다. 누군가에게는 평범한 저녁이다.',
         ] },
       ],
       complete: { needs: ['m_grill', 'm_soju'], script: [
-        '그때 민석의 휴대전화가 울렸다. 당직 형사였다.',
+        { sfx: 'call', text: '그때 민석의 휴대전화가 울렸다. 당직 형사였다.' },
         ['당직', '형님, 또 하나 나왔답니다.'],
         '민석의 얼굴에서 웃음이 사라졌다.',
         ['민석', '어디?'],

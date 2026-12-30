@@ -8,7 +8,8 @@ import { angleDiff, locomotion, manualMotion, move } from './fieldMotion.js';
 import { buildField } from './fieldSets.js';
 import { spot, reach, distance, start } from './fieldMap.js';
 import { blocked } from './watch.js';
-import { fx } from './sound.js';
+import { fx, running as soundReady } from './sound.js';
+import { speak, hush } from './voice.js';
 
 const $=s=>document.querySelector(s);
 const stage=$('#stage'), area=$('#field'), surface=$('#world'), markers=$('#field-pins');
@@ -37,13 +38,20 @@ function resizeView() {
 }
 if (window.ResizeObserver) new ResizeObserver(resizeView).observe(view);
 else addEventListener('resize',()=>requestAnimationFrame(resizeView));
-let lastFoot=0;
+let lastFoot=0, surfaceSound;
 let effects, effectsOn=false, effectsBroken=false;
 let renderer, world, room, spots, frame, current, active=false, disabled=false;
 let player, facing, travel, target, then, dirty;
 document.addEventListener('fieldmaterialready',()=>{dirty=true;});
 let pointer, analog, stickId, intro=[], introTime=0;
 let savePosition, onFallback, inputTimer;
+let introVoice = null;
+function stopIntro() {
+  intro = [];
+  $('#field-caption').hidden = true;
+  if (introVoice) hush();
+  introVoice = null;
+}
 const running=()=>active && !inspection && !blocked();
 const vec=new T.Vector3();
 const look=(from,to)=>Math.atan2(to.x-from.x,to.z-from.z);
@@ -56,6 +64,7 @@ function cancelTravel() {
   for(const p of spots||[])p.button.classList.remove('enroute');
 }
 function closeField() {
+  stopIntro();
   const wasActive=active;
   clearTimeout(inputTimer);inputTimer=null;
   active=false;inspection=null;cancelAnimationFrame(frame);stopInput();cancelTravel();
@@ -230,6 +239,7 @@ function go(to,point=null) {
 }
 function investigate(p) {
   if(!p || !running() || distance(player,p)>reach)return;
+  stopIntro();
   cancelTravel();
   stopInput();
   motion.aim=look(player,p);
@@ -318,7 +328,7 @@ function step(now) {
   const delta=distance(player,old);
   // A foot lands twice in each walking cycle.
   const foot=Math.floor(motion.phase/Math.PI);
-  if(delta>0 && motion.stride>.3 && foot!==lastFoot)fx('step',motion.run>.5?1.2:.8);
+  if(delta>0 && motion.stride>.3 && foot!==lastFoot)fx('step', motion.run>.5?1.15:.92, surfaceSound);
   lastFoot=foot;
   if(following && !travel.length) {
     $('#walk-destination').hidden=true;
@@ -334,7 +344,7 @@ function step(now) {
   if(delta>0 || motion.pivot)focus.unsaved=true;
   if(intro.length && !current) {
     introTime+=dt;
-    if(introTime>=0) {
+    if(introTime>=0 && !introVoice) {
       const line=intro.shift();
       const caption=$('#field-caption');
       caption.hidden=!line;
@@ -343,6 +353,10 @@ function step(now) {
         const text=Array.isArray(line)?line[1]:line;
         caption.querySelector('span').textContent=text;
         introTime=-Math.max(3,text.length*.073);
+        if (Array.isArray(line) && soundReady()) {
+          const voice = introVoice = speak(line[0], text);
+          voice.finally(() => { if (introVoice === voice) introVoice = null; });
+        }
       }
     }
   }
@@ -378,6 +392,8 @@ export function enterField(sc,points,position,remember,failed,prologue=false) {
     const pos=position&&world.nav.free(position.x,position.z)?position:start;
     player={x:pos.x,z:pos.z}; facing=pos.facing??Math.PI;
     motion=locomotion(facing);inspection=null;
+    lastFoot=Math.floor(motion.phase/Math.PI);
+    surfaceSound=world.rain?'wet':world.outdoors?'asphalt':world.warm?'wood':'tile';
     still.remove();
     if(!recovering || !focus)focus=cameraRig(player,world.street);
     if(stage.inert) {

@@ -31,17 +31,36 @@ if (ctx) {
 }
 
 // A phone lets this player speak on its own only after it was first played inside a tap.
+let warming = false;
 onSound(() => {
-  if (ready || speaking || !VOICES.length) return;
+  if (ready || warming || speaking || !voicePref.on || !VOICES.length) return;
+  warming = true;
   el.src = `assets/voice/${VOICES[0]}.mp3`;
   el.muted = true;
   const mine = serial;
-  el.play().then(() => { ready = true; if (mine === serial) el.pause(); }).catch(() => {}).finally(() => { if (mine === serial) el.muted = false; });
+  el.play().then(() => {
+    if (mine === serial) { ready = true; el.pause(); }
+  }).catch(() => {}).finally(() => {
+    warming = false;
+    if (mine === serial) el.muted = false;
+  });
 });
+
+// A single line owns the player. Stop polling immediately when it is replaced,
+// and pause on visibility changes before a mobile browser throttles timers.
+let finishLine = null;
+function monitor(check, finish) {
+  const timer = setInterval(check, 50);
+  document.addEventListener('visibilitychange', check);
+  finishLine = () => {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', check);
+    finish();
+  };
+}
 
 // One soft vowel per syllable, in a pitch that belongs to the speaker.
 const HIGH = new Set(['유경', '윤주', '서윤주', '은별', '지연', '아내1', '아내2', '아내3', '비서', '아내']);
-let murmuring = null;
 function murmur(who, text) {
   let h = 7;
   for (const c of who) h = (h * 31 + c.codePointAt(0)) % 997;
@@ -64,48 +83,71 @@ function murmur(who, text) {
     o.start(t); o.stop(t + .08);
     t += .085;
   }
-  murmuring = out;
-  setTimeout(() => out.disconnect(), (t - ctx.currentTime + .5) * 1000);
+  // This is a short, synthesized acknowledgement. Never replay a stale tail
+  // after a pause or when returning from the notebook.
+  monitor(() => {
+    if (blocked() || !voicePref.on || ctx.currentTime >= t) hush();
+  }, () => {
+    out.gain.setTargetAtTime(0, ctx.currentTime, .01);
+    setTimeout(() => out.disconnect(), 80);
+  });
 }
 
 export function hush() {
   serial++;
   speaking = false;
-  murmuring?.gain.setTargetAtTime(0, ctx.currentTime, .02);
-  murmuring = null;
+  finishLine?.();
+  finishLine = null;
   el?.pause();
   if (ctx) duck(false);
 }
 
 // Resolves when the line has been spoken, was replaced, or cannot be played.
-export async function speak(who, text) {
+export async function speak(who, text, scene) {
   hush();
   if (!ctx || !who || !voicePref.on || document.hidden) return;
   const id = voiceId(who, text);
-  if (!have.has(id)) { if (ctx.state === 'running') murmur(who, text); return; }
+  if (!have.has(id)) { if (!blocked() && ctx.state === 'running') murmur(who, text); return; }
   const mine = serial;
   speaking = true;
-  near.gain.value = ON_PHONE.has(who) ? 0 : 1;
-  phone.gain.value = ON_PHONE.has(who) ? 1.5 : 0;
+  const remote = ON_PHONE.has(who) || (who === '지연' && scene === 'ch11_hq');
+  near.gain.value = remote ? 0 : 1;
+  phone.gain.value = remote ? 1.5 : 0;
   el.muted = false;
   el.src = `assets/voice/${id}.mp3`;
   el.playbackRate = watch.active && watch.speed > 1 ? 1.2 : 1;
-  duck(true);
-  try { await el.play(); } catch { if (mine === serial) hush(); return; }
-  await new Promise((resolve) => {
-    let still = 0, before = -1;
-    const timer = setInterval(() => {
-      const hold = watch.active ? blocked() : document.hidden;
-      if (mine !== serial || el.ended || !voicePref.on) { clearInterval(timer); resolve(); return; }
-      if (hold) { if (!el.paused) el.pause(); return; }
-      if (el.paused) el.play().catch(() => {});
-      // a file that stopped arriving must not stop the story
+  return new Promise((resolve) => {
+    let still = 0, before = -1, attempt = 0, held = true;
+    function check() {
+      if (mine !== serial) return;
+      if (el.ended || !voicePref.on) return hush();
+      if (blocked()) {
+        if (!held) {
+          held = true;
+          attempt++; // pause() may reject the previous play() asynchronously
+          el.pause();
+          duck(false);
+        }
+        return;
+      }
+      if (held || el.paused) {
+        held = false;
+        duck(true);
+        const request = ++attempt;
+        el.play().then(() => {
+          if (mine === serial && request === attempt) ready = true;
+        }, () => {
+          if (mine === serial && request === attempt) hush();
+        });
+      }
+      // Count only unpaused time. Include files that stall before play() resolves.
       still = el.currentTime === before ? still + 1 : 0;
       before = el.currentTime;
-      if (still > 60) { clearInterval(timer); resolve(); }
-    }, 100);
+      if (still >= 120) hush();
+    }
+    monitor(check, resolve);
+    check();
   });
-  if (mine === serial) hush();
 }
 
 // for checking in the browser console
