@@ -1,0 +1,961 @@
+{
+ "cheomseongdae": {
+  "author": "Zsinj",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cheomseongdae-1.jpg",
+  "spots": [
+   [
+    0.55,
+    0.48,
+    2.4,
+    "가운데 창",
+    "사람이 이 창으로 드나들었다고 전합니다. 안쪽은 창 아래까지 흙과 돌로 채워져 있습니다."
+   ],
+   [
+    0.48,
+    0.12,
+    2.2,
+    "우물 정(井) 모양 꼭대기",
+    "긴 돌을 우물 정 자로 맞춰 올렸습니다. 이 위에서 하늘을 살폈으리라 짐작합니다."
+   ]
+  ]
+ },
+ "donggung": {
+  "author": "Korea Heritage Service",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:%EB%8F%99%EA%B6%81%EA%B3%BC_%EC%9B%94%EC%A7%80.jpg",
+  "spots": [
+   [
+    0.53,
+    0.54,
+    2.8,
+    "물가의 누각",
+    "발굴 조사 뒤 1980년에 옛터 위에 다시 지은 누각입니다."
+   ],
+   [
+    0.54,
+    0.86,
+    2.6,
+    "물에 비친 모습",
+    "바람이 잔잔한 날에는 누각이 연못에 거꾸로 비칩니다."
+   ]
+  ]
+ },
+ "colosseum": {
+  "author": "FeaturedPics",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg",
+  "spots": [
+   [
+    0.27,
+    0.25,
+    2.4,
+    "높이 남은 바깥벽",
+    "원래는 이 높이의 벽이 경기장을 한 바퀴 둘렀습니다. 지금은 일부만 남았습니다."
+   ],
+   [
+    0.43,
+    0.76,
+    2.6,
+    "아치 출입구",
+    "1층에는 아치가 80개 있었고 대부분 관람객이 드나드는 문이었습니다. 많은 사람이 빠르게 들고 날 수 있었습니다."
+   ]
+  ]
+ },
+ "trevi": {
+  "author": "NikonZ7II",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Trevi_Fountain_-_Roma.jpg",
+  "spots": [
+   [
+    0.515,
+    0.66,
+    3.2,
+    "바다의 신",
+    "가운데 서 있는 신은 오케아노스입니다. 조개껍데기 모양 수레를 타고 있습니다."
+   ],
+   [
+    0.57,
+    0.755,
+    3.4,
+    "바다의 말",
+    "수레를 끄는 말입니다. 한 마리는 얌전하고 한 마리는 날뛰는데, 바다의 두 가지 모습을 뜻한다고 합니다."
+   ],
+   [
+    0.52,
+    0.21,
+    3.2,
+    "교황의 문장",
+    "분수를 짓게 한 교황 클레멘스 12세의 문장을 날개 달린 여인들이 받치고 있습니다."
+   ]
+  ]
+ },
+ "pantheon": {
+  "author": "Rabax63",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Pantheon_Rom_1_cropped.jpg",
+  "spots": [
+   [
+    0.45,
+    0.42,
+    2.6,
+    "이마의 글씨",
+    "마르쿠스 아그리파가 지었다는 뜻의 라틴어입니다. 처음 건물이 불탄 뒤 다시 지으면서도 첫 사람의 이름을 남겼습니다."
+   ],
+   [
+    0.38,
+    0.62,
+    2.4,
+    "돌기둥",
+    "이집트에서 배로 실어 온 화강암 기둥입니다. 하나의 돌로 되어 있습니다."
+   ],
+   [
+    0.56,
+    0.66,
+    2.8,
+    "광장의 분수",
+    "판테온 앞 분수입니다. 위에 선 뾰족한 돌기둥은 고대 이집트의 오벨리스크입니다."
+   ]
+  ]
+ },
+ "eiffel": {
+  "author": "Benh LIEU SONG",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg",
+  "spots": [
+   [
+    0.49,
+    0.14,
+    3,
+    "꼭대기",
+    "가장 높은 전망대와 방송용 안테나가 있습니다."
+   ],
+   [
+    0.5,
+    0.77,
+    2.2,
+    "아래쪽 아치",
+    "네 다리를 잇는 둥근 아치입니다. 탑은 쇳조각 약 1만 8천 개를 못(리벳) 250만 개로 이어 만들었습니다."
+   ]
+  ]
+ },
+ "arc": {
+  "author": "ZeusUpsistos",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Arc_de_Triomphe_-_Ao%C3%BBt_2026.jpg",
+  "spots": [
+   [
+    0.655,
+    0.67,
+    3.2,
+    "라 마르세예즈",
+    "나라를 지키러 나서는 사람들을 새긴 조각입니다. 날개 단 여인이 소리쳐 이끌고 있습니다."
+   ],
+   [
+    0.5,
+    0.35,
+    2.6,
+    "띠처럼 두른 조각",
+    "전쟁터로 떠나고 돌아오는 군대의 행렬을 아주 잘게 새겼습니다."
+   ],
+   [
+    0.5,
+    0.46,
+    3,
+    "아치 천장",
+    "천장에 네모난 칸마다 꽃무늬를 새겼습니다."
+   ]
+  ]
+ },
+ "stonehenge": {
+  "author": "ExtraMilePhotoUK",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Stonehenge_from_the_Distance.jpg",
+  "spots": [
+   [
+    0.56,
+    0.41,
+    2.8,
+    "하늘에 걸린 돌",
+    "세운 돌 위에 가로로 얹은 돌입니다. 나무를 짜 맞추듯 홈과 돌기를 깎아 끼웠습니다."
+   ],
+   [
+    0.44,
+    0.5,
+    3,
+    "곧게 선 큰 돌",
+    "큰 돌 하나의 무게가 평균 25톤쯤 됩니다. 대부분 25킬로미터쯤 떨어진 곳에서 옮겨 왔습니다."
+   ]
+  ]
+ },
+ "sagrada": {
+  "author": "Canaan",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:SF_maig_2_cropped.jpg",
+  "spots": [
+   [
+    0.55,
+    0.12,
+    3,
+    "십자가를 얹은 탑",
+    "가운데의 가장 높은 예수 그리스도의 탑입니다. 2026년에 십자가가 올라갔습니다."
+   ],
+   [
+    0.57,
+    0.66,
+    2.6,
+    "탄생의 문",
+    "예수의 탄생 이야기를 새긴 문입니다. 가우디가 살아 있을 때 공사를 이끈 부분입니다."
+   ],
+   [
+    0.5,
+    0.4,
+    2.4,
+    "구멍 뚫린 종탑",
+    "옥수수처럼 구멍이 난 탑입니다. 종소리가 멀리 퍼지도록 생각한 모양입니다."
+   ]
+  ]
+ },
+ "guell": {
+  "author": "Bernard Gagnon",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Park_G%C3%BCell_02.jpg",
+  "spots": [
+   [
+    0.2,
+    0.42,
+    2.5,
+    "과자 집 같은 지붕",
+    "깨진 타일을 붙인 지붕입니다. 공원 정문을 지키는 관리인의 집이었습니다."
+   ],
+   [
+    0.88,
+    0.3,
+    2.5,
+    "푸른 바둑무늬 탑",
+    "흰색과 파란색 타일을 비틀어 붙인 탑입니다. 꼭대기에는 네 방향 십자가가 있습니다."
+   ],
+   [
+    0.76,
+    0.8,
+    2.8,
+    "타일을 두른 창",
+    "버려질 타일 조각도 모으면 아름다운 무늬가 됩니다."
+   ]
+  ]
+ },
+ "erechtheion": {
+  "author": "Jebulon",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Erechtheum_Acropolis_Athens.jpg",
+  "spots": [
+   [
+    0.675,
+    0.46,
+    3.4,
+    "여인 모양 기둥",
+    "카리아티드라고 부르는 여인상입니다. 머리로 지붕을 받치는데도 편안해 보입니다."
+   ],
+   [
+    0.33,
+    0.58,
+    3,
+    "올리브나무",
+    "아테나 여신이 이곳에 올리브나무를 선물했다는 신화를 기려 나무를 심어두었습니다."
+   ]
+  ]
+ },
+ "hagia": {
+  "author": "Arild Vågen",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Mars_2013.jpg",
+  "spots": [
+   [
+    0.54,
+    0.35,
+    2.8,
+    "커다란 돔",
+    "지름이 약 31미터입니다. 천 년 가까이 세계에서 가장 큰 성당이었습니다."
+   ],
+   [
+    0.735,
+    0.32,
+    2.5,
+    "붉은 벽돌 첨탑",
+    "이슬람 사원이 된 뒤에 세운 첨탑입니다. 네 개의 모양과 빛깔이 조금씩 다릅니다."
+   ]
+  ]
+ },
+ "bluemosque": {
+  "author": "Pedro Szekely from Los Angeles, USA",
+  "license": "CC BY-SA 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Istanbul_(34223582516)_(cropped).jpg",
+  "spots": [
+   [
+    0.52,
+    0.47,
+    2.7,
+    "겹겹이 쌓인 돔",
+    "큰 돔 아래에 작은 돔들이 비누 거품처럼 이어집니다."
+   ],
+   [
+    0.745,
+    0.35,
+    2.5,
+    "뾰족한 첨탑",
+    "첨탑이 모두 여섯 개입니다. 사진에는 네 개가 보입니다. 기도 시간을 알리던 곳입니다."
+   ]
+  ]
+ },
+ "petra": {
+  "author": "Berthold Werner",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Petra_Jordan_BW_22.JPG",
+  "spots": [
+   [
+    0.5,
+    0.34,
+    2.6,
+    "위층의 조각",
+    "기둥 사이에 신화 속 인물을 새겼습니다. 오랜 세월에 많이 닳았습니다."
+   ],
+   [
+    0.47,
+    0.6,
+    2.5,
+    "아래층 기둥",
+    "쌓아 올린 것이 아니라 절벽을 위에서 아래로 깎아 만든 기둥입니다."
+   ],
+   [
+    0.5,
+    0.78,
+    2.5,
+    "골짜기 길",
+    "시크라고 부르는 좁은 길의 끝입니다. 사람 크기와 견주어보면 건물이 얼마나 큰지 알 수 있습니다."
+   ]
+  ]
+ },
+ "tajmahal": {
+  "author": "Dhirad, picture edited by J. A. Knudsen",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_in_March_2004.jpg",
+  "spots": [
+   [
+    0.5,
+    0.24,
+    2.3,
+    "큰 돔",
+    "양파처럼 둥근 대리석 돔입니다. 꼭대기 장식까지 약 73미터입니다."
+   ],
+   [
+    0.5,
+    0.49,
+    2.6,
+    "꽃무늬와 글씨",
+    "흰 대리석을 파내고 색깔 있는 돌을 끼워 무늬와 글씨를 새겼습니다."
+   ],
+   [
+    0.1,
+    0.4,
+    2.4,
+    "네 귀퉁이 탑",
+    "지진이 나도 본채로 쓰러지지 않도록 바깥쪽으로 아주 조금 기울여 세웠다고 합니다."
+   ]
+  ]
+ },
+ "agrafort": {
+  "author": "Diego Delso",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Jahangiri_Mahal-Red_Fort-Agra-India5356.JPG",
+  "spots": [
+   [
+    0.57,
+    0.56,
+    2.7,
+    "가운데 문",
+    "자한기르 궁의 문입니다. 붉은 사암에 흰 대리석으로 선을 둘렀습니다."
+   ],
+   [
+    0.153,
+    0.33,
+    2.7,
+    "모서리 정자",
+    "기둥이 받치는 작은 둥근 지붕입니다. 인도 건축에서 자주 볼 수 있습니다."
+   ]
+  ]
+ },
+ "greatwall": {
+  "author": "Hao Wei from China",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Great_wall_-_by_Hao_Wei.jpg",
+  "spots": [
+   [
+    0.63,
+    0.27,
+    2.9,
+    "산마루의 망루",
+    "군사들이 지키던 망루입니다. 적이 오면 연기나 불로 다음 망루에 알렸습니다."
+   ],
+   [
+    0.37,
+    0.58,
+    2.5,
+    "성벽 위의 길",
+    "산의 생김새를 그대로 따라 오르내리는 길입니다."
+   ],
+   [
+    0.66,
+    0.67,
+    2.6,
+    "벽돌과 작은 구멍",
+    "벽 위의 높은 부분은 몸을 숨기는 곳이고, 아래의 작은 구멍으로는 밖을 살폈습니다."
+   ]
+  ]
+ },
+ "forbidden": {
+  "author": "N509FZ",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hall_of_Supreme_Harmony_(20241127120000).jpg",
+  "spots": [
+   [
+    0.5,
+    0.42,
+    3.2,
+    "태화전 현판",
+    "자금성에서 가장 큰 건물인 태화전입니다. 황제의 즉위식처럼 큰 행사를 열었습니다."
+   ],
+   [
+    0.81,
+    0.37,
+    3.4,
+    "지붕 끝의 작은 동물",
+    "처마 끝에 줄지어 선 동물은 나쁜 것을 막아준다고 믿었습니다. 이 건물이 가장 많아 열 마리입니다."
+   ],
+   [
+    0.5,
+    0.66,
+    2.6,
+    "흰 돌 계단",
+    "세 층으로 쌓은 흰 대리석 단입니다. 가운데는 황제만 지날 수 있는 길이었습니다."
+   ]
+  ]
+ },
+ "heaven": {
+  "author": "Shujianyang",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Temple_of_Heaven_20160323_01.jpg",
+  "spots": [
+   [
+    0.48,
+    0.39,
+    3.4,
+    "기년전 현판",
+    "풍년을 비는 집이라는 뜻의 이름입니다. 지금 건물은 1889년 벼락으로 불탄 뒤 다시 지은 것입니다."
+   ],
+   [
+    0.5,
+    0.53,
+    2.5,
+    "세 겹 지붕",
+    "하늘을 닮은 푸른 기와를 세 겹으로 얹었습니다."
+   ]
+  ]
+ },
+ "kinkaku": {
+  "author": "Jaycangel",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kinkaku-ji_the_Golden_Temple_in_Kyoto_overlooking_the_lake_-_high_rez.JPG",
+  "spots": [
+   [
+    0.515,
+    0.28,
+    3.2,
+    "지붕 위의 봉황",
+    "꼭대기에 금빛 봉황이 서 있습니다."
+   ],
+   [
+    0.53,
+    0.49,
+    2.5,
+    "금박을 입힌 두 층",
+    "옻칠을 한 위에 금박을 붙였습니다. 맨 아래층은 금을 입히지 않은 나무 그대로입니다."
+   ],
+   [
+    0.52,
+    0.87,
+    2.4,
+    "연못에 비친 금빛",
+    "거울 같은 연못이라는 뜻으로 경호지라고 부릅니다."
+   ]
+  ]
+ },
+ "fushimi": {
+  "author": "Basile Morin",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Torii_path_with_lantern_at_Fushimi_Inari_Taisha_Shrine,_Kyoto,_Japan.jpg",
+  "spots": [
+   [
+    0.29,
+    0.21,
+    3,
+    "처마 등",
+    "길을 밝히는 등입니다. 해가 진 뒤에도 걸을 수 있습니다."
+   ],
+   [
+    0.77,
+    0.42,
+    2.5,
+    "기둥의 글씨",
+    "문을 바친 날짜가 적혀 있습니다. 반대쪽 기둥에는 바친 사람이나 회사의 이름이 있습니다."
+   ],
+   [
+    0.54,
+    0.58,
+    2.5,
+    "굽은 길의 끝",
+    "문은 정상까지 이어집니다. 천천히 다녀오면 두세 시간쯤 걸립니다."
+   ]
+  ]
+ },
+ "brooklyn": {
+  "author": "Suiseiseki",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Brooklyn_Bridge_Manhattan.jpg",
+  "spots": [
+   [
+    0.47,
+    0.45,
+    2.3,
+    "돌로 쌓은 탑",
+    "뾰족한 아치가 두 개 뚫린 탑입니다. 높이가 약 84미터로, 당시 뉴욕에서 손꼽히게 높았습니다."
+   ],
+   [
+    0.3,
+    0.27,
+    2.4,
+    "거미줄 같은 쇠줄",
+    "굵은 쇠줄 네 가닥이 다리를 매달고 있습니다. 강철 줄을 쓴 첫 현수교로 알려져 있습니다."
+   ]
+  ]
+ },
+ "machu": {
+  "author": "Martin St-Amant (S23678)",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:80_-_Machu_Picchu_-_Juin_2009_-_edit.jpg",
+  "spots": [
+   [
+    0.48,
+    0.38,
+    2.3,
+    "와이나픽추",
+    "뒤에 솟은 봉우리로, 젊은 봉우리라는 뜻입니다. 꼭대기에도 잉카의 유적이 있습니다."
+   ],
+   [
+    0.62,
+    0.63,
+    2.7,
+    "돌집이 모인 마을",
+    "지붕은 풀로 덮었기 때문에 사라지고 벽만 남았습니다."
+   ],
+   [
+    0.34,
+    0.84,
+    2.6,
+    "계단식 밭",
+    "비탈을 계단처럼 깎아 농사를 지었습니다. 흙이 흘러내리는 것도 막아주었습니다."
+   ]
+  ]
+ },
+ "bulguksa": {
+  "author": "작자 미상",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Lotus_Flower_Bridge_and_Seven_Treasure_Bridge_at_Bulguksa_in_Gyeongju,_Korea.jpg",
+  "spots": [
+   [
+    0.34,
+    0.28,
+    3,
+    "안양문 현판",
+    "안양은 편안한 세상, 곧 극락을 뜻합니다. 이 문을 지나면 극락전이 나옵니다."
+   ],
+   [
+    0.58,
+    0.72,
+    2.3,
+    "연화교와 칠보교",
+    "극락으로 오르는 돌계단입니다. 아래가 연화교, 위가 칠보교이고 통일신라 때의 돌이 그대로 남아 있습니다. 보호하려고 지금은 오르지 못합니다."
+   ],
+   [
+    0.74,
+    0.48,
+    2.7,
+    "범영루",
+    "건너편에 보이는 누각입니다. 받침돌을 구름 모양처럼 층층이 쌓았습니다."
+   ]
+  ]
+ },
+ "spanish": {
+  "author": "Berthold Werner",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Rom_Spanish_Steps_BW_1.JPG",
+  "spots": [
+   [
+    0.55,
+    0.33,
+    2.4,
+    "언덕 위 성당",
+    "종탑이 둘인 트리니타 데이 몬티 성당입니다. 앞에는 오벨리스크가 서 있습니다."
+   ],
+   [
+    0.42,
+    0.6,
+    2.4,
+    "사람들이 앉은 계단",
+    "모두 135단쯤 됩니다. 지금은 계단을 아끼려고 앉는 것을 금지하고 있습니다."
+   ],
+   [
+    0.56,
+    0.75,
+    2.2,
+    "배 모양 분수",
+    "바르카차, 낡은 배라는 뜻의 분수입니다. 강물이 넘쳤을 때 이곳까지 떠밀려 온 배를 보고 만들었다는 이야기가 있습니다."
+   ]
+  ]
+ },
+ "notredame": {
+  "author": "P e z i",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Notre-Dame_de_Paris_2013-07-24.jpg",
+  "spots": [
+   [
+    0.5,
+    0.585,
+    3,
+    "장미창",
+    "지름이 약 9.6미터인 둥근 창입니다. 안에서 보면 색유리로 빛이 들어옵니다."
+   ],
+   [
+    0.5,
+    0.695,
+    2.6,
+    "왕들의 줄",
+    "성경에 나오는 유다의 왕 스물여덟 명의 조각입니다."
+   ],
+   [
+    0.49,
+    0.83,
+    2.5,
+    "가운데 문",
+    "최후의 심판을 새긴 문입니다. 글을 모르는 사람도 조각을 보며 이야기를 알 수 있었습니다."
+   ]
+  ]
+ },
+ "bigben": {
+  "author": "Diliff",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Clock_Tower_-_Palace_of_Westminster,_London_-_September_2006-2.jpg",
+  "spots": [
+   [
+    0.37,
+    0.48,
+    3,
+    "시계",
+    "시계판의 지름이 약 7미터입니다. 분침 길이만 4미터가 넘습니다."
+   ],
+   [
+    0.37,
+    0.4,
+    3,
+    "종이 있는 곳",
+    "시계 바로 위에 종이 있습니다. 빅벤은 13톤이 넘는 큰 종의 별명입니다."
+   ]
+  ]
+ },
+ "towerbridge": {
+  "author": "Tabraiz Feham",
+  "license": "CC BY 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:London,_UK_-_panoramio_(536).jpg",
+  "spots": [
+   [
+    0.37,
+    0.42,
+    2.5,
+    "하늘 보행로",
+    "두 탑을 잇는 높은 통로입니다. 지금은 바닥 일부가 유리라 강을 내려다볼 수 있습니다."
+   ],
+   [
+    0.35,
+    0.68,
+    2.8,
+    "열리는 다리",
+    "탑 사이의 길이 가운데에서 갈라져 위로 들립니다. 미리 정한 시간에 맞춰 열립니다."
+   ],
+   [
+    0.55,
+    0.25,
+    2.6,
+    "성처럼 꾸민 탑",
+    "속은 강철 뼈대이고 겉에 돌을 입혔습니다. 가까이 있는 런던탑과 어울리게 꾸민 것입니다."
+   ]
+  ]
+ },
+ "pyramid": {
+  "author": "Berthold Werner",
+  "license": "CC BY-SA 3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gizeh_Cheops_BW_1.jpg",
+  "spots": [
+   [
+    0.47,
+    0.33,
+    2.6,
+    "꼭대기",
+    "원래는 매끈한 흰 돌로 덮여 있어 햇빛에 반짝였다고 합니다. 꼭대기가 사라져 지금은 약 139미터입니다."
+   ],
+   [
+    0.45,
+    0.74,
+    2.9,
+    "낙타",
+    "화려한 안장을 얹은 낙타입니다. 사람과 견주어보면 피라미드가 얼마나 큰지 느껴집니다."
+   ],
+   [
+    0.28,
+    0.6,
+    2.6,
+    "쌓아 올린 돌",
+    "돌 하나의 무게가 평균 2.5톤쯤입니다."
+   ]
+  ]
+ },
+ "sphinx": {
+  "author": "Petar Milošević",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Great_Sphinx_(%D8%A3%D8%A8%D9%88_%D8%A7%D9%84%D9%87%D9%88%D9%84).jpg",
+  "spots": [
+   [
+    0.55,
+    0.35,
+    2.4,
+    "닳아버린 얼굴",
+    "코가 떨어져 나갔습니다. 언제 누가 그랬는지는 확실하지 않습니다."
+   ],
+   [
+    0.27,
+    0.35,
+    2.2,
+    "왕의 머리쓰개",
+    "네메스라고 부르는 줄무늬 두건입니다. 이집트 왕이라는 표시입니다."
+   ],
+   [
+    0.81,
+    0.88,
+    3,
+    "멀리 가는 낙타",
+    "낙타를 탄 두 사람이 사막을 지나가고 있습니다."
+   ]
+  ]
+ },
+ "tut": {
+  "author": "Carsten Frenzl from Obernburg, Derutschland",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:TUT-Ausstellung_FFM_2012_47_(7117819557).jpg",
+  "spots": [
+   [
+    0.5,
+    0.14,
+    2.8,
+    "독수리와 코브라",
+    "이마의 두 동물은 위쪽 이집트와 아래쪽 이집트를 지키는 여신입니다."
+   ],
+   [
+    0.5,
+    0.29,
+    2.3,
+    "눈",
+    "석영과 흑요석이라는 돌로 만들었습니다. 눈가의 푸른 선은 청금석입니다."
+   ],
+   [
+    0.5,
+    0.8,
+    2.2,
+    "목걸이 장식",
+    "색색의 돌과 유리를 가지런히 끼워 넣었습니다."
+   ]
+  ]
+ },
+ "bayon": {
+  "author": "Jakub Hałun",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:20171127_Bayon_Temple_Angkor_Thom_4772_DxO.jpg",
+  "spots": [
+   [
+    0.55,
+    0.55,
+    2.2,
+    "크메르의 미소",
+    "눈을 살며시 내리뜨고 입꼬리를 올린 얼굴입니다. 보고 있으면 마음이 차분해집니다."
+   ],
+   [
+    0.42,
+    0.56,
+    2.3,
+    "맞춰 쌓은 돌",
+    "따로 깎은 돌을 쌓아 올려 얼굴 하나를 만들었습니다. 돌 사이의 선을 찾아보세요."
+   ]
+  ]
+ },
+ "taprohm": {
+  "author": "lumoplank",
+  "license": "CC0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ta_Prohm_-_TaProhm1265.jpg",
+  "spots": [
+   [
+    0.68,
+    0.42,
+    2.2,
+    "지붕을 감싼 뿌리",
+    "나무가 지붕 위에서 자라 땅까지 뿌리를 내렸습니다."
+   ],
+   [
+    0.25,
+    0.5,
+    2.3,
+    "뱀처럼 뻗은 뿌리",
+    "물과 흙을 찾아 돌 위를 길게 기어간 뿌리입니다."
+   ]
+  ]
+ },
+ "opera": {
+  "author": "Kgbo",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_from_Circular_Quay,_2023,_10.jpg",
+  "spots": [
+   [
+    0.4,
+    0.35,
+    2.3,
+    "돛 같은 지붕",
+    "지붕 조각들을 모으면 하나의 커다란 공이 됩니다. 공 하나를 잘라 만든 모양이기 때문입니다."
+   ],
+   [
+    0.83,
+    0.49,
+    2.7,
+    "작은 지붕",
+    "따로 떨어진 이 지붕 아래에는 식당이 있습니다."
+   ],
+   [
+    0.56,
+    0.54,
+    2.6,
+    "지붕 아래 유리창",
+    "안에서는 유리창 너머로 바다가 보입니다."
+   ]
+  ]
+ },
+ "liberty": {
+  "author": "Mcj1800",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Lady_Liberty_under_a_blue_sky_(cropped).jpg",
+  "spots": [
+   [
+    0.38,
+    0.145,
+    3,
+    "횃불",
+    "불꽃에 금박을 입혔습니다. 세상에 자유의 빛을 비춘다는 뜻입니다."
+   ],
+   [
+    0.49,
+    0.24,
+    3.2,
+    "왕관",
+    "뾰족한 빛살이 일곱 개입니다. 관람객이 왕관 안까지 올라가 창밖을 볼 수 있습니다."
+   ],
+   [
+    0.63,
+    0.335,
+    3,
+    "왼손의 판",
+    "미국이 독립을 선언한 날, 1776년 7월 4일이 로마 숫자로 적혀 있습니다."
+   ]
+  ]
+ },
+ "parthenon": {
+  "author": "Mountain",
+  "license": "Public domain",
+  "page": "https://commons.wikimedia.org/wiki/File:Parthenon_from_west.jpg",
+  "spots": [
+   [
+    0.45,
+    0.55,
+    2.3,
+    "도리아식 기둥",
+    "가운데가 살짝 불룩하고 안쪽으로 조금 기울어 있습니다. 그래서 멀리서 보면 오히려 반듯하고 힘차 보입니다."
+   ],
+   [
+    0.78,
+    0.2,
+    2.7,
+    "지붕 아래 조각",
+    "네모난 칸마다 신화 속 싸움 장면을 새겼습니다. 많은 조각이 지금은 영국 등 여러 나라의 박물관에 있습니다."
+   ]
+  ]
+ },
+ "angkor": {
+  "author": "Kheng Vungvuthy",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ankor_Wat_temple.jpg",
+  "spots": [
+   [
+    0.43,
+    0.3,
+    2.5,
+    "연꽃 봉오리 같은 탑",
+    "탑은 모두 다섯 개입니다. 신들이 산다는 산의 봉우리를 나타냅니다."
+   ],
+   [
+    0.43,
+    0.85,
+    2.4,
+    "연못에 비친 사원",
+    "물 위에 사원이 거꾸로 비칩니다. 해 뜰 무렵 많은 사람이 이 연못가에 모입니다."
+   ],
+   [
+    0.63,
+    0.4,
+    2.5,
+    "설탕야자나무",
+    "캄보디아를 대표하는 나무입니다. 수액을 끓여 설탕을 만듭니다."
+   ]
+  ]
+ },
+ "kiyomizu": {
+  "author": "Alberto Carrasco Casado",
+  "license": "CC BY 2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kyoto-Kiyomizudera,_Japan.jpg",
+  "spots": [
+   [
+    0.36,
+    0.58,
+    2.6,
+    "절벽 위의 무대",
+    "높이가 약 13미터입니다. 큰맘 먹고 결심하는 것을 두고 기요미즈 무대에서 뛰어내리는 셈 친다는 일본 속담이 있습니다."
+   ],
+   [
+    0.75,
+    0.3,
+    2.3,
+    "나무껍질 지붕",
+    "편백나무 껍질을 겹겹이 쌓아 만든 지붕입니다. 지금 건물은 1633년에 다시 지은 것입니다."
+   ],
+   [
+    0.12,
+    0.52,
+    2.4,
+    "멀리 보이는 교토",
+    "마루에 서면 교토 시내가 내려다보입니다. 분홍빛 하늘은 사진가가 색을 보정한 것입니다."
+   ]
+  ]
+ }
+}

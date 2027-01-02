@@ -5,8 +5,9 @@ import coarse from 'world-atlas/countries-110m.json';
 import fine from 'world-atlas/countries-50m.json';
 import names from 'korean-names';
 import { isGrab, palm } from './gesture.js';
-import PLACES from './places.js';
+import ALL from './places.js';
 import PHOTOS from './photos.json';
+const PLACES = ALL.map(p => ({ ...p, sites: p.sites.filter(s => PHOTOS[s[0]]) })).filter(p => p.sites.length); // 사진이 있는 곳만
 
 const $ = id => document.getElementById(id);
 const canvas = $('c'), g = canvas.getContext('2d'), over = $('h'), hg = over.getContext('2d'), video = $('cam');
@@ -95,6 +96,7 @@ const room = () => {                       // 설명판을 뺀 사진 자리
 };
 const fit = () => { const q = room(); return Math.min(q.w / site.img.naturalWidth, q.h / site.img.naturalHeight); };
 const full = () => { const q = room(); return Math.max(q.w / site.img.naturalWidth, q.h / site.img.naturalHeight) / fit(); };
+const whole = () => site.img.naturalHeight > site.img.naturalWidth ? 1 : full(); // 세로로 긴 사진은 잘리지 않게 전체부터 보인다
 function bound() {
   const q = room(), k = fit() * view.z;
   for (const [a, side, len] of [['x', q.w, site.img.naturalWidth], ['y', q.h, site.img.naturalHeight]]) {
@@ -117,10 +119,10 @@ function visit(place, n = 0) {
     return b;
   }));
   $('prev').hidden = $('next').hidden = total < 2;
-  $('credit').textContent = `사진: ${photo.author}, ${photo.license}`; $('credit').href = photo.page;
+  $('credit').textContent = `사진: ${photo.author}, ${photo.license} (크기 조정)`; $('credit').href = photo.page;
   $('panel').scrollTop = 0;
   canvas.setAttribute('aria-label', title + ' 사진'); dirty = true;
-  img.onload = () => { if (site?.img === img) { view = { x: 0.5, y: 0.5, z: full() }; bound(); } };
+  img.onload = () => { if (site?.img === img) { view = { x: 0.5, y: 0.5, z: whole() }; bound(); } };
   img.onerror = () => { if (site?.img === img) $('text').textContent = text + ' (사진을 불러오지 못했습니다. 인터넷 연결을 확인해주세요.)'; };
   const held = $('ph-' + key);
   img.src = held ? 'data:image/webp;base64,' + held.textContent : `photos/${key}.webp`;
@@ -129,7 +131,7 @@ function look(i) {
   if (!view) return;
   spot = spot === i ? -1 : i;              // 같은 곳을 다시 누르면 전체 사진으로
   const s = site.photo.spots[i];
-  aim = spot < 0 ? { x: 0.5, y: 0.5, z: full() } : { x: s[0], y: s[1], z: full() * s[2] };
+  aim = spot < 0 ? { x: 0.5, y: 0.5, z: whole() } : { x: s[0], y: s[1], z: full() * s[2] };
   [...$('spots').children].forEach((b, k) => b.setAttribute('aria-pressed', k === spot));
 }
 function leave() {
