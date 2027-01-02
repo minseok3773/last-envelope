@@ -1,4 +1,5 @@
-// Spoken lines. A line without a recording gets a short murmur made in the browser, so the game never waits for a missing file.
+// Spoken lines and narration. A character's line without a recording gets a short murmur made in the browser,
+// so the game never waits for a missing file. Narration without one stays silent.
 // Recordings and src/voices.js are made by tools/build-voices.py.
 import { ctx, onSound, duck, voicePref } from './sound.js';
 import { VOICES } from './voices.js';
@@ -14,6 +15,8 @@ export function voiceId(who, text) {
   return h.toString(16).padStart(8, '0') + k.toString(16).padStart(8, '0');
 }
 const have = new Set(VOICES);
+export const NARRATOR = '해설';
+const wanted = (who) => who === NARRATOR ? voicePref.narration : voicePref.on;
 const ON_PHONE = new Set(['당직', '비서', '동료', '아내']);
 
 let el, near, phone, ready = false, serial = 0, speaking = false;
@@ -33,7 +36,7 @@ if (ctx) {
 // A phone lets this player speak on its own only after it was first played inside a tap.
 let warming = false;
 onSound(() => {
-  if (ready || warming || speaking || !voicePref.on || !VOICES.length) return;
+  if (ready || warming || speaking || !(voicePref.on || voicePref.narration) || !VOICES.length) return;
   warming = true;
   el.src = `assets/voice/${VOICES[0]}.mp3`;
   el.muted = true;
@@ -103,11 +106,12 @@ export function hush() {
 }
 
 // Resolves when the line has been spoken, was replaced, or cannot be played.
-export async function speak(who, text, scene) {
+// `after` (ms) lets a sound effect be heard before the voice begins.
+export async function speak(who, text, scene, after = 0) {
   hush();
-  if (!ctx || !who || !voicePref.on || document.hidden) return;
+  if (!ctx || !wanted(who) || document.hidden) return;
   const id = voiceId(who, text);
-  if (!have.has(id)) { if (!blocked() && ctx.state === 'running') murmur(who, text); return; }
+  if (!have.has(id)) { if (who !== NARRATOR && !blocked() && ctx.state === 'running') murmur(who, text); return; }
   const mine = serial;
   speaking = true;
   const remote = ON_PHONE.has(who) || (who === '지연' && scene === 'ch11_hq');
@@ -115,12 +119,14 @@ export async function speak(who, text, scene) {
   phone.gain.value = remote ? 1.5 : 0;
   el.muted = false;
   el.src = `assets/voice/${id}.mp3`;
-  el.playbackRate = watch.active && watch.speed > 1 ? 1.2 : 1;
+  // Narration is read more slowly than people talk, so it can be hurried a little more.
+  el.playbackRate = watch.active && watch.speed > 1 ? (who === NARRATOR ? 1.3 : 1.2) : 1;
+  const begin = performance.now() + (ready ? after : 0);
   return new Promise((resolve) => {
     let still = 0, before = -1, attempt = 0, held = true;
     function check() {
       if (mine !== serial) return;
-      if (el.ended || !voicePref.on) return hush();
+      if (el.ended || !wanted(who)) return hush();
       if (blocked()) {
         if (!held) {
           held = true;
@@ -130,6 +136,7 @@ export async function speak(who, text, scene) {
         }
         return;
       }
+      if (performance.now() < begin) return;
       if (held || el.paused) {
         held = false;
         duck(true);

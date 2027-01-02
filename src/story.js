@@ -8,7 +8,8 @@
 //   { clue: 'id' }                  add a clue to the notebook
 //   { flag: 'name' }                set a flag
 //   { chapter: '제1장', title }     chapter title card
-//   { black: '문장', cls }          full-screen line (cls 'letter' draws it on a cream envelope)
+//   { black: '문장', cls, who }     full-screen line (cls 'letter' draws it on a cream envelope;
+//                                   who: read in that person's voice instead of the narrator's)
 //   { choice: [...], prompt }       options { text, then, retry } — retry asks again after `then`
 //                                   (shown in random order when it has a retry option and no if/unless)
 //   { deduce: {...} }               options { q, options:[{text, correct, reply}] , right } (shown in random order)

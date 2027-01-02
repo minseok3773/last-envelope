@@ -11,8 +11,8 @@ import { STORY } from './story.js';
 import { BG } from './backgrounds.js';
 import { CHARACTERS, portrait, dialoguePhoto, preloadCast } from './characters.js';
 import { setMood, moodFor, musicOn, toggleMusic, setMusicOn, getVolume, setVolume } from './music.js';
-import { fx, stopCues, setRoom, effectsOn, setEffects, voicePref, setVoices } from './sound.js';
-import { speak, hush } from './voice.js';
+import { fx, stopCues, setRoom, effectsOn, setEffects, voicePref, setVoices, setNarration } from './sound.js';
+import { speak, hush, NARRATOR } from './voice.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage');
@@ -258,7 +258,7 @@ function showSpeaker(box, ch, expression) {
   img.src = src;
 }
 
-function say(who, text, expression) {
+function say(who, text, expression, after) {
   const box = $('#dialog');
   box.hidden = false;
   const ch = who ? (CHARACTERS[who] || { name: who }) : null;
@@ -271,7 +271,7 @@ function say(who, text, expression) {
   const next = $('#d-next');
   next.hidden = true;
   const chars = [...text];
-  const spoken = gallery ? null : speak(who, text, state.scene);
+  const spoken = gallery ? null : speak(who || NARRATOR, text, state.scene, after);
   if (watch.active) {
     t.textContent = '';
     return wait(chars.length * 26, elapsed => {
@@ -441,9 +441,9 @@ async function deduce(d) {
 }
 
 /* ---------- full-screen cards ---------- */
-async function card(build, cls = '') {
+async function card(build, cls, ...line) {
   const c = $('#card');
-  c.className = 'overlay ' + cls;
+  c.className = 'overlay ' + (cls || '');
   c.innerHTML = '';
   build(c);
   const text = c.textContent;
@@ -452,18 +452,23 @@ async function card(build, cls = '') {
   hideDialog();
   void c.offsetWidth;
   c.classList.add('show');
-  if (watch.active) await wait(1200 + readingTime(text));
+  const spoken = gallery ? null : speak(...line);
+  if (watch.active) await Promise.all([wait(1200 + readingTime(text)), spoken]);
   else await new Promise(resolve => { advance = resolve; });
+  hush();
   c.classList.remove('show');
   await wait(500);
   c.hidden = true;
 }
 async function chapterCard(no, title) {
   const stop = gallery ? null : fx('chapter');
-  await card((c) => c.append(el('div', 'card-chapter', no), el('div', 'card-title', title)));
+  await card((c) => c.append(el('div', 'card-chapter', no), el('div', 'card-title', title)),
+    '', NARRATOR, `${no} ${title}`, state.scene, 800);
   stop?.();
 }
-const blackCard = (text, cls) => card((c) => c.append(el('div', 'card-line', text)), cls);
+// Read by the narrator, or by the person whose words they are (`who`).
+const blackCard = (text, cls, who = NARRATOR) =>
+  card((c) => c.append(el('div', 'card-line', text)), cls, who, text, state.scene, cls === 'letter' ? 450 : 0);
 
 function ending(e) {
   $('#playback').hidden = true;
@@ -485,6 +490,7 @@ function ending(e) {
     hideDialog();
     $('#hud').hidden = true;
     requestAnimationFrame(() => requestAnimationFrame(() => c.classList.add('show')));
+    if (!gallery && e.sub) speak(NARRATOR, e.sub, state.scene, 900);
   });
 }
 
@@ -501,7 +507,7 @@ async function exec(c) {
   if (Array.isArray(c)) return say(c[0], c[1], c[2]);
   if (c.sfx) {
     const stop = fx(c.sfx);
-    try { await say(null, c.text); }
+    try { await say(null, c.text, null, 600); }
     finally { stop?.(); }
     return;
   }
@@ -520,7 +526,7 @@ async function exec(c) {
   if (c.chapter) return chapterCard(c.chapter, c.title);
   if ('black' in c) {
     if (c.cls === 'letter') fx('page');
-    return blackCard(c.black, c.cls);
+    return blackCard(c.black, c.cls, c.who);
   }
   if (c.deduce) return deduce(c.deduce);
   if (c.end) return ending(c.end);
@@ -778,6 +784,7 @@ function refreshSettings() {
   $('#set-volume-val').textContent = v;
   setSwitch($('#set-mute'), musicOn(), '켜짐', '음소거');
   setSwitch($('#set-voice'), voicePref.on, '켜짐', '꺼짐');
+  setSwitch($('#set-narration'), voicePref.narration, '켜짐', '꺼짐');
   setSwitch($('#set-effects'), effectsOn(), '켜짐', '꺼짐');
   setSwitch($('#set-vibe'), vibeOn && canVibe, '켜짐', '꺼짐');
   setSwitch($('#set-cinema'), cinemaWanted(), '켜짐', '꺼짐');
@@ -796,7 +803,8 @@ $('#set-volume').oninput = (e) => {
   refreshSettings();
 };
 $('#set-mute').onclick = () => { toggleMusic(); refreshSettings(); };
-$('#set-voice').onclick = () => { setVoices(!voicePref.on); if (!voicePref.on) hush(); refreshSettings(); };
+$('#set-voice').onclick = () => { setVoices(!voicePref.on); refreshSettings(); };
+$('#set-narration').onclick = () => { setNarration(!voicePref.narration); refreshSettings(); };
 $('#set-effects').onclick = () => { setEffects(!effectsOn()); refreshSettings(); };
 $('#set-cinema').onclick = () => { setCinema(!cinemaWanted()); refreshSettings(); };
 $('#set-vibe').onclick = () => {

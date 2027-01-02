@@ -4,12 +4,13 @@
   python3 tools/build-voices.py <folder>
 
 The folder holds
-  lines.json    [{who, text}]                every spoken line of the story
+  lines.json    [{who, text}]                every spoken line, from tools/story-lines.mjs
   gens.json     {id: {prompt, voice, words}} long takes, lines separated by blank lines
                                              words: [{text, start, end}] times inside the take
   cuts.json     {id: [{text, a, b}]}         checked cuts for takes that came without word times
   singles.json  [{file, who, text}]          recordings of a single line
-  raw/          the recordings
+  raw/          the recordings; narration from tools/narrate.py is in raw/narration
+Only lines.json is required. Recordings made earlier stay as long as their line is in the story.
 """
 import json, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -28,6 +29,7 @@ CAST = {
 }
 # recorded too high for the character: play this much lower at the same speed
 LOWER = {'현식': .84, '지연': .92}
+LOUDNESS, NARRATION = -17, -18  # LUFS: the people come before the narrator
 SR = 16000
 
 
@@ -75,11 +77,13 @@ def cut_take(db, lines, words):
 
 
 def main():
-    load = lambda name: json.load(open(os.path.join(SRC, name), encoding='utf8'))
-    story = {(l['who'], l['text']) for l in load('lines.json')}
+    def load(name, empty):
+        path = os.path.join(SRC, name)
+        return json.load(open(path, encoding='utf8')) if os.path.exists(path) else empty
+    story = {(l['who'], l['text']) for l in load('lines.json', None)}
     jobs, bad = {}, []
-    checked = load('cuts.json')
-    for gen, take in load('gens.json').items():
+    checked = load('cuts.json', {})
+    for gen, take in load('gens.json', {}).items():
         path = os.path.join(SRC, 'raw', gen + '.mp3')
         lines = [l.strip() for l in take['prompt'].split('\n\n') if l.strip()]
         db = levels(path)
@@ -101,35 +105,44 @@ def main():
             for who in hits:
                 for t in (text, '(떠오르는 목소리) ' + text):  # the same words, remembered later
                     if (who, t) in story:
-                        jobs[voice_id(who, t)] = (path, a, b, 1)
-    for one in load('singles.json'):
+                        jobs[voice_id(who, t)] = (path, a, b, 1, LOUDNESS)
+    for one in load('singles.json', []):
         path = os.path.join(SRC, 'raw', one['file'])
         if (one['who'], one['text']) not in story:
             bad.append(('not in the story', one['text']))
         db = levels(path)
-        jobs[voice_id(one['who'], one['text'])] = (path, *trim(db, 0, len(db) / 100), LOWER.get(one['who'], 1))
+        jobs[voice_id(one['who'], one['text'])] = (path, *trim(db, 0, len(db) / 100), LOWER.get(one['who'], 1), LOUDNESS)
+    for who, text in story:
+        path = os.path.join(SRC, 'raw', 'narration', voice_id(who, text) + '.wav')
+        if who == '해설' and os.path.exists(path):
+            db = levels(path)
+            jobs[voice_id(who, text)] = (path, *trim(db, 0, len(db) / 100), 1, NARRATION)
 
     os.makedirs(OUT, exist_ok=True)
 
     def encode(item):
-        name, (path, a, b, pitch) = item
+        name, (path, a, b, pitch, loudness) = item
         length = b - a
         lower = f'aresample=48000,asetrate={48000 * pitch:.0f},aresample=48000,atempo={1 / pitch:.4f},' if pitch != 1 else ''
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-t', f'{length:.3f}', '-i', path,
-                        '-af', f'{lower}loudnorm=I=-17:TP=-2:LRA=7,afade=t=in:d=0.02,afade=t=out:st={max(0, length - .06):.3f}:d=0.06',
+                        '-af', f'{lower}loudnorm=I={loudness}:TP=-2:LRA=7,afade=t=in:d=0.02,afade=t=out:st={max(0, length - .06):.3f}:d=0.06',
                         '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '40k', '-map_metadata', '-1',
                         os.path.join(OUT, name + '.mp3')], check=True)
 
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(encode, jobs.items()))
+    spoken = {voice_id(who, text): (who, text) for who, text in story}
     for f in os.listdir(OUT):
-        if f.endswith('.mp3') and f[:-4] not in jobs:
+        if f.endswith('.mp3') and f[:-4] not in spoken:
             os.remove(os.path.join(OUT, f))
+    have = sorted(f[:-4] for f in os.listdir(OUT) if f.endswith('.mp3'))
     with open(os.path.join(ROOT, 'src', 'voices.js'), 'w', encoding='utf8') as f:
         f.write('// Written by tools/build-voices.py: every recorded line in assets/voice.\n')
-        f.write("export const VOICES = '" + ' '.join(sorted(jobs)) + "'.split(' ');\n")
+        f.write("export const VOICES = '" + ' '.join(have) + "'.split(' ');\n")
     size = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT))
-    print(f'{len(jobs)} of {len(story)} lines recorded, {size / 1e6:.1f} MB')
+    print(f'{len(have)} of {len(story)} lines recorded, {len(jobs)} of them now, {size / 1e6:.1f} MB')
+    for name in sorted(set(spoken) - set(have)):
+        print('no recording', *spoken[name])
     for b in bad:
         print('CHECK', *b)
 

@@ -293,6 +293,7 @@ button { font-family: inherit; }
 #settings { background: rgba(0,0,0,.55); display: grid; place-items: center; }
 #settings[hidden] { display: none; }
 .settings-panel { width: 640px; max-height: calc(var(--field-height,900px) - 30px); overflow: auto; padding: 36px 44px 32px; display: flex; flex-direction: column; gap: 15px; border-top: 3px solid var(--cream); }
+#settings .settings-panel { gap: 7px; }
 .settings-panel h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 36px; color: var(--cream); }
 .set-row { display: flex; align-items: center; gap: 20px; font-size: 25px; min-height: 56px; }
 .set-row > :first-child { width: 150px; flex: none; }
@@ -574,7 +575,7 @@ button { font-family: inherit; }
 /* Two columns, so that every setting fits on a phone without scrolling. */
 .compact .settings-panel { width:840px; }
 .compact #settings .settings-panel { width:1260px; display:grid; grid-template-columns:1fr 1fr; gap:10px 84px; padding:26px 52px; }
-.compact #settings .settings-panel > :is(h2, .set-row:has(#set-volume), #set-vibe-note, .music-credit, .set-buttons) { grid-column:1 / -1; }
+.compact #settings .settings-panel > :is(h2, .set-row:has(#set-volume), .set-note, .music-credit, .set-buttons) { grid-column:1 / -1; }
 .compact .set-row { min-height:80px; }
 .compact .set-row > :first-child { width:190px; }
 .compact .set-note { margin:0; align-self:center; font-size:22px; line-height:1.45; word-break:keep-all; }

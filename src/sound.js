@@ -20,9 +20,18 @@ export function duck(on) {
   ducking.gain.setTargetAtTime(on ? .42 : 1, t, on ? .12 : .45);
   ambience.gain.setTargetAtTime(on ? .64 : 1, t, on ? .08 : .35);
 }
-const VOICE_KEY = 'last-envelope-voice-off';
+// Characters and the narrator are switched separately. Someone who turned the voices off
+// before the narrator could speak does not want this one either.
+const VOICE_KEY = 'last-envelope-voice-off', NARRATION_KEY = 'last-envelope-narration-off';
 export const voicePref = { on: read(VOICE_KEY, '0') !== '1' };
-export function setVoices(on) { voicePref.on = on; write(VOICE_KEY, on ? '0' : '1'); }
+voicePref.narration = read(NARRATION_KEY, voicePref.on ? '0' : '1') !== '1';
+function setVoicePref(change) {
+  Object.assign(voicePref, change);
+  write(VOICE_KEY, voicePref.on ? '0' : '1');
+  write(NARRATION_KEY, voicePref.narration ? '0' : '1');
+}
+export const setVoices = (on) => setVoicePref({ on });
+export const setNarration = (narration) => setVoicePref({ narration });
 export const fxBus = ctx && bus(fxOn ? 1 : 0);
 const ambience = ctx?.createGain();
 ambience?.connect(fxBus);

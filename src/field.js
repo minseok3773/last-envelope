@@ -9,7 +9,7 @@ import { buildField } from './fieldSets.js';
 import { spot, reach, distance, start } from './fieldMap.js';
 import { blocked } from './watch.js';
 import { fx, running as soundReady } from './sound.js';
-import { speak, hush } from './voice.js';
+import { speak, hush, NARRATOR } from './voice.js';
 
 const $=s=>document.querySelector(s);
 const stage=$('#stage'), area=$('#field'), surface=$('#world'), markers=$('#field-pins');
@@ -398,12 +398,12 @@ function step(now) {
       const caption=$('#field-caption');
       caption.hidden=!line;
       if(line) {
-        caption.querySelector('b').textContent=Array.isArray(line)?line[0]:'';
-        const text=Array.isArray(line)?line[1]:line;
+        const [who,text]=Array.isArray(line)?line:[NARRATOR,line];
+        caption.querySelector('b').textContent=who===NARRATOR?'':who;
         caption.querySelector('span').textContent=text;
         introTime=-Math.max(3,text.length*.073);
-        if (Array.isArray(line) && soundReady()) {
-          const voice = introVoice = speak(line[0], text);
+        if (soundReady()) {
+          const voice = introVoice = speak(who, text);
           voice.finally(() => { if (introVoice === voice) introVoice = null; });
         }
       }

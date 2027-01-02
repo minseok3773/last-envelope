@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { STORY } from '../src/story.js';
 import { VOICES } from '../src/voices.js';
+import { storyLines } from './story-lines.mjs';
 
 const sources = [];
 function node() {
@@ -42,8 +43,8 @@ globalThis.Audio = class {
   async play() { this.paused = false; }
   pause() { this.paused = true; }
 };
-const {fx, setEffects, setRoom, stopCues} = await import('../src/sound.js');
-const {hush, speak, voiceId} = await import('../src/voice.js');
+const {fx, setEffects, setRoom, setNarration, setVoices, stopCues} = await import('../src/sound.js');
+const {hush, speak, voiceId, NARRATOR} = await import('../src/voice.js');
 const {watch} = await import('../src/watch.js');
 
 const cues = [], letters = [];
@@ -117,4 +118,29 @@ for (watch.active of [false, true]) {
   await second;
   assert.equal(player.paused, true);
 }
-console.log('Scene effects, letters, steps, ambience, mute, skip and dialogue pause/resume OK');
+watch.active = false;
+
+// The narrator has a switch of its own, leaves room for a sound effect, and never murmurs.
+const lines = storyLines();
+const told = lines.find((l) => l.who === NARRATOR).text;
+const before = sources.length;
+await speak(NARRATOR, '녹음하지 않은 해설');
+assert.equal(sources.length, before);
+setNarration(false);
+await speak(NARRATOR, told);
+assert.equal(player.paused, true);
+const character = speak(...opening[0]);
+assert.equal(player.paused, false);
+setNarration(true); setVoices(false); check();
+await character;
+assert.equal(player.paused, true);
+const narration = speak(NARRATOR, told, null, 40);
+assert.equal(player.paused, true);
+await new Promise((resolve) => setTimeout(resolve, 60)); check();
+assert.equal(player.paused, false);
+setNarration(false); check();
+await narration;
+assert.equal(player.paused, true);
+
+for (const {who, text} of lines) if (!VOICES.includes(voiceId(who, text))) console.log('No recording yet:', who, text);
+console.log('Scene effects, letters, steps, ambience, mute, skip, dialogue and narration pause/resume OK');
