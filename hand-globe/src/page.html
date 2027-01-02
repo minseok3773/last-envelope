@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>손으로 돌리는 지구본</title>
-<meta property="og:title" content="손으로 돌리는 지구본">
-<meta property="og:description" content="카메라에 손을 보여주면 화면 속 손이 따라 움직이고, 주먹으로 지구본을 돌립니다.">
+<title>손으로 떠나는 세계여행</title>
+<meta property="og:title" content="손으로 떠나는 세계여행">
+<meta property="og:description" content="카메라에 손을 보여주면 화면 속 손이 따라 움직이고, 지구본을 돌려 세계 문화재를 둘러봅니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 외부 통신 차단: 카메라 영상이 이 페이지 밖으로 나갈 수 없게 브라우저가 막는다 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: mediastream:; connect-src blob: data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src blob: mediastream:; connect-src blob: data:; form-action 'none'; base-uri 'none'">
 <!--
   포함된 공개 소프트웨어: MediaPipe Tasks Vision, Hand Landmarker model (Apache-2.0, Google),
   d3-geo, topojson-client, world-atlas (ISC, Mike Bostock), i18n-iso-countries (MIT), 지도: Natural Earth (public domain)
@@ -19,8 +19,9 @@
 html,body{height:100%;margin:0}
 body{color-scheme:light;background:var(--bg);color:var(--ink);overflow:hidden;
  font:17px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
-canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
-canvas:active{cursor:grabbing}
+#c,#h{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0}
+#h{pointer-events:none;z-index:5}
+#c:active{cursor:grabbing}
 button{font:inherit;font-weight:700;min-height:48px;padding:0 18px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);color:var(--ink);cursor:pointer}
 button:hover{background:#fff}
 button:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
@@ -34,7 +35,7 @@ button:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
 #cam{position:fixed;right:20px;top:20px;width:min(26vw,240px);border:3px solid var(--ink);border-radius:14px;transform:scaleX(-1);background:var(--ink)}
 /* 숨길 때도 영상은 계속 재생되어야 손을 인식한다 */
 #cam.off{opacity:0;pointer-events:none;width:2px;height:2px;border:0}
-#start{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#ffcf4acc}
+#start{z-index:6;position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#ffcf4acc}
 #card{width:min(560px,100%);padding:clamp(20px,4vw,36px);border:3px solid var(--ink);border-radius:24px;background:var(--paper)}
 h1{margin:0 0 14px;font-size:clamp(30px,6vw,42px);line-height:1.1}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0 0 18px}
@@ -42,28 +43,73 @@ dt{font-weight:800}dd{margin:0}
 #card p{margin:0 0 18px}
 #err{color:#b32613;font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:10px}
+#visit{position:fixed;left:50%;bottom:138px;transform:translateX(-50%);font-size:20px;min-height:58px;padding:0 28px;background:var(--hot);color:#fff}
+#visit:hover{background:#c93a24}
+.aimed{outline:5px solid var(--hot);outline-offset:3px}
+#site{position:fixed;right:0;top:0;bottom:0;width:clamp(330px,34vw,460px);background:var(--paper);display:flex;flex-direction:column}
+#panel{flex:1;overflow:auto;padding:24px 24px 12px}
+#panel p{margin:0 0 14px}
+h2{margin:0 0 6px;font-size:clamp(28px,3.4vw,40px);line-height:1.15;font-weight:800}
+#where{font-weight:700;margin-bottom:4px!important}#era{color:#5a4a2a}
+#spots{display:grid;gap:8px;margin-bottom:16px}
+#spots button{border-radius:14px;text-align:left;padding:10px 14px;font-weight:400;line-height:1.45}
+#spots strong,#spots span,.talk strong,.talk span{display:block}
+#spots [aria-pressed=true]{background:var(--bg)}
+.talk{background:#ffe7a3;border-radius:14px;padding:12px 14px;font-size:18px}
+#credit{font-size:13px;color:#5a4a2a}
+#nav{padding:12px 20px 16px;border-top:2px solid var(--ink);gap:8px}
+#nav button{padding:0 16px}
+.touring #bar,.touring #place{display:none}
+.touring #tip{top:16px;bottom:auto;left:calc((100vw - clamp(330px,34vw,460px))/2);max-width:60vw}
+.touring #cam{right:auto;left:16px;top:auto;bottom:16px}
+#list{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:var(--bg)}
+#list>div{width:min(980px,100%)}
+#places{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:16px 0}
+#places button{border-radius:16px;padding:12px;font-weight:400}#places strong{display:block;font-size:21px;line-height:1.25}
+@media(max-width:700px) and (orientation:portrait){#site{left:0;width:auto;top:42%}#panel{padding:16px 16px 8px}#nav{padding:10px 12px}#nav button{padding:0 12px;min-height:44px}.touring #tip{left:50%;max-width:92vw;top:8px}#places{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.touring #cam{bottom:auto;top:8px;left:8px}#visit{bottom:186px}}
 @media(max-width:600px){body{font-size:16px}#bar button{padding:0 13px;min-height:44px}#tip{bottom:126px;border-radius:18px}#place{left:16px}}
-@media(max-height:500px){#tip{top:16px;bottom:auto}#bar{bottom:10px}#place p{display:none}#name{font-size:28px;max-width:28vw}#cam{width:20vw}}
+@media(max-height:500px){#tip{top:16px;bottom:auto}#bar{bottom:10px}#place p{display:none}#name{font-size:28px;max-width:28vw}#visit{bottom:70px;min-height:48px}#nav{padding:6px 12px}#nav button{min-height:40px;padding:0 12px}.touring #tip{top:8px}#cam{width:20vw}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="손이나 마우스로 돌리는 지구본"></canvas>
+<canvas id="c" tabindex="-1" aria-label="손이나 마우스로 돌리는 지구본"></canvas>
 <div id="place"><p>지금 보는 곳</p><strong id="name">대한민국</strong></div>
 <video id="cam" class="off" playsinline muted></video>
 <p id="tip" role="status" hidden></p>
+<button id="visit" class="main" data-hand hidden></button>
 <div id="bar">
+  <button id="choose" data-hand>여행지 고르기</button>
   <button id="toggle">카메라 켜기</button>
   <button id="mirror" aria-pressed="false" hidden>내 모습 보기</button>
-  <button id="home">한국으로</button>
+  <button id="home" data-hand>한국으로</button>
   <button id="in" aria-label="크게 보기">크게</button>
   <button id="out" aria-label="작게 보기">작게</button>
   <button id="full">전체 화면</button>
 </div>
+<aside id="site" hidden><div id="panel">
+  <p id="where"></p>
+  <h2 id="title"></h2>
+  <p id="era"></p>
+  <p id="text"></p>
+  <div id="spots"></div>
+  <p class="talk"><strong>이야기 나누기</strong><span id="ask"></span></p>
+  <a id="credit" target="_blank" rel="noopener"></a>
+</div><div class="row" id="nav">
+  <button id="prev" data-hand>이전</button><button id="next" class="main" data-hand>다음</button><button id="back" data-hand>지구본으로</button>
+  <button id="pin" aria-label="사진 크게">＋</button><button id="pout" aria-label="사진 작게">－</button>
+</div></aside>
+<div id="list" role="dialog" aria-modal="true" aria-labelledby="lt" hidden><div>
+  <h2 id="lt">어디로 떠날까요?</h2>
+  <div id="places"></div>
+  <button id="shut" data-hand>닫기</button>
+</div></div>
+<canvas id="h" aria-hidden="true"></canvas>
 <div id="start" role="dialog" aria-modal="true" aria-labelledby="t"><div id="card">
-  <h1 id="t">손으로 돌리는 지구본</h1>
+  <h1 id="t">손으로 떠나는 세계여행</h1>
   <dl>
     <dt>손 펴기</dt><dd>화면 속 손이 내 손을 따라 움직입니다.</dd>
     <dt>주먹 쥐고 움직이기</dt><dd>지구본을 잡고 돌립니다.</dd>
+    <dt>검지로 가리키기</dt><dd>단추를 1초쯤 가리키면 눌립니다.</dd>
     <dt>두 주먹 벌리기, 모으기</dt><dd>지구본이 커지거나 작아집니다.</dd>
   </dl>
   <p>카메라 영상은 이 기기 안에서 손 위치를 찾는 데만 쓰입니다. 저장하거나 인터넷으로 보내지 않습니다.</p>

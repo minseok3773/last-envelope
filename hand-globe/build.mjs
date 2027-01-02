@@ -25,8 +25,11 @@ const { outputFiles } = await build({
 const wasm = 'node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal';
 const data = [['mp-js', wasm + '.js'], ['mp-wasm', wasm + '.wasm'], ['mp-model', MODEL]]
   .map(([id, f]) => `<script type="text/plain" id="${id}">${gzipSync(readFileSync(f), { level: 9 }).toString('base64')}</script>`).join('\n');
-const html = readFileSync('src/page.html', 'utf8')
-  .replace('/*DATA*/', () => data).replace('/*APP*/', () => outputFiles[0].text);
-writeFileSync('손지구본.html', html);   // 내려받아 여는 파일
-writeFileSync('index.html', html);      // 링크로 여는 웹페이지 (같은 내용)
-console.log('손지구본.html', (html.length / 1e6).toFixed(1) + 'MB');
+const page = extra => readFileSync('src/page.html', 'utf8')
+  .replace('/*DATA*/', () => data + extra).replace('/*APP*/', () => outputFiles[0].text);
+const photos = Object.keys(JSON.parse(readFileSync('src/photos.json', 'utf8')))
+  .map(k => `\n<script type="text/plain" id="ph-${k}">${readFileSync(`photos/${k}.webp`).toString('base64')}</script>`).join('');
+// 내려받아 여는 파일에는 사진까지 담고, 웹페이지는 사진을 필요할 때 하나씩 불러온다
+for (const [name, html] of [['손지구본.html', page(photos)], ['index.html', page('')]]) {
+  writeFileSync(name, html); console.log(name, (html.length / 1e6).toFixed(1) + 'MB');
+}

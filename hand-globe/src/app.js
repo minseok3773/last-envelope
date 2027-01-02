@@ -1,13 +1,15 @@
 import { HandLandmarker } from '@mediapipe/tasks-vision';
-import { geoOrthographic, geoPath, geoContains, geoGraticule10 } from 'd3-geo';
+import { geoOrthographic, geoPath, geoContains, geoDistance, geoGraticule10 } from 'd3-geo';
 import { feature } from 'topojson-client';
 import coarse from 'world-atlas/countries-110m.json';
 import fine from 'world-atlas/countries-50m.json';
 import names from 'korean-names';
 import { isGrab, palm } from './gesture.js';
+import PLACES from './places.js';
+import PHOTOS from './photos.json';
 
 const $ = id => document.getElementById(id);
-const canvas = $('c'), g = canvas.getContext('2d'), video = $('cam');
+const canvas = $('c'), g = canvas.getContext('2d'), over = $('h'), hg = over.getContext('2d'), video = $('cam');
 const INK = '#1d2a3a', HOME = [-127.8, -36.3], LAND = ['#f6e7b8', '#f2b8a0', '#b9dba6', '#f5cf7a', '#d9c2e6'];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -25,7 +27,8 @@ function size() {
   const r = Math.min(devicePixelRatio || 1, 2);
   W = innerWidth; H = innerHeight;
   canvas.width = W * r; canvas.height = H * r;
-  g.setTransform(r, 0, 0, r, 0, 0);
+  over.width = W * r; over.height = H * r;
+  g.setTransform(r, 0, 0, r, 0, 0); hg.setTransform(r, 0, 0, r, 0, 0);
   dirty = true;
 }
 function spin(dx, dy) {
@@ -52,16 +55,108 @@ function drawGlobe(detail) {
     g.fill(); g.stroke();
   });
   g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+  for (const q of [...PLACES].sort((a, b) => (a === near) - (b === near))) {
+    if (geoDistance(q.at, [-rot[0], -rot[1]]) > 1.45) continue;
+    const [a, b] = proj(q.at), on = q === near;
+    g.beginPath(); g.moveTo(a, b); g.arc(a, b - 15, 8, 0.8 * Math.PI, 0.2 * Math.PI); g.closePath();
+    g.fillStyle = '#e4472f'; g.fill(); g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+    if (on || zoom > 2.2) {
+      g.font = '800 17px Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif'; g.textAlign = 'center';
+      g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = '#fffaf0'; g.strokeText(q.city, a, b - 30); g.fillStyle = INK; g.fillText(q.city, a, b - 30);
+    }
+  }
   // 가운데 표시
   g.strokeStyle = '#e4472f'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 9, 0, 7); g.stroke();
 }
 function showName() {
   const at = [-rot[0], -rot[1]], f = high.find(f => geoContains(f, at));
   $('name').textContent = f ? names[f.id] || f.properties.name : '바다';
+  // 가운데에 가장 가까운 여행지를 권한다. 나라가 넓으면 그 나라 안 어디든 된다.
+  const by = [...PLACES].sort((a, b) => geoDistance(a.at, at) - geoDistance(b.at, at))[0];
+  near = PLACES.find(p => p.id === f?.id) || (geoDistance(by.at, at) < 0.12 ? by : null);
+  $('visit').hidden = !near || !!site;
+  if (near) $('visit').textContent = near.city + ' 둘러보기';
+}
+
+const move = (dx, dy) => site ? pan(dx, dy) : spin(dx, dy);
+const grow = f => site ? enlarge(f) : scale(f);
+function flyTo(at, z, then) {
+  vel = [0, 0];
+  const turn = -at[0] - rot[0];
+  rot[0] = -at[0] - (((turn + 180) % 360 + 360) % 360 - 180);   // 가까운 쪽으로 돈다
+  glide = { to: [-at[0], -at[1]], zoom: z, then };
+}
+
+// ---------- 문화재 둘러보기 ----------
+let near = null, site = null, view = null, aim = null, spot = -1;
+const room = () => {                       // 설명판을 뺀 사진 자리
+  const r = $('site').getBoundingClientRect();
+  return r.left > 40 ? { w: r.left, h: H } : { w: W, h: r.top };
+};
+const fit = () => { const q = room(); return Math.min(q.w / site.img.naturalWidth, q.h / site.img.naturalHeight); };
+const full = () => { const q = room(); return Math.max(q.w / site.img.naturalWidth, q.h / site.img.naturalHeight) / fit(); };
+function bound() {
+  const q = room(), k = fit() * view.z;
+  for (const [a, side, len] of [['x', q.w, site.img.naturalWidth], ['y', q.h, site.img.naturalHeight]]) {
+    const half = side / 2 / (len * k);
+    view[a] = half >= 0.5 ? 0.5 : clamp(view[a], half, 1 - half);
+  }
+  dirty = true;
+}
+function pan(dx, dy) { if (!view) return; const k = fit() * view.z; aim = null; view.x -= dx / (site.img.naturalWidth * k); view.y -= dy / (site.img.naturalHeight * k); bound(); }
+function enlarge(f) { if (!view) return; aim = null; view.z = clamp(view.z * f, 1, 8); bound(); }
+function visit(place, n = 0) {
+  const [key, title, era, text, ask] = place.sites[n], photo = PHOTOS[key], img = new Image(), total = place.sites.length;
+  site = { place, n, key, img, photo }; view = null; aim = null; spot = -1; vel = [0, 0]; glide = null;
+  document.body.classList.add('touring'); $('site').hidden = false; $('visit').hidden = true;
+  $('where').textContent = `${place.country} ${place.city}` + (total > 1 ? `, ${total}곳 중 ${n + 1}번째` : '');
+  $('title').textContent = title; $('era').textContent = era; $('text').textContent = text; $('ask').textContent = ask;
+  $('spots').replaceChildren(...photo.spots.map(([x, y, z, name, about], i) => {
+    const b = document.createElement('button'), s = document.createElement('strong'), t = document.createElement('span');
+    b.dataset.hand = ''; b.id = 'spot' + i; s.textContent = `${i + 1}. ${name}`; t.textContent = about; b.append(s, t); b.onclick = () => look(i);
+    return b;
+  }));
+  $('prev').hidden = $('next').hidden = total < 2;
+  $('credit').textContent = `사진: ${photo.author}, ${photo.license}`; $('credit').href = photo.page;
+  $('panel').scrollTop = 0;
+  canvas.setAttribute('aria-label', title + ' 사진'); dirty = true;
+  img.onload = () => { if (site?.img === img) { view = { x: 0.5, y: 0.5, z: full() }; bound(); } };
+  img.onerror = () => { if (site?.img === img) $('text').textContent = text + ' (사진을 불러오지 못했습니다. 인터넷 연결을 확인해주세요.)'; };
+  const held = $('ph-' + key);
+  img.src = held ? 'data:image/webp;base64,' + held.textContent : `photos/${key}.webp`;
+}
+function look(i) {
+  if (!view) return;
+  spot = spot === i ? -1 : i;              // 같은 곳을 다시 누르면 전체 사진으로
+  const s = site.photo.spots[i];
+  aim = spot < 0 ? { x: 0.5, y: 0.5, z: full() } : { x: s[0], y: s[1], z: full() * s[2] };
+  [...$('spots').children].forEach((b, k) => b.setAttribute('aria-pressed', k === spot));
+}
+function leave() {
+  if (!site) return;
+  const at = site.place.at; site = view = aim = null; vel = [0, 0];
+  document.body.classList.remove('touring'); $('site').hidden = true; canvas.setAttribute('aria-label', '손이나 마우스로 돌리는 지구본');
+  rot = [-at[0], -at[1]]; flyTo(at, 1); touch();
+}
+const mark = s => { const q = room(), k = fit() * view.z; return [q.w / 2 + (s[0] - view.x) * site.img.naturalWidth * k, q.h / 2 + (s[1] - view.y) * site.img.naturalHeight * k]; };
+function drawPhoto() {
+  const q = room();
+  g.fillStyle = INK; g.fillRect(0, 0, W, H);
+  if (!view) return;
+  const k = fit() * view.z, w = site.img.naturalWidth * k, h = site.img.naturalHeight * k;
+  g.save(); g.beginPath(); g.rect(0, 0, q.w, q.h); g.clip();
+  g.drawImage(site.img, q.w / 2 - view.x * w, q.h / 2 - view.y * h, w, h);
+  site.photo.spots.forEach((s, i) => {
+    const [x, y] = mark(s), on = i === spot;
+    if (on) return;                        // 자세히 보는 동안에는 가리지 않는다
+    g.beginPath(); g.arc(x, y, 17, 0, 7); g.fillStyle = '#e4472f'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = '#fff'; g.font = '800 18px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(i + 1, x, y + 1); g.textBaseline = 'alphabetic';
+  });
+  g.restore();
 }
 
 // ---------- 손 ----------
-let hands = [], marker = null, stream = null, lastFrame = -1, seenAt = 0, grabs = [], raf = 0, session = 0;
+let lastTick = 0, hands = [], marker = null, stream = null, lastFrame = -1, seenAt = 0, grabs = [], raf = 0, session = 0;
 const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 
 function toScreen(p) {           // 거울처럼 좌우를 뒤집고, 화면을 꽉 채우도록 맞춘다
@@ -87,60 +182,87 @@ function track(found) {
 
   const held = hands.filter(h => h.grab).map(h => ({ id: h.id, ...palm(h.p) }));
   const same = held.length === grabs.length && held.every(h => grabs.some(b => b.id === h.id));
-  if (same && held.length === 1) {
+  if (glide?.then) vel = [0, 0];            // 여행지로 가는 동안에는 손떨림에 취소되지 않는다
+  else if (same && held.length === 1) {
     const dx = held[0].x - grabs[0].x, dy = held[0].y - grabs[0].y;
-    glide = null; spin(dx, dy); vel = [dx, dy];
+    glide = null; move(dx, dy); vel = [dx, dy];
   } else if (same && held.length === 2) {
     const gap = b => Math.max(40, Math.hypot(b[0].x - b[1].x, b[0].y - b[1].y));
-    glide = null; scale(gap(held) / gap(grabs)); vel = [0, 0];
+    glide = null; grow(gap(held) / gap(grabs)); vel = [0, 0];
   } else if (held.length) vel = [0, 0];
   grabs = held;
 }
 function drawHand(h) {
   const p = h.p, w = clamp(Math.hypot(p[5].x - p[17].x, p[5].y - p[17].y) * 0.3, 9, 60);
   const shape = (extra, c) => {
-    g.strokeStyle = g.fillStyle = c; g.lineJoin = g.lineCap = 'round';
+    hg.strokeStyle = hg.fillStyle = c; hg.lineJoin = hg.lineCap = 'round';
     const line = (ids, width, close) => {
-      g.lineWidth = width + extra; g.beginPath();
-      ids.forEach((i, k) => g[k ? 'lineTo' : 'moveTo'](p[i].x, p[i].y));
-      if (close) { g.closePath(); g.fill(); }
-      g.stroke();
+      hg.lineWidth = width + extra; hg.beginPath();
+      ids.forEach((i, k) => hg[k ? 'lineTo' : 'moveTo'](p[i].x, p[i].y));
+      if (close) { hg.closePath(); hg.fill(); }
+      hg.stroke();
     };
     line([0, 1, 2, 5, 9, 13, 17], w, true);
     FINGERS.forEach(f => line(f, w));
   };
   shape(8, INK);
   shape(0, h.grab ? '#ff7a5c' : '#fffaf0');
-  g.strokeStyle = '#1d2a3a55'; g.lineWidth = 2;     // 손가락 사이 구분선
-  FINGERS.slice(1).forEach(f => { g.beginPath(); f.forEach((i, k) => g[k ? 'lineTo' : 'moveTo'](p[i].x, p[i].y)); g.stroke(); });
+  hg.strokeStyle = '#1d2a3a55'; hg.lineWidth = 2;     // 손가락 사이 구분선
+  FINGERS.slice(1).forEach(f => { hg.beginPath(); f.forEach((i, k) => hg[k ? 'lineTo' : 'moveTo'](p[i].x, p[i].y)); hg.stroke(); });
+}
+
+// 편 손의 검지 끝으로 단추를 잠시 가리키면 눌린다
+const DWELL = 1100;
+let over1 = null, since = 0, fired = false;
+function point(now) {
+  let el = null, tipAt = null;
+  for (const h of hands) {
+    if (h.grab) continue;
+    const e = document.elementFromPoint(h.p[8].x, h.p[8].y)?.closest('[data-hand]');
+    if (e) { el = e; tipAt = h.p[8]; break; }
+  }
+  if (el !== over1) { over1?.classList.remove('aimed'); el?.classList.add('aimed'); over1 = el; since = now; fired = false; }
+  if (!el || fired) return;
+  const part = (now - since) / DWELL;
+  hg.lineWidth = 9; hg.strokeStyle = '#fff'; hg.beginPath(); hg.arc(tipAt.x, tipAt.y, 30, 0, 7); hg.stroke();
+  hg.lineWidth = 7; hg.strokeStyle = '#e4472f'; hg.beginPath(); hg.arc(tipAt.x, tipAt.y, 30, -1.57, -1.57 + 6.29 * Math.min(1, part)); hg.stroke();
+  if (part >= 1) { fired = true; el.click(); }
 }
 
 // ---------- 화면 반복 ----------
 function loop() {
   raf = requestAnimationFrame(loop);
-  const now = performance.now();
+  const now = performance.now(), dt = Math.min(now - lastTick, 400), ease = still ? 1 : 1 - Math.exp(-dt / 170);
+  lastTick = now;
   if (stream && marker && video.readyState >= 2 && video.currentTime !== lastFrame) {
     lastFrame = video.currentTime;
     track(marker.detectForVideo(video, now).landmarks);
-    dirty = true;
   }
   if (!grabs.length && !drag.size && !glide && Math.hypot(...vel) > 0.3) {
-    if (still) vel = [0, 0]; else { spin(...vel); vel = vel.map(v => v * 0.93); }
+    if (still) vel = [0, 0]; else { move(...vel); vel = vel.map(v => v * 0.93 ** (dt / 16)); }
   }
-  if (glide) {
-    const k = still ? 1 : 0.12, left = glide.map((v, i) => v - rot[i]);
-    rot = rot.map((v, i) => v + left[i] * k); zoom += (1 - zoom) * k; touch();
-    if (Math.hypot(...left) < 0.05 && Math.abs(zoom - 1) < 0.01) { rot = [...HOME]; zoom = 1; glide = null; }
+  if (glide && !site) {
+    const k = ease, left = glide.to.map((v, i) => v - rot[i]);
+    rot = rot.map((v, i) => v + left[i] * k); zoom += (glide.zoom - zoom) * k; touch();
+    if (Math.hypot(...left) < 0.1 && Math.abs(zoom - glide.zoom) < 0.02) { const { to, then } = glide; rot = [...to]; zoom = glide.zoom; glide = null; then?.(); }
+  }
+  if (aim && view) {
+    const k = ease, a = aim;
+    for (const c of ['x', 'y', 'z']) view[c] += (a[c] - view[c]) * k;
+    const near = Math.abs(a.z - view.z) < 0.01 && Math.hypot(a.x - view.x, a.y - view.y) < 0.001;
+    bound(); aim = near ? null : a;
   }
   const rest = now - movedAt > 220;
-  if (!named && (rest || now - namedAt > 400)) { namedAt = now; showName(); named = rest; dirty = true; }
+  if (!site && !named && (rest || now - namedAt > 400)) { namedAt = now; showName(); named = rest; dirty = true; }
   if (stream && marker) tip(now - seenAt > 1200 ? '카메라 앞에 손을 보여주세요' :
-    grabs.length > 1 ? '두 손으로 잡았어요. 벌리거나 모아보세요' : grabs.length ? '잡았어요. 그대로 움직여보세요' : '주먹을 쥐면 지구본을 잡습니다');
+    grabs.length > 1 ? '두 손으로 잡았어요. 벌리거나 모아보세요' : grabs.length ? '잡았어요. 그대로 움직여보세요' : '주먹으로 잡고, 단추는 검지로 잠시 가리키세요');
+  hg.clearRect(0, 0, W, H);
+  hands.forEach(drawHand);
+  if (stream) point(now);
   if (!dirty) return;
   dirty = false;
   g.clearRect(0, 0, W, H);
-  drawGlobe(rest && !grabs.length);
-  hands.forEach(drawHand);
+  if (site) drawPhoto(); else drawGlobe(rest && !grabs.length);
 }
 function tip(s) { const t = $('tip'); t.hidden = !s; if (t.textContent !== s) t.textContent = s; }
 
@@ -200,23 +322,32 @@ function stopCamera() {
 
 // ---------- 마우스, 터치, 키보드 ----------
 const drag = new Map();
-canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); drag.set(e.pointerId, [e.clientX, e.clientY]); vel = [0, 0]; glide = null; };
+let press = null;
+canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); drag.set(e.pointerId, [e.clientX, e.clientY]); press = [e.clientX, e.clientY]; vel = [0, 0]; glide = null; };
 canvas.onpointermove = e => {
   const a = drag.get(e.pointerId); if (!a) return;
   const b = [e.clientX, e.clientY];
-  if (drag.size === 1) { vel = [b[0] - a[0], b[1] - a[1]]; spin(...vel); }
+  if (drag.size === 1) { vel = [b[0] - a[0], b[1] - a[1]]; move(...vel); }
   else {
     const o = [...drag].find(([id]) => id !== e.pointerId)[1], gap = p => Math.max(20, Math.hypot(p[0] - o[0], p[1] - o[1]));
-    scale(gap(b) / gap(a));
+    grow(gap(b) / gap(a));
   }
   drag.set(e.pointerId, b);
 };
-canvas.onpointerup = canvas.onpointercancel = e => { drag.delete(e.pointerId); if (performance.now() - movedAt > 80) vel = [0, 0]; };
-canvas.addEventListener('wheel', e => { e.preventDefault(); glide = null; scale(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+canvas.onpointerup = canvas.onpointercancel = e => {
+  if (e.type === 'pointerup' && press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 8) {
+    vel = [0, 0];
+    const hit = p => Math.hypot(p[0] - e.clientX, p[1] - e.clientY) < 30;
+    if (view) { const i = site.photo.spots.findIndex(s => hit(mark(s))); if (i >= 0) look(i); }
+    else if (!site) { const p = PLACES.find(p => geoDistance(p.at, [-rot[0], -rot[1]]) < 1.45 && hit([proj(p.at)[0], proj(p.at)[1] - 12])); if (p) tour(p); }
+  }
+  drag.delete(e.pointerId); if (performance.now() - movedAt > 80) vel = [0, 0]; };
+canvas.addEventListener('wheel', e => { e.preventDefault(); glide = null; grow(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
 addEventListener('keydown', e => {
+  if (e.key === 'Escape') return $('list').hidden ? leave() : openList(false);
   const k = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
-  if (!k || !$('start').hidden) return;
-  e.preventDefault(); glide = null; vel = [0, 0]; spin(...k);
+  if (!k || !$('start').hidden || !$('list').hidden) return;
+  e.preventDefault(); glide = null; vel = [0, 0]; move(...k);
 });
 $('go').onclick = startCamera;
 $('mouse').onclick = () => { stopCamera(); $('start').hidden = true; };
@@ -225,9 +356,26 @@ $('mirror').onclick = e => {
   const shown = !video.classList.toggle('off');
   e.target.textContent = shown ? '내 모습 숨기기' : '내 모습 보기'; e.target.setAttribute('aria-pressed', shown);
 };
-$('home').onclick = () => { vel = [0, 0]; rot[0] = HOME[0] + ((rot[0] - HOME[0] + 540) % 360 + 360) % 360 - 180; glide = [...HOME]; };
+$('home').onclick = () => flyTo([-HOME[0], -HOME[1]], 1);
+const tour = p => flyTo(p.at, 2.4, () => visit(p));
+const step = d => visit(site.place, (site.n + d + site.place.sites.length) % site.place.sites.length);
+$('visit').onclick = () => near && tour(near);
+$('prev').onclick = () => step(-1);
+$('next').onclick = () => step(1);
+$('back').onclick = leave;
+$('pin').onclick = () => enlarge(1.3);
+$('pout').onclick = () => enlarge(1 / 1.3);
+function openList(on) { $('list').hidden = !on; (on ? $('places').firstChild : $('choose')).focus(); }
+$('choose').onclick = () => openList(true);
+$('shut').onclick = () => openList(false);
+$('places').append(...PLACES.map(p => {
+  const b = document.createElement('button'), s = document.createElement('strong');
+  b.id = 'place' + p.id; b.dataset.hand = ''; s.textContent = p.city; b.append(p.country, s);
+  b.onclick = () => { openList(false); tour(p); };
+  return b;
+}));
 $('in').onclick = () => { glide = null; scale(1.25); };
 $('out').onclick = () => { glide = null; scale(0.8); };
 $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch(() => {});
-addEventListener('resize', size);
-size(); loop(); $('go').focus();
+addEventListener('resize', () => { size(); if (view) bound(); });
+size(); showName(); loop(); $('go').focus();
