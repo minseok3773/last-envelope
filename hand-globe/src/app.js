@@ -162,17 +162,17 @@ function prepare() {
   })().catch(e => { making = null; throw e; });
 }
 const WHY = {
-  NotAllowedError: '카메라 사용이 막혀 있습니다. 주소창 옆 카메라 표시를 눌러 허용한 뒤 다시 눌러주세요.',
+  NotAllowedError: '카메라 사용이 막혀 있습니다. 브라우저 설정에서 카메라를 허용한 뒤 다시 눌러주세요. 카카오톡에서 열었다면 크롬이나 사파리로 열어주세요.',
   NotFoundError: '카메라를 찾지 못했습니다. 웹캠이 연결됐는지 확인해주세요.',
   NotReadableError: '다른 프로그램이 카메라를 쓰고 있습니다. 화상회의 등을 끄고 다시 눌러주세요.',
 };
 async function startCamera() {
   const mine = ++session, go = $('go');
   go.disabled = $('toggle').disabled = true; go.textContent = '준비하는 중'; $('err').hidden = true;
-  tip('카메라를 준비하고 있습니다');
+  tip(document.readyState === 'complete' ? '카메라를 준비하고 있습니다' : '처음 한 번은 내려받느라 시간이 걸립니다');
   let s;
   try {
-    if (!navigator.mediaDevices) throw new Error('이 브라우저에서는 카메라를 쓸 수 없습니다. 크롬이나 엣지로 열어주세요.');
+    if (!navigator.mediaDevices) throw new Error('이 브라우저에서는 카메라를 쓸 수 없습니다. 크롬, 엣지, 사파리로 열어주세요.');
     s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } } });
     if (mine !== session) return s.getTracks().forEach(t => t.stop());
     video.srcObject = s; await video.play();

@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>손으로 돌리는 지구본</title>
+<meta property="og:title" content="손으로 돌리는 지구본">
+<meta property="og:description" content="카메라에 손을 보여주면 화면 속 손이 따라 움직이고, 주먹으로 지구본을 돌립니다.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- 외부 통신 차단: 카메라 영상이 이 페이지 밖으로 나갈 수 없게 브라우저가 막는다 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: mediastream:; connect-src blob: data:; form-action 'none'; base-uri 'none'">
@@ -26,7 +28,7 @@ button:focus-visible{outline:4px solid var(--hot);outline-offset:2px}
 #place{position:fixed;left:24px;top:18px;pointer-events:none}
 #place p{margin:0;font-size:17px}
 #name{display:block;font-size:clamp(30px,5vw,52px);line-height:1.1;font-weight:800;max-width:min(60vw,11em)}
-#tip{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);margin:0;padding:8px 18px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;text-align:center;max-width:calc(100vw - 32px);pointer-events:none}
+#tip{width:max-content;position:fixed;left:50%;bottom:88px;transform:translateX(-50%);margin:0;padding:8px 18px;border-radius:999px;background:var(--ink);color:#fff;font-weight:700;text-align:center;max-width:calc(100vw - 32px);pointer-events:none}
 #bar{position:fixed;left:16px;right:16px;bottom:18px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:none}
 #bar button{pointer-events:auto}
 #cam{position:fixed;right:20px;top:20px;width:min(26vw,240px);border:3px solid var(--ink);border-radius:14px;transform:scaleX(-1);background:var(--ink)}
@@ -41,6 +43,7 @@ dt{font-weight:800}dd{margin:0}
 #err{color:#b32613;font-weight:700}
 .row{display:flex;flex-wrap:wrap;gap:10px}
 @media(max-width:600px){body{font-size:16px}#bar button{padding:0 13px;min-height:44px}#tip{bottom:126px;border-radius:18px}#place{left:16px}}
+@media(max-height:500px){#tip{top:16px;bottom:auto}#bar{bottom:10px}#place p{display:none}#name{font-size:28px;max-width:28vw}#cam{width:20vw}}
 </style>
 </head>
 <body>
@@ -65,7 +68,7 @@ dt{font-weight:800}dd{margin:0}
   </dl>
   <p>카메라 영상은 이 기기 안에서 손 위치를 찾는 데만 쓰입니다. 저장하거나 인터넷으로 보내지 않습니다.</p>
   <p id="err" role="alert" hidden></p>
-  <div class="row"><button id="go" class="main">카메라 켜고 시작</button><button id="mouse">카메라 없이 마우스로</button></div>
+  <div class="row"><button id="go" class="main">카메라 켜고 시작</button><button id="mouse">카메라 없이 하기</button></div>
 </div></div>
 <script>/*APP*/</script>
 /*DATA*/
