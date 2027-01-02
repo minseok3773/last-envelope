@@ -201,6 +201,7 @@ for (const [id, scene] of Object.entries(STORY.scenes)) {
         p = q;
       }
       assert.ok(distance(p, goal) <= reach, context + ' is unreachable');
+      assert.ok(!field.nav.hidden(p, goal), context + ' ends behind the object, out of sight');
       const path=route(from,goal,1.13),m=locomotion(Math.PI),walk={...from};
       let n=0;
       while(path.length && ++n<600) {

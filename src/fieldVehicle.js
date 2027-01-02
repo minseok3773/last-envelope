@@ -8,7 +8,9 @@ export function vehicle(art,x,z,{van=false,color='#425971',angle=0,parked=false}
   const {group,box,cyl,oval,fixed,mesh,shade,pool,sign}=art;
   const root=group(fixed,x,0,z);
   root.rotation.y=angle;
-  const dark='#101a24',rubber='#151820',rim='#aabfcb',paint=van?'#d4e0df':color;
+  // The van is the old, unwashed cargo van of the painted scene.
+  const dark='#101a24',rubber='#151820',rim=van?'#737b7e':'#aabfcb';
+  const paint=van?'#b9bab0':color,low=van?'#6f6a5d':paint;
   const body=new T.Color(paint),chrome='#a2baca';
   const line=(a,b,r,c)=>{
     const p=new T.Vector3(...a),q=new T.Vector3(...b);
@@ -17,7 +19,7 @@ export function vehicle(art,x,z,{van=false,color='#425971',angle=0,parked=false}
     m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),q.sub(p).normalize());
   };
   const power=(num,p)=>Math.sign(num)*Math.pow(Math.abs(num),p);
-  function shell(rows,basic=false) {
+  function shell(rows,basic=false,from=-9) {
     const vertices=[],colors=[],indices=[],steps=48;
     for(const [k,[height,cx,rx,rz,round,coat,shine=0]] of rows.entries()) {
       for(let i=0;i<steps;i++) {
@@ -26,11 +28,11 @@ export function vehicle(art,x,z,{van=false,color='#425971',angle=0,parked=false}
         vertices.push(cx+rx*a,height,rz*b);
         const light=.86+.14*Math.cos(t*2.4)+shine*(.65+.35*Math.sin(4*t));
         new T.Color(coat).multiplyScalar(light).toArray(colors,colors.length);
-        if(k) {
-          const u=(k-1)*steps+i,v=(k-1)*steps+(i+1)%steps;
-          indices.push(u,u+steps,v,v,u+steps,v+steps);
-        }
       }
+    }
+    for(let k=1;k<rows.length;k++)for(let i=0;i<steps;i++) {
+      const u=(k-1)*steps+i,v=(k-1)*steps+(i+1)%steps;
+      if(Math.min(vertices[3*u],vertices[3*v])>=from)indices.push(u,u+steps,v,v,u+steps,v+steps);
     }
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
@@ -40,8 +42,8 @@ export function vehicle(art,x,z,{van=false,color='#425971',angle=0,parked=false}
   }
   shell([
     [.18,0,1.95,.8,.31,dark],[.26,0,2.19,.924,.28,dark],
-    [.33,0,2.21,.948,.26,'#394454'],[.37,0,2.205,.943,.27,paint],
-    [.43,0,2.206,.955,.26,paint],[.72,.01,2.19,.959,.31,paint,.09],
+    [.33,0,2.21,.948,.26,'#394454'],[.37,0,2.205,.943,.27,low],
+    [.43,0,2.206,.955,.26,low],[.72,.01,2.19,.959,.31,paint,.09],
     [.8,.016,2.184,.972,.32,paint,.34],[.854,.021,2.14,.964,.32,paint,.87],
     [.95,.082,2.046,.91,.33,paint,.21],[1.006,.16,1.837,.891,.31,paint,.59],
     [1.01,.16,.001,.001,.3,paint]
@@ -62,6 +64,11 @@ export function vehicle(art,x,z,{van=false,color='#425971',angle=0,parked=false}
     [top+.034,cx+.122,roof-.067,.739,.34,paint,.41],
     [top+.071,cx+.145,.021,.019,.3,body]
   ]);
+  // Closed load space: glass in the cab only.
+  if(van)shell([
+    [1,cx,glassBase+.006,.921,.272,paint],[1.12,cx+.024,glassBase-.03,.899,.272,paint,.14],
+    [top-.095,cx+.11,roof+.126,.82,.309,paint,.1],[top-.03,cx+.12,roof+.1,.814,.318,paint]
+  ],false,cx-.01);
   for(const d of [-1,1]) {
     const panel=(c,u,y,v,w,h,l)=>box(root,c,u,y,d*v,w,h,l);
     const edge=(u,y,v,w,h,l,r,c)=>line([u,y,d*v],[w,h,d*l],r,c);
@@ -71,7 +78,7 @@ export function vehicle(art,x,z,{van=false,color='#425971',angle=0,parked=false}
     panel(dark,.084,.659,.963,.012,.619,.009);
     edge(cx-glassBase+.21,1.015,.864,cx+.181-roof,top-.018,.745,.044,paint);
     edge(cx+glassBase-.186,1.007,.871,cx+roof-.015,top-.02,.746,.068,paint);
-    for(const u of van?[.09,1.06]:[.09])edge(u,1.012,.913,u+.042,top-.03,.794,.052,dark);
+    edge(.09,1.012,.913,.132,top-.03,.794,.052,dark);
     for(const u of [-.12,.91]) {
       panel(dark,u,.796,.97,.228,.054,.023);
       panel(chrome,u,.81,.985,.195,.029,.026);
@@ -81,21 +88,20 @@ export function vehicle(art,x,z,{van=false,color='#425971',angle=0,parked=false}
     oval(root,'#314654',-.928,1.117,d*1.057,.097,.061,.104);
     panel('!#fff1cd',-.995,1.115,1.164,.121,.013,.009);
     if(van) {
-      panel('#1e455e',0,.675,.965,3.44,.192,.018);
-      panel('#dda947',0,.798,.977,3.53,.039,.014);
-      const label=group(root,.52,.674,d*.979);
-      if(d<0)label.rotation.y=Math.PI;
-      sign(label,'과 학 수 사',0,0,0,.833,.17,'#f7faff','#18384b');
-      edge(-.88,top+.099,.634,1.72,top+.099,.634,.029,dark);
+      // Sliding door, its rail and rust above the rear wheel.
+      panel(dark,1.03,.655,.963,.012,.61,.009);
+      panel(dark,1.5,.885,.944,.92,.02,.014);
+      panel('#6a4630',1.37,.832,.965,.3,.034,.008);
+      panel('#6a4630',1.86,.47,.938,.22,.07,.01);
     }
-    const led=parked?'#a7b8c9':'!#edfbff';
+    const led=parked?'#a7b8c9':'!#edfbff',tail=parked?'#8d2f2c':'!#ff4f3e';
     edge(-2.156,.704,.421,-2.097,.763,.796,.072,dark);
     edge(-2.185,.748,.427,-2.118,.796,.788,.029,led);
     edge(-2.118,.796,.788,-1.853,.814,.946,.019,led);
     edge(-2.13,.785,.787,-2.13,.602,.793,.017,led);
     edge(2.203,.784,.385,2.153,.787,.802,.067,'#572029');
-    edge(2.226,.806,.381,2.175,.811,.782,.032,'!#e13531');
-    edge(2.174,.811,.782,1.902,.83,.945,.023,'!#ff4f3e');
+    edge(2.226,.806,.381,2.175,.811,.782,.032,tail);
+    edge(2.174,.811,.782,1.902,.83,.945,.023,tail);
     panel(dark,2.147,.312,.64,.148,.093,.27);
     panel(chrome,2.213,.309,.64,.043,.063,.201);
     for(const i of [-1,1]) {
@@ -126,15 +132,11 @@ export function vehicle(art,x,z,{van=false,color='#425971',angle=0,parked=false}
   for(let j=0;j<6;j++)box(root,'#54606a',-2.226,.44+j*.051,0,.019,.012,1.041);
   box(root,chrome,-2.225,.762,0,.027,.046,1.048);
   box(root,'#262b35',2.187,.788,0,.053,.122,.904);
-  box(root,'!#ce2730',2.218,.813,0,.02,.018,.806);
+  box(root,parked?'#7d2526':'!#ce2730',2.218,.813,0,.02,.018,.806);
   for(const d of [-1,1]) {
     const plate=group(root,2.244*d,.538,0);
     plate.rotation.y=d*Math.PI/2;
-    sign(plate,van?'83 거 0472':'27 마 6108',0,0,0,.491,.126,'#1e2c39','#d5ded9');
-  }
-  if(van) {
-    box(root,dark,-.18,2.005,0,.252,.071,1.19);
-    for(const d of [-1,1])box(root,d<0?'!#338deb':'!#ed3938',-.18,2.086,d*.274,.217,.102,.532);
+    sign(plate,van?'91 가 4726':'27 마 6108',0,0,0,.491,.126,'#1e2c39','#d5ded9');
   }
   const shadow=shade(x,z,6.41,3.45);
   shadow.rotation.z=angle;

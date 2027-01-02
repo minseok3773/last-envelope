@@ -116,6 +116,15 @@ function locateActor() {
   silhouette.bottom=viewHeight*.5*(1-vec.y);
   silhouette.radius=clamp((silhouette.bottom-silhouette.top)*.21,60,155);
 }
+// Where the markers of this frame stand, so that none covers another.
+const taken=[];
+// The places list and the menu take up the top corners. This is the highest
+// position that keeps a name tag between two edges clear of them.
+const ceiling=(from,to,touch)=>from<390?(touch?296:250):to>viewWidth-870?(touch?208:180):149;
+// Left end of a name tag that is centred (0) or extends to the right (1) or left (-1).
+const tagStart=(x,w,side,touch)=>side===0?x-w/2:side>0?x-(touch?34:21):x+(touch?34:21)-w;
+// Would a name tag, standing above its own marker, cover the marker at u,v?
+const under=(from,w,y,u,v,room)=>u>from-room && u<from+w+room && v>y-85-room && v<y-20+room;
 function project(point,btn) {
   vec.set(point.x,point.y||.04,point.z).project(camera);
   const x=viewWidth*.5*(1+vec.x), y=viewHeight/2*(1-vec.y);
@@ -131,10 +140,13 @@ function project(point,btn) {
   }
   btn.classList.toggle('offscreen',outside);
   let xx=clamp(x,90,viewWidth-90);
-  const min=xx<390?(touch?296:250):xx>viewWidth-870?(touch?208:180):149;
+  // Half of the name tag counts too: a long one would slide under the list.
+  if(point.button && !point.tag)point.tag=btn.querySelector('span').offsetWidth;
+  const tag=outside?0:(point.tag||0)/2;
+  const min=ceiling(xx-tag,xx+tag,touch);
   // Leave room along the bottom edge for both thumbs and the minimap.
   const max=viewHeight-(xx<295?(touch?476:274):xx>viewWidth-310?344:189);
-  const yy=clamp(y,min,max);
+  let yy=clamp(y,min,max);
   let alignment=0;
   if(point.button && yy>silhouette.top-(touch?48:22) && yy<silhouette.bottom+70) {
     const dx=xx-silhouette.x;
@@ -146,10 +158,40 @@ function project(point,btn) {
     }
     if(Math.abs(dx)<clearance+143)alignment=point.side;
   }
+  if(point.button) {
+    // Several markers held back by the same edge: line them up, do not stack them.
+    const gap=touch?100:74, step=y<min?gap:-gap;
+    point.outside=outside;
+    point.held=outside?2:y<min || y>max?1:0;
+    const busy=q=>Math.abs(q.x-xx)<gap && Math.abs(q.y-yy)<gap ||
+      !q.point.outside && under(tagStart(q.x,q.point.tag,q.side,touch),q.point.tag,q.y,xx,yy,20);
+    for(let n=0;point.held && n<9 && taken.some(busy);n++) {
+      if(xx<410 || xx>viewWidth-410) {
+        yy+=step;
+        if(yy<min || yy>max) { yy=step>0?min:max; xx+=xx<viewWidth/2?gap:-gap; }
+      } else xx+=xx<silhouette.x?-gap:gap;
+    }
+  }
   btn.style.left=xx+'px';
   btn.style.top=yy+'px';
-  btn.classList.toggle('left-edge',xx<225 || (alignment===1 && xx<viewWidth-320));
-  btn.classList.toggle('right-edge',xx>viewWidth-225 || (alignment===-1 && xx>320));
+  const right=xx<225 || (alignment===1 && xx<viewWidth-320);
+  const left=xx>viewWidth-225 || (alignment===-1 && xx>320);
+  btn.classList.toggle('left-edge',right);
+  btn.classList.toggle('right-edge',left);
+  if(point.button)taken.push({x:xx,y:yy,point,side:right?1:left?-1:0});
+}
+// A centred name tag moves to the left or right of its marker when it would
+// cover a neighbour. It returns only with room to spare, so it does not flicker.
+function asideFor({x,y,point}) {
+  const touch=stage.classList.contains('touch'), w=point.tag, now=point.aside||0;
+  const covers=(side,room)=>{
+    const from=tagStart(x,w,side,touch);
+    return from<24 || from+w>viewWidth-24 || y<ceiling(from,from+w,touch) ||
+      taken.some(q=>q.point!==point && under(from,w,y,q.x,q.y,room));
+  };
+  point.aside=covers(0,now?34:20) ? [now,-1,1].find(side=>side && !covers(side,20))||0 : 0;
+  point.button.classList.toggle('left-edge',point.aside>0);
+  point.button.classList.toggle('right-edge',point.aside<0);
 }
 // Hold the same shot beneath dialogue. The photograph-based viewing mode
 // stays independent and the original scene is only released on a room change.
@@ -214,13 +256,16 @@ function draw() {
   }
   locateActor();
   current=null;
-  for(const p of spots) {
-    project(p,p.button);
+  taken.length=0;
+  // Markers on their own object come first; those held at an edge make room.
+  for(const p of [...spots].sort((a,b)=>(a.held||0)-(b.held||0))) {
     const r=distance(p,player);
     if(r<=reach && (!current || r<distance(current,player)))current=p;
     const distanceLabel=r.toFixed(1)+' m';
     if(distanceLabel!==p.label.textContent)p.label.textContent=distanceLabel;
+    project(p,p.button);
   }
+  for(const t of taken)if(!t.point.outside && !t.side)asideFor(t);
   for(const p of spots)p.button.classList.toggle('close',p===current);
   action.hidden=!current || !!travel.length || !!inspection;
   const p=current||target;

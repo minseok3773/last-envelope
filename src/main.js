@@ -70,6 +70,7 @@ function fit() {
   stage.classList.toggle('compact', isTouch && layout.height < 540);
   stage.style.setProperty('--field-width', layout.fieldWidth + 'px');
   stage.style.setProperty('--field-height', layout.fieldHeight + 'px');
+  stage.style.setProperty('--cover', Math.max(layout.fieldWidth / 1600, layout.fieldHeight / 900));
   stage.style.setProperty('--play-width', layout.width + 'px');
   stage.style.setProperty('--play-height', layout.height + 'px');
   stage.style.setProperty('--center-x', (x + (w+(rotate?band:0)) / 2) + 'px');
@@ -389,6 +390,18 @@ function openDeduce(d) {
         cards.set(id, card);
       }
       go.onclick = () => { m.hidden = true; res([...picked]); };
+      // On a phone the rows can end exactly at the edge. Say that the list goes on.
+      const more = el('button', 'more-clues');
+      more.type = 'button';
+      more.onclick = () => body.scrollBy({ top: body.clientHeight * .8, behavior: 'smooth' });
+      const countMore = () => {
+        const edge = body.offsetTop + body.scrollTop + body.clientHeight;
+        const below = [...cards.values()].filter((c) => c.offsetTop + c.offsetHeight / 2 > edge).length;
+        more.textContent = `▼ 아래에 단서 ${below}개 더`;
+        more.classList.toggle('none', !below);
+      };
+      body.onscroll = countMore;
+      if (!watch.active) { new ResizeObserver(countMore).observe(body); actions.append(more); }
       actions.append(go);
       showAnswer = async () => {
         for (const id of d.answer) {

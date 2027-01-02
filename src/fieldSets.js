@@ -273,7 +273,7 @@ export function buildField(sc,cinematic=false) {
   }
   function vehicle(x,z,van=false) {
     solid(x,z,4.25,1.91,true);
-    buildVehicle(art,x,z,{van});
+    buildVehicle(art,x,z,{van,parked:van});
   }
   function security(x,z) {
     solid(x,z,.28,.32);

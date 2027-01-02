@@ -23,19 +23,25 @@ button { font-family: inherit; }
   position: fixed; left: var(--center-x, 50%); top: var(--center-y, 50%);
   --turn: 0deg;
   transform: translate(-50%,-50%) rotate(var(--turn)) scale(var(--scale,1));
-  width: 1600px; height: 900px;
+  width: var(--field-width,1600px); height: var(--field-height,900px);
   transform-origin: center center;
-  overflow: hidden; background: #000;
-  user-select: none;
+  /* clip: focusing a button near the edge must not scroll the whole screen */
+  overflow: hidden; overflow: clip; background: #000;
+  user-select: none; -webkit-tap-highlight-color: transparent;
 }
 
 #stage.turned { --turn: 90deg; }
-#stage.roaming, #stage:has(> #field-still) {
-  width: var(--field-width,1600px); height: var(--field-height,900px);
-}
 #stage.touch, .touch button { touch-action:manipulation; }
 
-#bg, #rain, #hotspots { position: absolute; inset: 0; }
+/* Painted scenes keep their own 1600 x 900 coordinates. On longer or taller
+   screens the whole set is enlarged evenly until it fills the frame. The
+   subtitles cover the lower edge, so most of the overflow is cut there. */
+#bg, #rain, #hotspots {
+  position: absolute; left: 50%; top: 0; width: 1600px; height: 900px; margin-left: -800px;
+  transform-origin: 50% 0;
+  transform: translateY(calc((var(--field-height,900px) - 900px * var(--cover,1)) * var(--lift,.25))) scale(var(--cover,1));
+}
+#stage:has(#title:not([hidden])) { --lift: .5; }
 #bg svg { width: 100%; height: 100%; display: block; }
 #bg.fade { animation: fadeIn calc(.6s / var(--speed, 1)) ease; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -126,7 +132,7 @@ button { font-family: inherit; }
 .deduce-panel h2 { margin: 0; font-family: var(--serif); font-size: 38px; font-weight: 700; word-break: keep-all; }
 .deduce-sub { color: var(--ink-dim); font-size: 22px; }
 .deduce-body { display: flex; flex-direction: column; gap: 14px; overflow: auto; min-height: 0; }
-.deduce-body.clue-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding-right: 6px; }
+.deduce-body.clue-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: max-content; gap: 12px; padding-right: 6px; }
 .clue-card {
   text-align: left; padding: 14px 16px; border-radius: 8px; cursor: pointer; min-height: 104px;
   background: #1b2129; color: var(--ink); border: 2px solid #2c343e; display: flex; flex-direction: column; gap: 8px;
@@ -135,7 +141,9 @@ button { font-family: inherit; }
 .clue-card span { font-size: 18px; color: var(--ink-dim); line-height: 1.45; word-break: keep-all; }
 .clue-card:hover { border-color: #5a6672; }
 .clue-card.sel { border-color: var(--cream); background: #2a2a22; }
-.deduce-actions { display: flex; justify-content: flex-end; }
+.deduce-actions { display: flex; justify-content: flex-end; align-items: center; gap: 24px; }
+.more-clues { padding: 10px 14px; border: 0; background: none; color: #ffcf95; font: 600 22px var(--sans); cursor: pointer; }
+.more-clues.none { visibility: hidden; }
 .primary { background: var(--cream); color: #1d1a14; border-color: var(--cream); font-weight: 700; }
 .primary:disabled { opacity: .35; cursor: default; }
 
@@ -238,6 +246,7 @@ button { font-family: inherit; }
 #help { background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; z-index: 5; }
 .help-panel { width: 1320px; max-height: 860px; overflow: auto; padding: 22px 40px; display: flex; flex-direction: column; gap: 10px; }
 .help-panel h2 { margin: 0; font-family: var(--serif); font-size: 40px; color: var(--cream); }
+.touch .help-lead { display: none; } /* keyboard only */
 .help-lead { margin: 0 0 4px; font-size: 23px; line-height: 1.6; color: #d0d6db; word-break: keep-all; }
 .help-steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 22px; }
 .help-steps li { counter-increment: step; position: relative; padding: 12px 18px 12px 64px; background: #1b2129; border: 1px solid #2c343e; border-radius: 8px; display: flex; flex-direction: column; gap: 6px; }
@@ -255,7 +264,7 @@ button { font-family: inherit; }
   background: linear-gradient(90deg, transparent 22%, #03101b42 43%, #06111ef2 67%, #050c16fa),
               linear-gradient(transparent 64%, #0208109c);
 }
-.title-inner { position:absolute; left: 910px; top: 125px; width: 600px; }
+.title-inner { position:absolute; right: 90px; top: 125px; width: 600px; }
 .title-mark { display:flex; align-items:center; gap:20px; color:#ffc283; font: 600 18px var(--sans); letter-spacing:.32em; }
 #title h1 { font:700 108px/1.3 var(--serif); margin:20px 0 14px -6px; color:#fff7e8; letter-spacing:-.07em; }
 .title-sub { font-size:23px; color:#bfccd5; margin:0 0 54px; letter-spacing:.11em; }
@@ -283,7 +292,7 @@ button { font-family: inherit; }
 #btn-settings:hover, #btn-settings:focus-visible { border-color: var(--cream); color: var(--cream); outline: none; }
 #settings { background: rgba(0,0,0,.55); display: grid; place-items: center; }
 #settings[hidden] { display: none; }
-.settings-panel { width: 640px; padding: 36px 44px 32px; display: flex; flex-direction: column; gap: 22px; border-top: 3px solid var(--cream); }
+.settings-panel { width: 640px; max-height: calc(var(--field-height,900px) - 30px); overflow: auto; padding: 36px 44px 32px; display: flex; flex-direction: column; gap: 15px; border-top: 3px solid var(--cream); }
 .settings-panel h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 36px; color: var(--cream); }
 .set-row { display: flex; align-items: center; gap: 20px; font-size: 25px; min-height: 56px; }
 .set-row > :first-child { width: 150px; flex: none; }
@@ -359,7 +368,8 @@ button { font-family: inherit; }
 }
 #playback button:hover, #playback button:focus-visible { border-color:#ffca8c; background:#20384c; }
 #pause[aria-pressed=true] { color:#081625; background:#ffca8c; }
-#stage:has(#notebook:not([hidden]), #settings:not([hidden]), #help:not([hidden])) #playback { visibility:hidden; }
+#stage:has(#notebook:not([hidden]), #settings:not([hidden]), #help:not([hidden])) #playback,
+#stage:not(.watching):has(#deduce:not([hidden])) #playback { visibility:hidden; }
 .watching #card, .watching #dialog { cursor:default; }
 .watching #d-next { display:none; }
 .watching #deduce { padding-top:72px; }
@@ -483,7 +493,7 @@ button { font-family: inherit; }
 .pin:is(.enroute,.close,:hover,:focus-visible) span { border-color:#f9cb84; color:#ffdf99; }
 .pin.checked i { border-color:#9ec6cc; background:#182b35; box-shadow:0 0 8px #062431bf; }
 .pin.checked i::before { content:"✓"; color:#b2e4e9; transform:rotate(-45deg); font:700 17px/1 var(--sans); background:none; width:auto; height:auto; }
-.pin:is(.checked,.offscreen):not(:hover,:focus-visible,.close,.enroute) span { opacity:0; }
+.pin:is(.checked,.offscreen):not(:hover,:focus-visible,.close,.enroute) span { opacity:0; pointer-events:none; }
 .pin.offscreen i { width:20px; height:20px; }
 #field-map { cursor:crosshair; position:absolute; bottom:32px; right:35px; background:#04101dc9; border:1px solid #92aebe66; border-radius:8px; }
 #radar { display:block; width:213px; height:161px; }
@@ -557,13 +567,20 @@ button { font-family: inherit; }
 .compact .choice, .compact .primary,
 .compact .secondary, .compact .help-steps b, .compact .set-row, .compact .switch { font-size:30px; }
 .compact .primary, .compact .secondary { min-height:80px; }
+.compact .more-clues { min-height:80px; font-size:28px; }
 .compact .help-steps span, .compact .clue-card span, .compact .help-steps kbd { font-size:26px; }
 .compact .help-panel > * { flex-shrink:0; }
 .compact #btn-help-close { position:sticky; bottom:0; box-shadow:0 0 25px 12px #091420; }
+/* Two columns, so that every setting fits on a phone without scrolling. */
 .compact .settings-panel { width:840px; }
+.compact #settings .settings-panel { width:1260px; display:grid; grid-template-columns:1fr 1fr; gap:10px 84px; padding:26px 52px; }
+.compact #settings .settings-panel > :is(h2, .set-row:has(#set-volume), #set-vibe-note, .music-credit, .set-buttons) { grid-column:1 / -1; }
 .compact .set-row { min-height:80px; }
 .compact .set-row > :first-child { width:190px; }
-.compact .title-buttons button { min-height:79px; font-size:29px; }
+.compact .set-note { margin:0; align-self:center; font-size:22px; line-height:1.45; word-break:keep-all; }
+.compact .music-credit { font-size:18px; }
+.compact .title-buttons { width:580px; }
+.compact .title-buttons button { min-height:79px; font-size:29px; white-space:nowrap; }
 .compact .title-sub { margin-bottom:28px; }
 .compact .title-inner { top:95px; }
 .compact .title-note { top:653px; font-size:21px; }
@@ -732,5 +749,11 @@ button { font-family: inherit; }
 /* during a deduction, stay clear of the question and the clue cards */
 #deduce:not([hidden]) ~ #toast { top: auto; bottom: 72px; left: 260px; transform: none; transition: opacity .3s; }
 .clue-card { min-height: 128px; }
+/* Long phones have room for a fourth column, so fewer clues hide below the edge. */
+.compact .deduce-panel:has(.clue-grid) { width:min(1180px, calc(100% - 290px)); padding:30px 44px; gap:14px; }
+@media (min-aspect-ratio:19/10), (max-aspect-ratio:10/19) {
+  .compact .deduce-panel:has(.clue-grid) { width:calc(100% - 290px); }
+  .compact .deduce-body.clue-grid { grid-template-columns:repeat(4,1fr); }
+}
 /* A phone's title column is full of large buttons, so the note moves over the picture. */
-.compact .title-note { top: 610px; left: -850px; width: 740px; padding: 18px 24px; background: #040d17d9; border-radius: 10px; color: #c9d5de; }
+.compact .title-note { top: 610px; left: calc(750px - var(--field-width,1600px)); width: 740px; padding: 18px 24px; background: #040d17d9; border-radius: 10px; color: #c9d5de; }

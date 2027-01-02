@@ -58,6 +58,10 @@ export function navigation(blocks) {
     }
     return hi<=lo;
   });
+  // The camera stands to the south. For a clue on a car, a press or a desk, a
+  // place on its far side would hide the detective behind it.
+  const hidden = (p,to) => blocks.some(([x,z,w,d]) =>
+    Math.abs(to.x-x)<=w/2 && Math.abs(to.z-z)<=d/2 && p.z<z-d/2 && Math.abs(p.x-x)<w/2);
   function route(from, to, stop=0) {
     const w=57, h=41, prev=new Int32Array(w*h).fill(-1);
     const at = id => ({x:(id%w-28)/4, z:(Math.floor(id/w)-20)/4});
@@ -66,7 +70,8 @@ export function navigation(blocks) {
     prev[first]=first;
     let best=first, min=Infinity;
     for (let i=0;i<q.length;i++) {
-      const id=q[i], a=at(id), d=distance(a,to);
+      // Hidden places count as further away: used only when nothing else is in reach.
+      const id=q[i], a=at(id), d=distance(a,to)+(stop && hidden(a,to) ? reach : 0);
       if (d<min && free(a.x,a.z)) { best=id; min=d; }
       if (min<=stop) break;
       for (const delta of [1,-1,w,-w]) {
@@ -91,5 +96,5 @@ export function navigation(blocks) {
     }
     return result;
   }
-  return {free,route};
+  return {free,route,hidden};
 }
